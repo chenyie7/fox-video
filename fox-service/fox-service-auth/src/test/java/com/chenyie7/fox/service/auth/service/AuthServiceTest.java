@@ -7,16 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import cn.dev33.satoken.secure.BCrypt;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
+import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
 import com.chenyie7.fox.service.auth.entity.UserAuth;
 import com.chenyie7.fox.service.auth.enums.SmsScene;
 import com.chenyie7.fox.service.auth.exception.AuthErrorCode;
@@ -32,7 +37,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.bcrypt.BCrypt;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -50,6 +58,7 @@ class AuthServiceTest {
 
     private static final String AREA = "+86";
     private static final String PHONE = "13800138000";
+    private static final String IP = "203.0.113.7";
 
     @BeforeEach
     void setUp() {
@@ -67,6 +76,18 @@ class AuthServiceTest {
     }
 
     @Test
+    void sendSmsCodeDelegatesWithClientIp() {
+        SendSmsCodeRequest req = new SendSmsCodeRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setScene(SmsScene.LOGIN);
+
+        authService.sendSmsCode(req, IP);
+
+        verify(smsCodeService).sendCode(AREA, PHONE, SmsScene.LOGIN, IP);
+    }
+
+    @Test
     void loginByCodeRegistersNewUserWhenPhoneNotFound() {
         CodeLoginRequest req = new CodeLoginRequest();
         req.setAreaCode(AREA);
@@ -77,15 +98,16 @@ class AuthServiceTest {
         when(userService.createDefaultUser(PHONE)).thenReturn(user);
         when(userSessionManager.login(1L)).thenReturn("jwt-token");
 
-        LoginVO vo = authService.loginByCode(req);
+        LoginVO vo = authService.loginByCode(req, IP);
 
-        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.LOGIN, "123456");
+        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.LOGIN, "123456", IP);
         ArgumentCaptor<UserAuth> captor = ArgumentCaptor.forClass(UserAuth.class);
         verify(userAuthMapper).insert(captor.capture());
         assertEquals(1L, captor.getValue().getUserId());
         assertEquals(AREA, captor.getValue().getAreaCode());
         assertEquals(PHONE, captor.getValue().getPhone());
         assertNull(captor.getValue().getPassword());
+        verify(userService, never()).deleteById(anyLong());
         assertEquals("jwt-token", vo.getToken());
         assertEquals("fox-user-token", vo.getTokenName());
         assertEquals(1L, vo.getUser().getId());
@@ -105,10 +127,95 @@ class AuthServiceTest {
         when(userService.requireActive(1L)).thenReturn(activeUser());
         when(userSessionManager.login(1L)).thenReturn("jwt-token");
 
-        LoginVO vo = authService.loginByCode(req);
+        LoginVO vo = authService.loginByCode(req, IP);
 
         verify(userAuthMapper, never()).insert(any(UserAuth.class));
+        verify(userService, never()).createDefaultUser(anyString());
         assertEquals("jwt-token", vo.getToken());
+    }
+
+    @Test
+    void loginByCodeFallsBackToExistingUserWhenRegisterConflicts() {
+        CodeLoginRequest req = new CodeLoginRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("123456");
+        UserAuth existing = new UserAuth();
+        existing.setUserId(9L);
+        when(userAuthMapper.selectOne(any())).thenReturn(null, existing);
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(new DuplicateKeyException("duplicate"));
+        User existingUser = activeUser();
+        existingUser.setId(9L);
+        when(userService.requireActive(9L)).thenReturn(existingUser);
+        when(userSessionManager.login(9L)).thenReturn("jwt-token");
+
+        LoginVO vo = authService.loginByCode(req, IP);
+
+        verify(userService).deleteById(1L);
+        verify(userAuthMapper, times(2)).selectOne(any());
+        verify(userService).requireActive(9L);
+        assertEquals("jwt-token", vo.getToken());
+        assertEquals(9L, vo.getUser().getId());
+    }
+
+    @Test
+    void loginByCodeRethrowsWhenConflictAndExistingUserMissing() {
+        CodeLoginRequest req = new CodeLoginRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("123456");
+        DuplicateKeyException duplicate = new DuplicateKeyException("duplicate");
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(duplicate);
+
+        DuplicateKeyException ex = assertThrows(DuplicateKeyException.class,
+                () -> authService.loginByCode(req, IP));
+
+        assertEquals(duplicate, ex);
+        verify(userService).deleteById(1L);
+        verify(userAuthMapper, times(2)).selectOne(any());
+        verify(userService, never()).requireActive(anyLong());
+        verify(userSessionManager, never()).login(anyLong());
+    }
+
+    @Test
+    void loginByCodeCleansUpCreatedUserOnOtherInsertError() {
+        CodeLoginRequest req = new CodeLoginRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("123456");
+        RuntimeException insertError = new RuntimeException("db 异常");
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(insertError);
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> authService.loginByCode(req, IP));
+
+        assertEquals(insertError, ex);
+        verify(userService).deleteById(1L);
+        verify(userSessionManager, never()).login(anyLong());
+    }
+
+    @Test
+    void loginByCodeRethrowsInsertErrorWhenCleanupAlsoFails() {
+        CodeLoginRequest req = new CodeLoginRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("123456");
+        RuntimeException insertError = new RuntimeException("db 异常");
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(insertError);
+        doThrow(new RuntimeException("清理失败")).when(userService).deleteById(1L);
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> authService.loginByCode(req, IP));
+
+        assertEquals(insertError, ex);
+        verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
@@ -122,7 +229,7 @@ class AuthServiceTest {
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
         when(userService.requireActive(1L)).thenThrow(new BizException(UserErrorCode.USER_DISABLED));
 
-        BizException ex = assertThrows(BizException.class, () -> authService.loginByCode(req));
+        BizException ex = assertThrows(BizException.class, () -> authService.loginByCode(req, IP));
         assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
@@ -152,13 +259,19 @@ class AuthServiceTest {
         req.setPhone(PHONE);
         req.setPassword("password123");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
+        try (MockedStatic<BCrypt> bcrypt = mockStatic(BCrypt.class)) {
+            bcrypt.when(() -> BCrypt.checkpw(anyString(), anyString())).thenReturn(false);
 
-        BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
-        assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
+            BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
+
+            assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
+            bcrypt.verify(() -> BCrypt.checkpw(eq("password123"), anyString()));
+        }
+        verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void loginByPasswordReportsPasswordNotSet() {
+    void loginByPasswordFailsWhenPasswordNotSet() {
         PasswordLoginRequest req = new PasswordLoginRequest();
         req.setAreaCode(AREA);
         req.setPhone(PHONE);
@@ -166,9 +279,15 @@ class AuthServiceTest {
         UserAuth auth = new UserAuth();
         auth.setUserId(1L);
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
+        try (MockedStatic<BCrypt> bcrypt = mockStatic(BCrypt.class)) {
+            bcrypt.when(() -> BCrypt.checkpw(anyString(), anyString())).thenReturn(false);
 
-        BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
-        assertEquals(AuthErrorCode.PASSWORD_NOT_SET.getCode(), ex.getCode());
+            BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
+
+            assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
+            bcrypt.verify(() -> BCrypt.checkpw(eq("password123"), anyString()));
+        }
+        verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
@@ -215,9 +334,9 @@ class AuthServiceTest {
         auth.setUserId(1L);
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
 
-        authService.resetPassword(req);
+        authService.resetPassword(req, IP);
 
-        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.RESET_PASSWORD, "654321");
+        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.RESET_PASSWORD, "654321", IP);
         ArgumentCaptor<UserAuth> captor = ArgumentCaptor.forClass(UserAuth.class);
         verify(userAuthMapper).updateById(captor.capture());
         assertEquals(7L, captor.getValue().getId());
@@ -234,7 +353,7 @@ class AuthServiceTest {
         req.setNewPassword("newpass123");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
 
-        BizException ex = assertThrows(BizException.class, () -> authService.resetPassword(req));
+        BizException ex = assertThrows(BizException.class, () -> authService.resetPassword(req, IP));
         assertEquals(AuthErrorCode.ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
     }
 

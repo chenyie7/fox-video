@@ -1,6 +1,5 @@
 package com.chenyie7.fox.service.auth.service;
 
-import cn.dev33.satoken.secure.BCrypt;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.SecurityProperties;
@@ -18,12 +17,15 @@ import com.chenyie7.fox.service.auth.vo.UserVO;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 用户端认证服务：验证码登录/自动注册、密码登录、重置密码、退出登录。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -41,27 +43,21 @@ public class AuthService {
     /**
      * 发送短信验证码。
      */
-    public void sendSmsCode(SendSmsCodeRequest request) {
-        smsCodeService.sendCode(request.getAreaCode(), request.getPhone(), request.getScene());
+    public void sendSmsCode(SendSmsCodeRequest request, String clientIp) {
+        smsCodeService.sendCode(request.getAreaCode(), request.getPhone(), request.getScene(), clientIp);
     }
 
     /**
-     * 验证码登录；手机号未注册时自动注册并登录。
+     * 验证码登录；手机号未注册时自动注册并登录，并发注册冲突时回查已有账号幂等登录。
      */
-    @Transactional
-    public LoginVO loginByCode(CodeLoginRequest request) {
+    public LoginVO loginByCode(CodeLoginRequest request, String clientIp) {
         String areaCode = request.getAreaCode();
         String phone = request.getPhone();
-        smsCodeService.verifyCode(areaCode, phone, SmsScene.LOGIN, request.getCode());
+        smsCodeService.verifyCode(areaCode, phone, SmsScene.LOGIN, request.getCode(), clientIp);
         UserAuth auth = findAuth(areaCode, phone);
         User user;
         if (auth == null) {
-            user = userService.createDefaultUser(phone);
-            UserAuth newAuth = new UserAuth();
-            newAuth.setUserId(user.getId());
-            newAuth.setAreaCode(areaCode);
-            newAuth.setPhone(phone);
-            userAuthMapper.insert(newAuth);
+            user = registerOrLoadExisting(areaCode, phone);
         } else {
             user = userService.requireActive(auth.getUserId());
         }
@@ -69,17 +65,49 @@ public class AuthService {
     }
 
     /**
+     * 注册新用户；若并发请求已抢先注册（唯一键冲突），清理新建用户后回查已有凭证并沿用其用户。
+     */
+    private User registerOrLoadExisting(String areaCode, String phone) {
+        User created = userService.createDefaultUser(phone);
+        try {
+            UserAuth newAuth = new UserAuth();
+            newAuth.setUserId(created.getId());
+            newAuth.setAreaCode(areaCode);
+            newAuth.setPhone(phone);
+            userAuthMapper.insert(newAuth);
+            return created;
+        } catch (DuplicateKeyException ex) {
+            deleteCreatedUserQuietly(created.getId());
+            UserAuth existing = findAuth(areaCode, phone);
+            if (existing == null) {
+                throw ex;
+            }
+            return userService.requireActive(existing.getUserId());
+        } catch (RuntimeException ex) {
+            deleteCreatedUserQuietly(created.getId());
+            throw ex;
+        }
+    }
+
+    /**
+     * 清理并发冲突或写入失败时新建的用户，失败仅记录日志不覆盖原始异常。
+     */
+    private void deleteCreatedUserQuietly(Long userId) {
+        try {
+            userService.deleteById(userId);
+        } catch (RuntimeException cleanupError) {
+            log.warn("注册失败后清理新建用户失败, userId={}", userId, cleanupError);
+        }
+    }
+
+    /**
      * 密码登录。
      */
     public LoginVO loginByPassword(PasswordLoginRequest request) {
         UserAuth auth = findAuth(request.getAreaCode(), request.getPhone());
-        if (auth == null) {
-            throw new BizException(AuthErrorCode.LOGIN_FAILED);
-        }
-        if (auth.getPassword() == null || auth.getPassword().isBlank()) {
-            throw new BizException(AuthErrorCode.PASSWORD_NOT_SET);
-        }
-        if (!BCrypt.checkpw(request.getPassword(), auth.getPassword())) {
+        String storedHash = auth == null ? null : auth.getPassword();
+        boolean matched = PasswordVerification.matches(request.getPassword(), storedHash);
+        if (auth == null || !matched) {
             throw new BizException(AuthErrorCode.LOGIN_FAILED);
         }
         User user = userService.requireActive(auth.getUserId());
@@ -89,9 +117,9 @@ public class AuthService {
     /**
      * 通过短信验证码重置/设置密码。
      */
-    public void resetPassword(ResetPasswordRequest request) {
+    public void resetPassword(ResetPasswordRequest request, String clientIp) {
         smsCodeService.verifyCode(request.getAreaCode(), request.getPhone(),
-                SmsScene.RESET_PASSWORD, request.getCode());
+                SmsScene.RESET_PASSWORD, request.getCode(), clientIp);
         UserAuth auth = findAuth(request.getAreaCode(), request.getPhone());
         if (auth == null) {
             throw new BizException(AuthErrorCode.ACCOUNT_NOT_FOUND);

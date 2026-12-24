@@ -67,6 +67,12 @@ class UserServiceTest {
     }
 
     @Test
+    void deleteByIdDelegatesToMapper() {
+        userService.deleteById(7L);
+        verify(userMapper).deleteById(7L);
+    }
+
+    @Test
     void updateLastLoginTimeUpdatesOnlyIdAndTime() {
         userService.updateLastLoginTime(9L);
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);

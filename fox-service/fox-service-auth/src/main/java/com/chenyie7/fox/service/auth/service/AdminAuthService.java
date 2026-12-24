@@ -1,6 +1,5 @@
 package com.chenyie7.fox.service.auth.service;
 
-import cn.dev33.satoken.secure.BCrypt;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.admin.entity.Admin;
@@ -20,12 +19,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AdminAuthService {
 
-    /**
-     * 用户不存在或未设置密码时用于等时校验的占位哈希，避免通过响应耗时枚举用户名。
-     */
-    private static final String DUMMY_PASSWORD_HASH =
-            "$2a$10$BD6TDtBOyliHRAbHIQNAHuYnCqnlnhJVTAqgs0f.gpgSV83WSJ2B6";
-
     private final AdminService adminService;
 
     private final AdminSessionManager adminSessionManager;
@@ -37,15 +30,9 @@ public class AdminAuthService {
      */
     public AdminLoginVO login(AdminLoginRequest request) {
         Admin found = adminService.findByUsername(request.getUsername());
-        if (found == null) {
-            BCrypt.checkpw(request.getPassword(), DUMMY_PASSWORD_HASH);
-            throw new BizException(AdminAuthErrorCode.ADMIN_LOGIN_FAILED);
-        }
-        if (found.getPassword() == null) {
-            BCrypt.checkpw(request.getPassword(), DUMMY_PASSWORD_HASH);
-            throw new BizException(AdminAuthErrorCode.ADMIN_LOGIN_FAILED);
-        }
-        if (!BCrypt.checkpw(request.getPassword(), found.getPassword())) {
+        String storedHash = found == null ? null : found.getPassword();
+        boolean matched = PasswordVerification.matches(request.getPassword(), storedHash);
+        if (found == null || !matched) {
             throw new BizException(AdminAuthErrorCode.ADMIN_LOGIN_FAILED);
         }
         Admin admin = adminService.requireActive(found.getId());
