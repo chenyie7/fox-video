@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import me.ahoo.cosid.snowflake.SnowflakeId;
+import org.apache.ibatis.annotations.Mapper;
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
  * MyBatis-Plus 配置。
  */
 @Configuration
+@MapperScan(basePackages = "com.chenyie7.fox.service", annotationClass = Mapper.class)
 public class MybatisPlusConfig {
 
     /**

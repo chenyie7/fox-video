@@ -1,0 +1,36 @@
+package com.chenyie7.fox.service.user.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.chenyie7.fox.common.entity.BaseEntity;
+import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * 用户资料与状态。
+ */
+@Getter
+@Setter
+@TableName("fox_user")
+public class User extends BaseEntity {
+
+    /**
+     * 昵称
+     */
+    private String nickname;
+
+    /**
+     * 头像地址
+     */
+    private String avatarUrl;
+
+    /**
+     * 状态：1 正常，0 禁用
+     */
+    private Integer status;
+
+    /**
+     * 最近登录时间
+     */
+    private LocalDateTime lastLoginTime;
+}
