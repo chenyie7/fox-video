@@ -1,0 +1,54 @@
+package com.chenyie7.fox.service.auth.controller;
+
+import com.chenyie7.fox.common.result.Result;
+import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
+import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
+import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
+import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
+import com.chenyie7.fox.service.auth.service.AuthService;
+import com.chenyie7.fox.service.auth.vo.LoginVO;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 用户端认证接口。
+ */
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping("/sms-code")
+    public Result<Void> sendSmsCode(@Valid @RequestBody SendSmsCodeRequest request) {
+        authService.sendSmsCode(request);
+        return Result.ok();
+    }
+
+    @PostMapping("/login/code")
+    public Result<LoginVO> loginByCode(@Valid @RequestBody CodeLoginRequest request) {
+        return Result.ok(authService.loginByCode(request));
+    }
+
+    @PostMapping("/login/password")
+    public Result<LoginVO> loginByPassword(@Valid @RequestBody PasswordLoginRequest request) {
+        return Result.ok(authService.loginByPassword(request));
+    }
+
+    @PostMapping("/password/reset")
+    public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return Result.ok();
+    }
+
+    @PostMapping("/logout")
+    public Result<Void> logout() {
+        authService.logout();
+        return Result.ok();
+    }
+}

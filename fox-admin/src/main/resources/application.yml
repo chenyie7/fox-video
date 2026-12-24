@@ -58,6 +58,10 @@ fox:
       white-list:
         - /api/auth/register
         - /api/auth/login
+        - /api/auth/sms-code
+        - /api/auth/login/code
+        - /api/auth/login/password
+        - /api/auth/password/reset
     admin:
       token-name: fox-admin-token
       timeout: 2h
