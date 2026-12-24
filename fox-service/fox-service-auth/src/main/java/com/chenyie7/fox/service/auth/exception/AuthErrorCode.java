@@ -13,7 +13,9 @@ public enum AuthErrorCode implements ErrorCode {
 
     LOGIN_FAILED("A11004", "手机号或密码错误"),
 
-    ACCOUNT_NOT_FOUND("A11006", "账号不存在");
+    ACCOUNT_NOT_FOUND("A11006", "账号不存在"),
+
+    PHONE_ALREADY_REGISTERED("A11007", "手机号已注册");
 
     private final String code;
 

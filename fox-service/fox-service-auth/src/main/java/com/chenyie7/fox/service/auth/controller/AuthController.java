@@ -3,6 +3,7 @@ package com.chenyie7.fox.service.auth.controller;
 import com.chenyie7.fox.common.result.Result;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
+import com.chenyie7.fox.service.auth.dto.RegisterRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
 import com.chenyie7.fox.service.auth.service.AuthService;
@@ -30,6 +31,12 @@ public class AuthController {
                                     HttpServletRequest httpRequest) {
         authService.sendSmsCode(request, httpRequest.getRemoteAddr());
         return Result.ok();
+    }
+
+    @PostMapping("/register")
+    public Result<LoginVO> register(@Valid @RequestBody RegisterRequest request,
+                                    HttpServletRequest httpRequest) {
+        return Result.ok(authService.register(request, httpRequest.getRemoteAddr()));
     }
 
     @PostMapping("/login/code")

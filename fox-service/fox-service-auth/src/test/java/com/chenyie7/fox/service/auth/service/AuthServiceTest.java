@@ -13,6 +13,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +21,7 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
+import com.chenyie7.fox.service.auth.dto.RegisterRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
 import com.chenyie7.fox.service.auth.entity.UserAuth;
@@ -355,6 +357,50 @@ class AuthServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> authService.resetPassword(req, IP));
         assertEquals(AuthErrorCode.ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
+    }
+
+    @Test
+    void registerCreatesUserAndAuthWithHashedPassword() {
+        RegisterRequest req = new RegisterRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("123456");
+        req.setPassword("password123");
+        req.setNickname("小明");
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
+        User user = activeUser();
+        user.setNickname("小明");
+        when(userService.createDefaultUser(PHONE, "小明")).thenReturn(user);
+        when(userSessionManager.login(1L)).thenReturn("jwt-token");
+
+        LoginVO vo = authService.register(req, IP);
+
+        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.REGISTER, "123456", IP);
+        ArgumentCaptor<UserAuth> captor = ArgumentCaptor.forClass(UserAuth.class);
+        verify(userAuthMapper).insert(captor.capture());
+        assertEquals(1L, captor.getValue().getUserId());
+        assertEquals(AREA, captor.getValue().getAreaCode());
+        assertEquals(PHONE, captor.getValue().getPhone());
+        assertTrue(BCrypt.checkpw("password123", captor.getValue().getPassword()));
+        assertEquals("jwt-token", vo.getToken());
+        assertEquals("小明", vo.getUser().getNickname());
+        verify(userService).updateLastLoginTime(1L);
+    }
+
+    @Test
+    void registerRejectsExistingPhone() {
+        RegisterRequest req = new RegisterRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("123456");
+        req.setPassword("password123");
+        UserAuth existing = new UserAuth();
+        existing.setUserId(1L);
+        when(userAuthMapper.selectOne(any())).thenReturn(existing);
+
+        BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
+        assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
+        verifyNoInteractions(userSessionManager);
     }
 
     @Test
