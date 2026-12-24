@@ -10,7 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import cn.dev33.satoken.secure.BCrypt;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
@@ -27,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCrypt;
 
 @ExtendWith(MockitoExtension.class)
 class AdminAuthServiceTest {

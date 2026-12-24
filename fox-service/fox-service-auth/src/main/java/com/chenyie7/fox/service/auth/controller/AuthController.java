@@ -7,6 +7,7 @@ import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
 import com.chenyie7.fox.service.auth.service.AuthService;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,14 +26,16 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/sms-code")
-    public Result<Void> sendSmsCode(@Valid @RequestBody SendSmsCodeRequest request) {
-        authService.sendSmsCode(request);
+    public Result<Void> sendSmsCode(@Valid @RequestBody SendSmsCodeRequest request,
+                                    HttpServletRequest httpRequest) {
+        authService.sendSmsCode(request, httpRequest.getRemoteAddr());
         return Result.ok();
     }
 
     @PostMapping("/login/code")
-    public Result<LoginVO> loginByCode(@Valid @RequestBody CodeLoginRequest request) {
-        return Result.ok(authService.loginByCode(request));
+    public Result<LoginVO> loginByCode(@Valid @RequestBody CodeLoginRequest request,
+                                       HttpServletRequest httpRequest) {
+        return Result.ok(authService.loginByCode(request, httpRequest.getRemoteAddr()));
     }
 
     @PostMapping("/login/password")
@@ -41,8 +44,9 @@ public class AuthController {
     }
 
     @PostMapping("/password/reset")
-    public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        authService.resetPassword(request);
+    public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request,
+                                      HttpServletRequest httpRequest) {
+        authService.resetPassword(request, httpRequest.getRemoteAddr());
         return Result.ok();
     }
 

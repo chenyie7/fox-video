@@ -33,6 +33,13 @@ public class UserService {
     }
 
     /**
+     * 按 ID 删除用户。
+     */
+    public void deleteById(Long id) {
+        userMapper.deleteById(id);
+    }
+
+    /**
      * 按 ID 查询用户。
      */
     public User getById(Long id) {
