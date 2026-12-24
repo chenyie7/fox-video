@@ -1,0 +1,71 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: fox-app
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fox_video
+    username: ${PG_SQL_USER_NAME}
+    password: ${PG_SQL_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: assign_id
+
+cosid:
+  namespace: fox-video
+  machine:
+    enabled: true
+    distributor:
+      type: redis
+  snowflake:
+    enabled: true
+
+# Sa-Token 全局配置（仅放两端共用的）
+sa-token:
+  jwt-secret-key: ${SA_TOKEN_JWT_SECRET:fox-video-local-dev-jwt-secret-key-change-me-2026}
+
+# 项目自定义：两端各自的登录参数和免登录白名单
+fox:
+  api-doc:
+    title: FoxVideo 用户端接口文档
+    description: FoxVideo 用户端 REST 接口
+    version: 1.0.0
+    token-name: fox-user-token
+  security:
+    user:
+      token-name: fox-user-token
+      timeout: 7d
+      active-timeout: 7d
+      auto-renew: true
+      concurrent: true
+      read-header: true
+      read-cookie: false
+      read-body: false
+      white-list:
+        - /api/auth/register
+        - /api/auth/login
+    admin:
+      token-name: fox-admin-token
+      timeout: 2h
+      active-timeout: 30m
+      auto-renew: true
+      concurrent: false
+      read-header: true
+      read-cookie: false
+      read-body: false
+      white-list:
+        - /admin/auth/login
