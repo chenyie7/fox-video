@@ -1,0 +1,54 @@
+package com.chenyie7.fox.service.user.controller;
+
+import com.chenyie7.fox.common.result.Result;
+import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
+import com.chenyie7.fox.service.user.security.CurrentUserProvider;
+import com.chenyie7.fox.service.user.service.UserService;
+import com.chenyie7.fox.service.user.vo.UserProfileVO;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 用户资料接口。
+ */
+@RestController
+@RequestMapping("/api/user")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    private final CurrentUserProvider currentUserProvider;
+
+    /**
+     * 查看当前登录用户资料。
+     */
+    @GetMapping("/me")
+    public Result<UserProfileVO> getMe() {
+        Long userId = currentUserProvider.getUserId();
+        return Result.ok(UserProfileVO.from(userService.getProfile(userId)));
+    }
+
+    /**
+     * 修改当前登录用户资料。
+     */
+    @PutMapping("/me")
+    public Result<UserProfileVO> updateMe(@Valid @RequestBody UpdateProfileRequest request) {
+        Long userId = currentUserProvider.getUserId();
+        return Result.ok(UserProfileVO.from(userService.updateProfile(userId, request)));
+    }
+
+    /**
+     * 查看他人主页资料。
+     */
+    @GetMapping("/{id}")
+    public Result<UserProfileVO> getUser(@PathVariable Long id) {
+        return Result.ok(UserProfileVO.from(userService.getProfile(id)));
+    }
+}

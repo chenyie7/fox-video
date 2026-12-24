@@ -15,7 +15,9 @@ public enum AuthErrorCode implements ErrorCode {
 
     PASSWORD_NOT_SET("A11005", "未设置密码，请使用验证码登录"),
 
-    ACCOUNT_NOT_FOUND("A11006", "账号不存在");
+    ACCOUNT_NOT_FOUND("A11006", "账号不存在"),
+
+    PHONE_ALREADY_REGISTERED("A11007", "手机号已注册");
 
     private final String code;
 

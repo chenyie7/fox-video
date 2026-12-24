@@ -11,6 +11,11 @@ public enum SmsScene {
     LOGIN,
 
     /**
+     * 注册
+     */
+    REGISTER,
+
+    /**
      * 重置密码
      */
     RESET_PASSWORD

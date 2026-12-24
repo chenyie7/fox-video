@@ -6,6 +6,7 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
+import com.chenyie7.fox.service.auth.dto.RegisterRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
 import com.chenyie7.fox.service.auth.entity.UserAuth;
@@ -43,6 +44,27 @@ public class AuthService {
      */
     public void sendSmsCode(SendSmsCodeRequest request) {
         smsCodeService.sendCode(request.getAreaCode(), request.getPhone(), request.getScene());
+    }
+
+    /**
+     * 注册：校验注册场景验证码，创建用户和带密码的登录凭证，并直接登录。
+     */
+    @Transactional
+    public LoginVO register(RegisterRequest request) {
+        String areaCode = request.getAreaCode();
+        String phone = request.getPhone();
+        smsCodeService.verifyCode(areaCode, phone, SmsScene.REGISTER, request.getCode());
+        if (findAuth(areaCode, phone) != null) {
+            throw new BizException(AuthErrorCode.PHONE_ALREADY_REGISTERED);
+        }
+        User user = userService.createDefaultUser(phone, request.getNickname());
+        UserAuth auth = new UserAuth();
+        auth.setUserId(user.getId());
+        auth.setAreaCode(areaCode);
+        auth.setPhone(phone);
+        auth.setPassword(BCrypt.hashpw(request.getPassword(), BCrypt.gensalt()));
+        userAuthMapper.insert(auth);
+        return doLogin(user);
     }
 
     /**

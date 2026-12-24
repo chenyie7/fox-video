@@ -81,6 +81,27 @@ class AuthControllerTest {
     }
 
     @Test
+    void registerReturnsToken() throws Exception {
+        LoginVO vo = new LoginVO();
+        vo.setToken("jwt-token");
+        vo.setTokenName("fox-user-token");
+        when(authService.register(any())).thenReturn(vo);
+
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\",\"password\":\"password123\"}"))
+                .andExpect(jsonPath("$.code").value("00000"))
+                .andExpect(jsonPath("$.data.token").value("jwt-token"));
+    }
+
+    @Test
+    void registerRejectsShortPassword() throws Exception {
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\",\"password\":\"123\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+        verifyNoInteractions(authService);
+    }
+
+    @Test
     void logoutReturnsOk() throws Exception {
         mockMvc.perform(post("/api/auth/logout"))
                 .andExpect(jsonPath("$.code").value("00000"));
