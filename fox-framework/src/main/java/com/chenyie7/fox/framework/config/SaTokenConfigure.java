@@ -3,6 +3,7 @@ package com.chenyie7.fox.framework.config;
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.config.SaTokenConfig;
 import cn.dev33.satoken.interceptor.SaInterceptor;
+import com.chenyie7.fox.framework.security.AdminPermissionInterceptor;
 import com.chenyie7.fox.framework.security.StpKit;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,11 @@ public class SaTokenConfigure implements WebMvcConfigurer {
 
         // 管理端：/admin/** 默认需要 ADMIN 登录
         registry.addInterceptor(new SaInterceptor(handle -> StpKit.ADMIN.checkLogin()).isAnnotation(true))
+                .addPathPatterns(ADMIN_PATH_PATTERNS)
+                .excludePathPatterns(securityProperties.getAdmin().getWhiteList());
+
+        // 管理端：按 /admin/{模块}/{动作} 自动推导权限码并校验
+        registry.addInterceptor(new AdminPermissionInterceptor())
                 .addPathPatterns(ADMIN_PATH_PATTERNS)
                 .excludePathPatterns(securityProperties.getAdmin().getWhiteList());
     }

@@ -15,7 +15,7 @@ import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
 import com.chenyie7.fox.service.admin.service.AdminService;
 import com.chenyie7.fox.service.auth.dto.AdminLoginRequest;
 import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCode;
-import com.chenyie7.fox.service.auth.security.AdminSessionManager;
+import com.chenyie7.fox.service.admin.security.AdminSessionManager;
 import com.chenyie7.fox.service.auth.vo.AdminLoginVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
