@@ -56,7 +56,7 @@ class AdminAuthServiceTest {
 
         assertEquals("jwt-token", vo.getToken());
         assertEquals("fox-admin-token", vo.getTokenName());
-        assertEquals(1L, vo.getAdmin().getId());
+        assertEquals("1", vo.getAdmin().getId());
         assertEquals("admin", vo.getAdmin().getUsername());
         assertEquals("超级管理员", vo.getAdmin().getNickname());
         verify(adminService).updateLastLoginTime(1L);

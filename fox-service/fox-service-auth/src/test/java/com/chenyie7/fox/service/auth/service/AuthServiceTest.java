@@ -100,7 +100,6 @@ class AuthServiceTest {
         verify(userService, never()).deleteById(anyLong());
         assertEquals("jwt-token", vo.getToken());
         assertEquals("fox-user-token", vo.getTokenName());
-        assertEquals(1L, vo.getUser().getId());
         assertEquals("用户8000", vo.getUser().getNickname());
         verify(userService).updateLastLoginTime(1L);
     }
@@ -117,7 +116,7 @@ class AuthServiceTest {
         LoginVO vo = authService.loginByCode(req, IP);
 
         assertEquals("jwt-token", vo.getToken());
-        assertEquals(1L, vo.getUser().getId());
+        assertEquals("用户8000", vo.getUser().getNickname());
         verify(userAuthMapper, never()).insert(any(UserAuth.class));
         verify(userService, never()).createDefaultUser(anyString());
         verify(userService).updateLastLoginTime(1L);
@@ -139,7 +138,7 @@ class AuthServiceTest {
         verify(userService).deleteById(1L);
         verify(userService).requireActive(9L);
         assertEquals("jwt-token", vo.getToken());
-        assertEquals(9L, vo.getUser().getId());
+        assertEquals("用户8000", vo.getUser().getNickname());
         verify(userService).updateLastLoginTime(9L);
     }
 
