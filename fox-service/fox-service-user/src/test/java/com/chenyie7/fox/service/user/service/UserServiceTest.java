@@ -2,22 +2,24 @@ package com.chenyie7.fox.service.user.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.user.constant.UserStatus;
+import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.exception.UserErrorCode;
 import com.chenyie7.fox.service.user.mapper.UserMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -27,71 +29,120 @@ class UserServiceTest {
     @Mock
     private UserMapper userMapper;
 
-    @InjectMocks
     private UserService userService;
 
+    @BeforeEach
+    void setUp() {
+        userService = new UserService(userMapper);
+    }
+
     @Test
-    void createDefaultUserUsesPhoneLastFourAsNickname() {
+    void shouldUsePhoneLastFourAsNicknameWhenCreatingDefaultUserWithPhone() {
         User user = userService.createDefaultUser("13800138000");
+
         assertEquals("用户8000", user.getNickname());
         assertEquals(UserStatus.NORMAL, user.getStatus());
         verify(userMapper).insert(user);
     }
 
     @Test
-    void createDefaultUserHandlesShortPhone() {
+    void shouldUseFullPhoneAsNicknameWhenPhoneShorterThanFour() {
         User user = userService.createDefaultUser("123");
+
         assertEquals("用户123", user.getNickname());
     }
 
     @Test
-    void requireActiveThrowsWhenUserNotFound() {
-        when(userMapper.selectById(1L)).thenReturn(null);
-        BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
-        assertEquals(UserErrorCode.USER_NOT_FOUND.getCode(), ex.getCode());
-    }
-
-    @Test
-    void requireActiveThrowsWhenUserDisabled() {
-        User user = new User();
-        user.setStatus(UserStatus.DISABLED);
-        when(userMapper.selectById(1L)).thenReturn(user);
-        BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
-        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
-    }
-
-    @Test
-    void requireActiveReturnsNormalUser() {
-        User user = new User();
-        user.setStatus(UserStatus.NORMAL);
-        when(userMapper.selectById(1L)).thenReturn(user);
-        assertSame(user, userService.requireActive(1L));
-    }
-
-    @Test
-    void deleteByIdDelegatesToMapper() {
-        userService.deleteById(7L);
-        verify(userMapper).deleteById(7L);
-    }
-
-    @Test
-    void createDefaultUserUsesProvidedNickname() {
+    void shouldUseProvidedNicknameWhenCreatingDefaultUserWithNickname() {
         User user = userService.createDefaultUser("13800138000", "  小明  ");
+
         assertEquals("小明", user.getNickname());
         assertEquals(UserStatus.NORMAL, user.getStatus());
         verify(userMapper).insert(user);
     }
 
     @Test
-    void updateProfileUpdatesNicknameAndAvatar() {
-        User existing = new User();
-        existing.setId(1L);
-        existing.setStatus(UserStatus.NORMAL);
+    void shouldUsePhoneSuffixWhenProvidedNicknameIsBlank() {
+        User user = userService.createDefaultUser("13800138000", "   ");
+
+        assertEquals("用户8000", user.getNickname());
+    }
+
+    @Test
+    void shouldDeleteUserWhenDeleteByIdRequested() {
+        userService.deleteById(7L);
+
+        verify(userMapper).deleteById(7L);
+    }
+
+    @Test
+    void shouldReturnUserWhenGetByIdFound() {
+        User user = new User();
+        when(userMapper.selectById(7L)).thenReturn(user);
+
+        User result = userService.getById(7L);
+
+        assertSame(user, result);
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenRequireActiveAndUserMissing() {
+        when(userMapper.selectById(1L)).thenReturn(null);
+
+        BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
+
+        assertEquals(UserErrorCode.USER_NOT_FOUND.getCode(), ex.getCode());
+    }
+
+    @Test
+    void shouldThrowDisabledWhenRequireActiveAndUserStatusIsNull() {
+        User user = new User();
+        when(userMapper.selectById(1L)).thenReturn(user);
+
+        BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
+
+        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
+    }
+
+    @Test
+    void shouldThrowDisabledWhenRequireActiveAndUserDisabled() {
+        User user = new User();
+        user.setStatus(UserStatus.DISABLED);
+        when(userMapper.selectById(1L)).thenReturn(user);
+
+        BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
+
+        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
+    }
+
+    @Test
+    void shouldReturnUserWhenRequireActiveAndUserNormal() {
+        User user = new User();
+        user.setStatus(UserStatus.NORMAL);
+        when(userMapper.selectById(1L)).thenReturn(user);
+
+        User result = userService.requireActive(1L);
+
+        assertSame(user, result);
+    }
+
+    @Test
+    void shouldReturnActiveUserWhenProfileRequested() {
+        User user = new User();
+        user.setStatus(UserStatus.NORMAL);
+        when(userMapper.selectById(1L)).thenReturn(user);
+
+        User result = userService.getProfile(1L);
+
+        assertSame(user, result);
+    }
+
+    @Test
+    void shouldUpdateNicknameAndAvatarWhenBothProvided() {
+        User existing = activeUser();
         existing.setNickname("旧昵称");
         when(userMapper.selectById(1L)).thenReturn(existing);
-        UpdateProfileRequest req = new UpdateProfileRequest();
-        req.setNickname("新昵称");
-        req.setAvatarUrl("https://example.com/a.png");
+        UpdateProfileRequest req = updateProfileRequest("新昵称", "https://example.com/a.png");
 
         User updated = userService.updateProfile(1L, req);
 
@@ -105,52 +156,89 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfileKeepsFieldsNotProvided() {
-        User existing = new User();
-        existing.setId(1L);
-        existing.setStatus(UserStatus.NORMAL);
+    void shouldKeepExistingAvatarWhenOnlyNicknameProvided() {
+        User existing = activeUser();
         existing.setNickname("旧昵称");
         existing.setAvatarUrl("https://example.com/old.png");
         when(userMapper.selectById(1L)).thenReturn(existing);
-        UpdateProfileRequest req = new UpdateProfileRequest();
-        req.setNickname("新昵称");
+        UpdateProfileRequest req = updateProfileRequest("新昵称", null);
 
         User updated = userService.updateProfile(1L, req);
 
         assertEquals("新昵称", updated.getNickname());
         assertEquals("https://example.com/old.png", updated.getAvatarUrl());
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).updateById(captor.capture());
+        assertEquals("新昵称", captor.getValue().getNickname());
+        assertNull(captor.getValue().getAvatarUrl());
     }
 
     @Test
-    void updateProfileRejectsDisabledUser() {
-        User existing = new User();
-        existing.setId(1L);
+    void shouldKeepExistingNicknameWhenOnlyAvatarProvided() {
+        User existing = activeUser();
+        existing.setNickname("旧昵称");
+        existing.setAvatarUrl("https://example.com/old.png");
+        when(userMapper.selectById(1L)).thenReturn(existing);
+        UpdateProfileRequest req = updateProfileRequest(null, "https://example.com/new.png");
+
+        User updated = userService.updateProfile(1L, req);
+
+        assertEquals("旧昵称", updated.getNickname());
+        assertEquals("https://example.com/new.png", updated.getAvatarUrl());
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).updateById(captor.capture());
+        assertNull(captor.getValue().getNickname());
+        assertEquals("https://example.com/new.png", captor.getValue().getAvatarUrl());
+    }
+
+    @Test
+    void shouldReturnExistingUserWithoutUpdateWhenNoProfileFieldProvided() {
+        User existing = activeUser();
+        existing.setNickname("旧昵称");
+        when(userMapper.selectById(1L)).thenReturn(existing);
+        UpdateProfileRequest req = updateProfileRequest(null, null);
+
+        User result = userService.updateProfile(1L, req);
+
+        assertSame(existing, result);
+        verify(userMapper, never()).updateById(any(User.class));
+    }
+
+    @Test
+    void shouldRejectDisabledUserWhenUpdatingProfile() {
+        User existing = activeUser();
         existing.setStatus(UserStatus.DISABLED);
         when(userMapper.selectById(1L)).thenReturn(existing);
-        UpdateProfileRequest req = new UpdateProfileRequest();
-        req.setNickname("新昵称");
+        UpdateProfileRequest req = updateProfileRequest("新昵称", null);
 
         BizException ex = assertThrows(BizException.class, () -> userService.updateProfile(1L, req));
+
         assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
-        verify(userMapper, org.mockito.Mockito.never()).updateById(org.mockito.ArgumentMatchers.any(User.class));
+        verify(userMapper, never()).updateById(any(User.class));
     }
 
     @Test
-    void getProfileReturnsActiveUser() {
-        User existing = new User();
-        existing.setId(1L);
-        existing.setStatus(UserStatus.NORMAL);
-        when(userMapper.selectById(1L)).thenReturn(existing);
-
-        assertSame(existing, userService.getProfile(1L));
-    }
-
-    @Test
-    void updateLastLoginTimeUpdatesOnlyIdAndTime() {
+    void shouldUpdateOnlyIdAndLastLoginTimeWhenUpdatingLastLoginTime() {
         userService.updateLastLoginTime(9L);
+
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userMapper).updateById(captor.capture());
         assertEquals(9L, captor.getValue().getId());
         assertNotNull(captor.getValue().getLastLoginTime());
+        assertNull(captor.getValue().getNickname());
+    }
+
+    private User activeUser() {
+        User user = new User();
+        user.setId(1L);
+        user.setStatus(UserStatus.NORMAL);
+        return user;
+    }
+
+    private UpdateProfileRequest updateProfileRequest(String nickname, String avatarUrl) {
+        UpdateProfileRequest req = new UpdateProfileRequest();
+        req.setNickname(nickname);
+        req.setAvatarUrl(avatarUrl);
+        return req;
     }
 }

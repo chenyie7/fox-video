@@ -2,36 +2,29 @@ package com.chenyie7.fox.service.auth.sms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.core.env.MapPropertySource;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class DevSmsSenderTest {
 
+    private final ApplicationContextRunner contextRunner =
+            new ApplicationContextRunner().withUserConfiguration(DevSmsSender.class);
+
     @Test
-    void devSenderIsActiveByDefault() {
-        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-        try {
-            context.register(DevSmsSender.class);
-            context.refresh();
-            assertEquals(1, context.getBeansOfType(SmsSender.class).size());
-        } finally {
-            context.close();
-        }
+    void shouldRegisterDevSenderWhenProviderNotConfigured() {
+        contextRunner.run(context ->
+                assertEquals(1, context.getBeansOfType(SmsSender.class).size()));
     }
 
     @Test
-    void devSenderIsDisabledWhenAnotherProviderConfigured() {
-        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-        try {
-            context.getEnvironment().getPropertySources()
-                    .addFirst(new MapPropertySource("test", Map.of("fox.sms.provider", "aliyun")));
-            context.register(DevSmsSender.class);
-            context.refresh();
-            assertEquals(0, context.getBeansOfType(SmsSender.class).size());
-        } finally {
-            context.close();
-        }
+    void shouldRegisterDevSenderWhenProviderIsDev() {
+        contextRunner.withPropertyValues("fox.sms.provider=dev").run(context ->
+                assertEquals(1, context.getBeansOfType(SmsSender.class).size()));
+    }
+
+    @Test
+    void shouldNotRegisterDevSenderWhenAnotherProviderConfigured() {
+        contextRunner.withPropertyValues("fox.sms.provider=aliyun").run(context ->
+                assertEquals(0, context.getBeansOfType(SmsSender.class).size()));
     }
 }

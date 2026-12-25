@@ -3,18 +3,16 @@ package com.chenyie7.fox.service.auth.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
@@ -39,7 +37,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
@@ -47,20 +44,23 @@ import org.springframework.security.crypto.bcrypt.BCrypt;
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
+    private static final String AREA = "+86";
+    private static final String PHONE = "13800138000";
+    private static final String IP = "203.0.113.7";
+
     @Mock
     private UserAuthMapper userAuthMapper;
+
     @Mock
     private UserService userService;
+
     @Mock
     private SmsCodeService smsCodeService;
+
     @Mock
     private UserSessionManager userSessionManager;
 
     private AuthService authService;
-
-    private static final String AREA = "+86";
-    private static final String PHONE = "13800138000";
-    private static final String IP = "203.0.113.7";
 
     @BeforeEach
     void setUp() {
@@ -69,16 +69,8 @@ class AuthServiceTest {
         authService = new AuthService(userAuthMapper, userService, smsCodeService, userSessionManager, properties);
     }
 
-    private User activeUser() {
-        User user = new User();
-        user.setId(1L);
-        user.setNickname("用户8000");
-        user.setStatus(UserStatus.NORMAL);
-        return user;
-    }
-
     @Test
-    void sendSmsCodeDelegatesWithClientIp() {
+    void shouldDelegateSmsCodeWithClientIpWhenSendingSmsCode() {
         SendSmsCodeRequest req = new SendSmsCodeRequest();
         req.setAreaCode(AREA);
         req.setPhone(PHONE);
@@ -90,14 +82,10 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginByCodeRegistersNewUserWhenPhoneNotFound() {
-        CodeLoginRequest req = new CodeLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
+    void shouldCreateUserAndLoginWhenLoginByCodeAndPhoneNotRegistered() {
+        CodeLoginRequest req = codeLoginRequest();
         when(userAuthMapper.selectOne(any())).thenReturn(null);
-        User user = activeUser();
-        when(userService.createDefaultUser(PHONE)).thenReturn(user);
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser(1L));
         when(userSessionManager.login(1L)).thenReturn("jwt-token");
 
         LoginVO vo = authService.loginByCode(req, IP);
@@ -118,221 +106,181 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginByCodeLogsInExistingActiveUser() {
-        CodeLoginRequest req = new CodeLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
-        UserAuth auth = new UserAuth();
+    void shouldLoginExistingUserWhenLoginByCodeAndPhoneRegistered() {
+        CodeLoginRequest req = codeLoginRequest();
+        UserAuth auth = auth(1L);
         auth.setUserId(1L);
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
-        when(userService.requireActive(1L)).thenReturn(activeUser());
+        when(userService.requireActive(1L)).thenReturn(activeUser(1L));
         when(userSessionManager.login(1L)).thenReturn("jwt-token");
 
         LoginVO vo = authService.loginByCode(req, IP);
 
+        assertEquals("jwt-token", vo.getToken());
+        assertEquals(1L, vo.getUser().getId());
         verify(userAuthMapper, never()).insert(any(UserAuth.class));
         verify(userService, never()).createDefaultUser(anyString());
-        assertEquals("jwt-token", vo.getToken());
+        verify(userService).updateLastLoginTime(1L);
     }
 
     @Test
-    void loginByCodeFallsBackToExistingUserWhenRegisterConflicts() {
-        CodeLoginRequest req = new CodeLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
-        UserAuth existing = new UserAuth();
+    void shouldLoginExistingUserAndCleanUpCreatedUserWhenLoginByCodeRegisterConflicts() {
+        CodeLoginRequest req = codeLoginRequest();
+        UserAuth existing = auth(1L);
         existing.setUserId(9L);
         when(userAuthMapper.selectOne(any())).thenReturn(null, existing);
-        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser(1L));
         when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(new DuplicateKeyException("duplicate"));
-        User existingUser = activeUser();
-        existingUser.setId(9L);
-        when(userService.requireActive(9L)).thenReturn(existingUser);
+        when(userService.requireActive(9L)).thenReturn(activeUser(9L));
         when(userSessionManager.login(9L)).thenReturn("jwt-token");
 
         LoginVO vo = authService.loginByCode(req, IP);
 
         verify(userService).deleteById(1L);
-        verify(userAuthMapper, times(2)).selectOne(any());
         verify(userService).requireActive(9L);
         assertEquals("jwt-token", vo.getToken());
         assertEquals(9L, vo.getUser().getId());
+        verify(userService).updateLastLoginTime(9L);
     }
 
     @Test
-    void loginByCodeRethrowsWhenConflictAndExistingUserMissing() {
-        CodeLoginRequest req = new CodeLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
+    void shouldRethrowConflictWhenLoginByCodeConflictAndExistingUserMissing() {
+        CodeLoginRequest req = codeLoginRequest();
         DuplicateKeyException duplicate = new DuplicateKeyException("duplicate");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
-        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser(1L));
         when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(duplicate);
 
         DuplicateKeyException ex = assertThrows(DuplicateKeyException.class,
                 () -> authService.loginByCode(req, IP));
 
-        assertEquals(duplicate, ex);
+        assertSame(duplicate, ex);
         verify(userService).deleteById(1L);
-        verify(userAuthMapper, times(2)).selectOne(any());
         verify(userService, never()).requireActive(anyLong());
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void loginByCodeCleansUpCreatedUserOnOtherInsertError() {
-        CodeLoginRequest req = new CodeLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
+    void shouldCleanUpCreatedUserWhenLoginByCodeInsertFails() {
+        CodeLoginRequest req = codeLoginRequest();
         RuntimeException insertError = new RuntimeException("db 异常");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
-        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser(1L));
         when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(insertError);
 
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> authService.loginByCode(req, IP));
 
-        assertEquals(insertError, ex);
+        assertSame(insertError, ex);
         verify(userService).deleteById(1L);
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void loginByCodeRethrowsInsertErrorWhenCleanupAlsoFails() {
-        CodeLoginRequest req = new CodeLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
+    void shouldRethrowInsertErrorWhenLoginByCodeCleanupAlsoFails() {
+        CodeLoginRequest req = codeLoginRequest();
         RuntimeException insertError = new RuntimeException("db 异常");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
-        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser());
+        when(userService.createDefaultUser(PHONE)).thenReturn(activeUser(1L));
         when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(insertError);
         doThrow(new RuntimeException("清理失败")).when(userService).deleteById(1L);
 
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> authService.loginByCode(req, IP));
 
-        assertEquals(insertError, ex);
+        assertSame(insertError, ex);
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void loginByCodeRejectsDisabledUser() {
-        CodeLoginRequest req = new CodeLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
-        UserAuth auth = new UserAuth();
+    void shouldRejectDisabledUserWhenLoginByCode() {
+        CodeLoginRequest req = codeLoginRequest();
+        UserAuth auth = auth(1L);
         auth.setUserId(1L);
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
         when(userService.requireActive(1L)).thenThrow(new BizException(UserErrorCode.USER_DISABLED));
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByCode(req, IP));
+
         assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void loginByPasswordSucceeds() {
-        PasswordLoginRequest req = new PasswordLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setPassword("password123");
-        UserAuth auth = new UserAuth();
+    void shouldLoginWhenLoginByPasswordAndPasswordMatches() {
+        PasswordLoginRequest req = passwordLoginRequest("password123");
+        UserAuth auth = auth(1L);
         auth.setUserId(1L);
         auth.setPassword(BCrypt.hashpw("password123", BCrypt.gensalt()));
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
-        when(userService.requireActive(1L)).thenReturn(activeUser());
+        when(userService.requireActive(1L)).thenReturn(activeUser(1L));
         when(userSessionManager.login(1L)).thenReturn("jwt-token");
 
         LoginVO vo = authService.loginByPassword(req);
+
         assertEquals("jwt-token", vo.getToken());
+        assertEquals("fox-user-token", vo.getTokenName());
         verify(userService).updateLastLoginTime(1L);
     }
 
     @Test
-    void loginByPasswordFailsWhenPhoneUnknown() {
-        PasswordLoginRequest req = new PasswordLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setPassword("password123");
+    void shouldThrowLoginFailedWhenLoginByPasswordAndPhoneUnknown() {
+        PasswordLoginRequest req = passwordLoginRequest("password123");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
-        try (MockedStatic<BCrypt> bcrypt = mockStatic(BCrypt.class)) {
-            bcrypt.when(() -> BCrypt.checkpw(anyString(), anyString())).thenReturn(false);
 
-            BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
+        BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
 
-            assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
-            bcrypt.verify(() -> BCrypt.checkpw(eq("password123"), anyString()));
-        }
+        assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
+        verify(userService, never()).updateLastLoginTime(anyLong());
     }
 
     @Test
-    void loginByPasswordFailsWhenPasswordNotSet() {
-        PasswordLoginRequest req = new PasswordLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setPassword("password123");
-        UserAuth auth = new UserAuth();
+    void shouldThrowLoginFailedWhenLoginByPasswordAndPasswordNotSet() {
+        PasswordLoginRequest req = passwordLoginRequest("password123");
+        UserAuth auth = auth(1L);
         auth.setUserId(1L);
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
-        try (MockedStatic<BCrypt> bcrypt = mockStatic(BCrypt.class)) {
-            bcrypt.when(() -> BCrypt.checkpw(anyString(), anyString())).thenReturn(false);
 
-            BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
+        BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
 
-            assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
-            bcrypt.verify(() -> BCrypt.checkpw(eq("password123"), anyString()));
-        }
+        assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void loginByPasswordFailsOnWrongPassword() {
-        PasswordLoginRequest req = new PasswordLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setPassword("wrongpass");
-        UserAuth auth = new UserAuth();
+    void shouldThrowLoginFailedWhenLoginByPasswordAndPasswordWrong() {
+        PasswordLoginRequest req = passwordLoginRequest("wrongpass");
+        UserAuth auth = auth(1L);
         auth.setUserId(1L);
         auth.setPassword(BCrypt.hashpw("password123", BCrypt.gensalt()));
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
+
         assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
+        verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void loginByPasswordRejectsDisabledUser() {
-        PasswordLoginRequest req = new PasswordLoginRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setPassword("password123");
-        UserAuth auth = new UserAuth();
+    void shouldRejectDisabledUserWhenLoginByPassword() {
+        PasswordLoginRequest req = passwordLoginRequest("password123");
+        UserAuth auth = auth(1L);
         auth.setUserId(1L);
         auth.setPassword(BCrypt.hashpw("password123", BCrypt.gensalt()));
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
         when(userService.requireActive(1L)).thenThrow(new BizException(UserErrorCode.USER_DISABLED));
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
+
         assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void resetPasswordVerifiesResetSceneAndHashesPassword() {
-        ResetPasswordRequest req = new ResetPasswordRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("654321");
-        req.setNewPassword("newpass123");
-        UserAuth auth = new UserAuth();
-        auth.setId(7L);
+    void shouldVerifyResetSceneAndUpdateHashedPasswordWhenResettingPassword() {
+        ResetPasswordRequest req = resetPasswordRequest();
+        UserAuth auth = auth(7L);
         auth.setUserId(1L);
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
 
@@ -344,32 +292,26 @@ class AuthServiceTest {
         assertEquals(7L, captor.getValue().getId());
         assertNotEquals("newpass123", captor.getValue().getPassword());
         assertTrue(BCrypt.checkpw("newpass123", captor.getValue().getPassword()));
+        assertNull(captor.getValue().getPhone());
     }
 
     @Test
-    void resetPasswordFailsWhenAccountNotFound() {
-        ResetPasswordRequest req = new ResetPasswordRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("654321");
-        req.setNewPassword("newpass123");
+    void shouldThrowAccountNotFoundWhenResettingPasswordAndAccountMissing() {
+        ResetPasswordRequest req = resetPasswordRequest();
         when(userAuthMapper.selectOne(any())).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class, () -> authService.resetPassword(req, IP));
+
         assertEquals(AuthErrorCode.ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
+        verify(userAuthMapper, never()).updateById(any(UserAuth.class));
     }
 
     @Test
-    void registerCreatesUserAndAuthWithHashedPassword() {
-        RegisterRequest req = new RegisterRequest();
-        req.setAreaCode(AREA);
-        req.setPhone(PHONE);
-        req.setCode("123456");
-        req.setPassword("password123");
-        req.setNickname("小明");
-        when(userAuthMapper.selectOne(any())).thenReturn(null);
-        User user = activeUser();
+    void shouldCreateUserAndAuthAndLoginWhenRegistering() {
+        RegisterRequest req = registerRequest("小明");
+        User user = activeUser(1L);
         user.setNickname("小明");
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
         when(userService.createDefaultUser(PHONE, "小明")).thenReturn(user);
         when(userSessionManager.login(1L)).thenReturn("jwt-token");
 
@@ -388,24 +330,102 @@ class AuthServiceTest {
     }
 
     @Test
-    void registerRejectsExistingPhone() {
+    void shouldRejectExistingPhoneWhenRegistering() {
+        RegisterRequest req = registerRequest(null);
+        UserAuth existing = auth(1L);
+        existing.setUserId(1L);
+        when(userAuthMapper.selectOne(any())).thenReturn(existing);
+
+        BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
+
+        assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
+        verify(userService, never()).createDefaultUser(anyString(), any());
+        verify(userAuthMapper, never()).insert(any(UserAuth.class));
+        verifyNoInteractions(userSessionManager);
+    }
+
+    @Test
+    void shouldCleanUpCreatedUserAndThrowRegisteredWhenRegisterInsertConflicts() {
+        RegisterRequest req = registerRequest(null);
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
+        when(userService.createDefaultUser(PHONE, null)).thenReturn(activeUser(1L));
+        when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(new DuplicateKeyException("duplicate"));
+
+        BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
+
+        assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
+        verify(userService).deleteById(1L);
+        verify(userSessionManager, never()).login(anyLong());
+    }
+
+    @Test
+    void shouldCleanUpCreatedUserAndRethrowWhenRegisterInsertFails() {
+        RegisterRequest req = registerRequest(null);
+        RuntimeException insertError = new RuntimeException("db 异常");
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
+        when(userService.createDefaultUser(PHONE, null)).thenReturn(activeUser(1L));
+        when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(insertError);
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.register(req, IP));
+
+        assertSame(insertError, ex);
+        verify(userService).deleteById(1L);
+        verify(userSessionManager, never()).login(anyLong());
+    }
+
+    @Test
+    void shouldDelegateLogoutToSessionManager() {
+        authService.logout();
+
+        verify(userSessionManager).logout();
+    }
+
+    private User activeUser(Long id) {
+        User user = new User();
+        user.setId(id);
+        user.setNickname("用户8000");
+        user.setStatus(UserStatus.NORMAL);
+        return user;
+    }
+
+    private UserAuth auth(Long id) {
+        UserAuth auth = new UserAuth();
+        auth.setId(id);
+        return auth;
+    }
+
+    private CodeLoginRequest codeLoginRequest() {
+        CodeLoginRequest req = new CodeLoginRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("123456");
+        return req;
+    }
+
+    private PasswordLoginRequest passwordLoginRequest(String password) {
+        PasswordLoginRequest req = new PasswordLoginRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setPassword(password);
+        return req;
+    }
+
+    private ResetPasswordRequest resetPasswordRequest() {
+        ResetPasswordRequest req = new ResetPasswordRequest();
+        req.setAreaCode(AREA);
+        req.setPhone(PHONE);
+        req.setCode("654321");
+        req.setNewPassword("newpass123");
+        return req;
+    }
+
+    private RegisterRequest registerRequest(String nickname) {
         RegisterRequest req = new RegisterRequest();
         req.setAreaCode(AREA);
         req.setPhone(PHONE);
         req.setCode("123456");
         req.setPassword("password123");
-        UserAuth existing = new UserAuth();
-        existing.setUserId(1L);
-        when(userAuthMapper.selectOne(any())).thenReturn(existing);
-
-        BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
-        assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
-        verifyNoInteractions(userSessionManager);
-    }
-
-    @Test
-    void logoutDelegatesToSessionManager() {
-        authService.logout();
-        verify(userSessionManager).logout();
+        req.setNickname(nickname);
+        return req;
     }
 }

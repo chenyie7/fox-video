@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.auth.controller;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -11,15 +12,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
+import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
+import com.chenyie7.fox.service.auth.dto.RegisterRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
+import com.chenyie7.fox.service.auth.enums.SmsScene;
 import com.chenyie7.fox.service.auth.service.AuthService;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
 import com.chenyie7.fox.service.auth.vo.UserVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class AuthControllerTest {
@@ -38,27 +44,29 @@ class AuthControllerTest {
     }
 
     @Test
-    void sendSmsCodeReturnsOk() throws Exception {
-        mockMvc.perform(post("/api/auth/sms-code").contentType(MediaType.APPLICATION_JSON)
-                        .with(request -> {
-                            request.setRemoteAddr(CLIENT_IP);
-                            return request;
-                        })
+    void shouldReturnOkAndDelegateWithClientIpWhenSendingSmsCode() throws Exception {
+        mockMvc.perform(withClientIp(post("/api/auth/sms-code").contentType(MediaType.APPLICATION_JSON))
                         .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"scene\":\"LOGIN\"}"))
                 .andExpect(jsonPath("$.code").value("00000"));
-        verify(authService).sendSmsCode(any(SendSmsCodeRequest.class), eq(CLIENT_IP));
+
+        ArgumentCaptor<SendSmsCodeRequest> captor = ArgumentCaptor.forClass(SendSmsCodeRequest.class);
+        verify(authService).sendSmsCode(captor.capture(), eq(CLIENT_IP));
+        assertEquals("+86", captor.getValue().getAreaCode());
+        assertEquals("13800138000", captor.getValue().getPhone());
+        assertEquals(SmsScene.LOGIN, captor.getValue().getScene());
     }
 
     @Test
-    void sendSmsCodeRejectsInvalidAreaCode() throws Exception {
+    void shouldReturnBadRequestWhenAreaCodeInvalid() throws Exception {
         mockMvc.perform(post("/api/auth/sms-code").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"areaCode\":\"86\",\"phone\":\"13800138000\",\"scene\":\"LOGIN\"}"))
                 .andExpect(jsonPath("$.code").value("A10000"));
+
         verifyNoInteractions(authService);
     }
 
     @Test
-    void loginByCodeReturnsToken() throws Exception {
+    void shouldReturnTokenWhenLoginByCodeSucceeds() throws Exception {
         LoginVO vo = new LoginVO();
         vo.setToken("jwt-token");
         vo.setTokenName("fox-user-token");
@@ -67,65 +75,88 @@ class AuthControllerTest {
         vo.setUser(userVO);
         when(authService.loginByCode(any(CodeLoginRequest.class), eq(CLIENT_IP))).thenReturn(vo);
 
-        mockMvc.perform(post("/api/auth/login/code").contentType(MediaType.APPLICATION_JSON)
-                        .with(request -> {
-                            request.setRemoteAddr(CLIENT_IP);
-                            return request;
-                        })
+        mockMvc.perform(withClientIp(post("/api/auth/login/code").contentType(MediaType.APPLICATION_JSON))
                         .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\"}"))
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.token").value("jwt-token"));
+
+        ArgumentCaptor<CodeLoginRequest> captor = ArgumentCaptor.forClass(CodeLoginRequest.class);
+        verify(authService).loginByCode(captor.capture(), eq(CLIENT_IP));
+        assertEquals("123456", captor.getValue().getCode());
     }
 
     @Test
-    void loginByPasswordRejectsShortPassword() throws Exception {
+    void shouldReturnBadRequestWhenPasswordLoginPasswordTooShort() throws Exception {
         mockMvc.perform(post("/api/auth/login/password").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"password\":\"123\"}"))
                 .andExpect(jsonPath("$.code").value("A10000"));
+
         verifyNoInteractions(authService);
     }
 
     @Test
-    void resetPasswordReturnsOk() throws Exception {
-        mockMvc.perform(post("/api/auth/password/reset").contentType(MediaType.APPLICATION_JSON)
-                        .with(request -> {
-                            request.setRemoteAddr(CLIENT_IP);
-                            return request;
-                        })
-                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\",\"newPassword\":\"newpass123\"}"))
+    void shouldReturnOkAndDelegateWithClientIpWhenResettingPassword() throws Exception {
+        mockMvc.perform(withClientIp(post("/api/auth/password/reset").contentType(MediaType.APPLICATION_JSON))
+                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\","
+                                + "\"newPassword\":\"newpass123\"}"))
                 .andExpect(jsonPath("$.code").value("00000"));
-        verify(authService).resetPassword(any(ResetPasswordRequest.class), eq(CLIENT_IP));
+
+        ArgumentCaptor<ResetPasswordRequest> captor = ArgumentCaptor.forClass(ResetPasswordRequest.class);
+        verify(authService).resetPassword(captor.capture(), eq(CLIENT_IP));
+        assertEquals("123456", captor.getValue().getCode());
+        assertEquals("newpass123", captor.getValue().getNewPassword());
     }
 
     @Test
-    void registerReturnsToken() throws Exception {
+    void shouldReturnBadRequestWhenNewPasswordTooShort() throws Exception {
+        mockMvc.perform(post("/api/auth/password/reset").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\","
+                                + "\"newPassword\":\"123\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void shouldReturnTokenWhenRegisterSucceeds() throws Exception {
         LoginVO vo = new LoginVO();
         vo.setToken("jwt-token");
         vo.setTokenName("fox-user-token");
-        when(authService.register(any(), eq(CLIENT_IP))).thenReturn(vo);
+        when(authService.register(any(RegisterRequest.class), eq(CLIENT_IP))).thenReturn(vo);
 
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .with(request -> {
-                            request.setRemoteAddr(CLIENT_IP);
-                            return request;
-                        })
-                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\",\"password\":\"password123\"}"))
+        mockMvc.perform(withClientIp(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON))
+                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\","
+                                + "\"password\":\"password123\"}"))
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.token").value("jwt-token"));
+
+        ArgumentCaptor<RegisterRequest> captor = ArgumentCaptor.forClass(RegisterRequest.class);
+        verify(authService).register(captor.capture(), eq(CLIENT_IP));
+        assertEquals("13800138000", captor.getValue().getPhone());
     }
 
     @Test
-    void registerRejectsShortPassword() throws Exception {
+    void shouldReturnBadRequestWhenRegisterPasswordTooShort() throws Exception {
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\",\"password\":\"123\"}"))
+                        .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\","
+                                + "\"password\":\"123\"}"))
                 .andExpect(jsonPath("$.code").value("A10000"));
+
         verifyNoInteractions(authService);
     }
 
     @Test
-    void logoutReturnsOk() throws Exception {
+    void shouldReturnOkWhenLogoutSucceeds() throws Exception {
         mockMvc.perform(post("/api/auth/logout"))
                 .andExpect(jsonPath("$.code").value("00000"));
+
         verify(authService).logout();
+    }
+
+    private MockHttpServletRequestBuilder withClientIp(MockHttpServletRequestBuilder builder) {
+        return builder.with(request -> {
+            request.setRemoteAddr(CLIENT_IP);
+            return request;
+        });
     }
 }

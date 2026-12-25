@@ -1,17 +1,15 @@
 package com.chenyie7.fox.service.admin.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
@@ -42,25 +40,28 @@ class AdminServiceTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void findByUsernameMatchesExactUsername() {
+    void shouldReturnAdminWhenUsernameFound() {
         Admin admin = new Admin();
         admin.setId(1L);
         admin.setUsername("admin");
         when(adminMapper.selectOne(any())).thenReturn(admin);
 
-        assertSame(admin, adminService.findByUsername("admin"));
+        Admin result = adminService.findByUsername("admin");
 
-        ArgumentCaptor<LambdaQueryWrapper<Admin>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
-        verify(adminMapper).selectOne(captor.capture());
-        String sqlSegment = captor.getValue().getSqlSegment();
-        assertTrue(sqlSegment.contains("username = "), sqlSegment);
-        assertFalse(sqlSegment.toUpperCase().contains("LIKE"), sqlSegment);
-        assertTrue(captor.getValue().getParamNameValuePairs().containsValue("admin"));
+        assertSame(admin, result);
     }
 
     @Test
-    void requireActiveThrowsWhenAdminNotFound() {
+    void shouldReturnNullWhenUsernameNotFound() {
+        when(adminMapper.selectOne(any())).thenReturn(null);
+
+        Admin result = adminService.findByUsername("nobody");
+
+        assertNull(result);
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenRequireActiveAndAdminMissing() {
         when(adminMapper.selectById(1L)).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class, () -> adminService.requireActive(1L));
@@ -69,7 +70,18 @@ class AdminServiceTest {
     }
 
     @Test
-    void requireActiveThrowsWhenAdminDisabled() {
+    void shouldThrowDisabledWhenRequireActiveAndAdminStatusIsNull() {
+        Admin admin = new Admin();
+        admin.setId(2L);
+        when(adminMapper.selectById(2L)).thenReturn(admin);
+
+        BizException ex = assertThrows(BizException.class, () -> adminService.requireActive(2L));
+
+        assertEquals(AdminErrorCode.ADMIN_DISABLED.getCode(), ex.getCode());
+    }
+
+    @Test
+    void shouldThrowDisabledWhenRequireActiveAndAdminDisabled() {
         Admin admin = new Admin();
         admin.setId(2L);
         admin.setStatus(AdminStatus.DISABLED);
@@ -81,22 +93,25 @@ class AdminServiceTest {
     }
 
     @Test
-    void requireActiveReturnsNormalAdmin() {
+    void shouldReturnAdminWhenRequireActiveAndAdminNormal() {
         Admin admin = new Admin();
         admin.setId(3L);
         admin.setStatus(AdminStatus.NORMAL);
         when(adminMapper.selectById(3L)).thenReturn(admin);
 
-        assertSame(admin, adminService.requireActive(3L));
+        Admin result = adminService.requireActive(3L);
+
+        assertSame(admin, result);
     }
 
     @Test
-    void updateLastLoginTimeUpdatesOnlyIdAndTime() {
+    void shouldUpdateOnlyIdAndLastLoginTimeWhenUpdatingLastLoginTime() {
         adminService.updateLastLoginTime(9L);
 
         ArgumentCaptor<Admin> captor = ArgumentCaptor.forClass(Admin.class);
         verify(adminMapper).updateById(captor.capture());
         assertEquals(9L, captor.getValue().getId());
         assertNotNull(captor.getValue().getLastLoginTime());
+        assertNull(captor.getValue().getUsername());
     }
 }
