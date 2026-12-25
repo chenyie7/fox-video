@@ -21,5 +21,6 @@
         <module>fox-service-video</module>
         <module>fox-service-interaction</module>
         <module>fox-service-admin</module>
+        <module>fox-service-file</module>
     </modules>
 </project>
