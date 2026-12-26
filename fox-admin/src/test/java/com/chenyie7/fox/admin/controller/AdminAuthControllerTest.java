@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.admin.service.AdminAuthInfoService;
 import com.chenyie7.fox.service.admin.vo.AdminMeVO;
 import com.chenyie7.fox.service.admin.vo.MenuRouteVO;
@@ -26,7 +25,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class AdminAuthControllerTest {
 
@@ -38,10 +36,7 @@ class AdminAuthControllerTest {
     void setUp() {
         adminAuthService = mock(AdminAuthService.class);
         adminAuthInfoService = mock(AdminAuthInfoService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(
-                        new AdminAuthController(adminAuthService, adminAuthInfoService))
-                .setControllerAdvice(new GlobalExceptionHandler())
-                .build();
+        mockMvc = AdminMockMvcSupport.build(new AdminAuthController(adminAuthService, adminAuthInfoService));
     }
 
     @Test
@@ -60,6 +55,8 @@ class AdminAuthControllerTest {
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.token").value("jwt-token"))
                 .andExpect(jsonPath("$.data.tokenName").value("fox-admin-token"))
+                .andExpect(jsonPath("$.data.admin.id").isString())
+                .andExpect(jsonPath("$.data.admin.id").value("1"))
                 .andExpect(jsonPath("$.data.admin.username").value("admin"));
 
         ArgumentCaptor<AdminLoginRequest> captor = ArgumentCaptor.forClass(AdminLoginRequest.class);
@@ -116,7 +113,8 @@ class AdminAuthControllerTest {
 
         mockMvc.perform(get("/admin/auth/me"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("1"))
                 .andExpect(jsonPath("$.data.username").value("admin"))
                 .andExpect(jsonPath("$.data.roles[0]").value("super_admin"))
                 .andExpect(jsonPath("$.data.perms[0]").value("account:list"))
@@ -141,7 +139,13 @@ class AdminAuthControllerTest {
 
         mockMvc.perform(get("/admin/auth/menus"))
                 .andExpect(jsonPath("$.code").value("00000"))
+                .andExpect(jsonPath("$.data[0].id").isString())
+                .andExpect(jsonPath("$.data[0].id").value("1"))
                 .andExpect(jsonPath("$.data[0].menuName").value("系统管理"))
+                .andExpect(jsonPath("$.data[0].children[0].id").isString())
+                .andExpect(jsonPath("$.data[0].children[0].id").value("2"))
+                .andExpect(jsonPath("$.data[0].children[0].parentId").isString())
+                .andExpect(jsonPath("$.data[0].children[0].parentId").value("1"))
                 .andExpect(jsonPath("$.data[0].children[0].menuName").value("管理员管理"));
     }
 }

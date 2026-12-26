@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.admin.service;
 
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.service.admin.entity.Admin;
 import com.chenyie7.fox.service.admin.security.CurrentAdminProvider;
 import com.chenyie7.fox.service.admin.vo.AdminMeVO;
@@ -27,6 +28,8 @@ public class AdminAuthInfoService {
 
     private final AdminMenuService adminMenuService;
 
+    private final AvatarUrlResolver avatarUrlResolver;
+
     /**
      * 当前管理员资料、角色码与权限码。
      */
@@ -37,7 +40,7 @@ public class AdminAuthInfoService {
         vo.setId(admin.getId());
         vo.setUsername(admin.getUsername());
         vo.setNickname(admin.getNickname());
-        vo.setAvatarUrl(admin.getAvatarUrl());
+        vo.setAvatarUrl(avatarUrlResolver.resolve(admin.getAvatarUrl()));
         List<String> roles = adminPermissionService.getRoleCodes(adminId);
         List<String> perms = adminPermissionService.getPermissionCodes(adminId);
         vo.setRoles(roles == null ? Collections.emptyList() : roles);

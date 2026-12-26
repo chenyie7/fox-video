@@ -6,6 +6,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
 import com.chenyie7.fox.common.util.StringUtils;
+import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
+import com.chenyie7.fox.framework.validation.ResourcePathValidator;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.dto.AdminAccountQuery;
 import com.chenyie7.fox.service.admin.dto.AdminAssignRoleRequest;
@@ -62,6 +65,10 @@ public class AdminAccountService {
     private final AdminAccessGuard adminAccessGuard;
 
     private final AdminSessionManager adminSessionManager;
+
+    private final AvatarProperties avatarProperties;
+
+    private final AvatarUrlResolver avatarUrlResolver;
 
     /**
      * 分页查询管理员列表，支持按用户名/昵称模糊搜索与状态过滤。
@@ -124,7 +131,7 @@ public class AdminAccountService {
         admin.setPassword(BCrypt.hashpw(request.getPassword(), BCrypt.gensalt()));
         String nickname = request.getNickname() == null ? "" : request.getNickname().trim();
         admin.setNickname(nickname.isEmpty() ? username : nickname);
-        admin.setAvatarUrl(StringUtils.trimToNull(request.getAvatarUrl()));
+        admin.setAvatarUrl(resolveAvatarForCreate(request.getAvatarUrl()));
         admin.setStatus(AdminConstants.ENABLED);
         try {
             adminMapper.insert(admin);
@@ -132,7 +139,7 @@ public class AdminAccountService {
             throw new BizException(AdminErrorCode.ADMIN_USERNAME_EXISTS);
         }
         saveAdminRoles(admin.getId(), roleIds);
-        AccountVO vo = AccountVO.from(admin);
+        AccountVO vo = AccountVO.from(admin, avatarUrlResolver.resolve(admin.getAvatarUrl()));
         fillRoles(vo, roleIds, roleMap);
         return vo;
     }
@@ -157,6 +164,7 @@ public class AdminAccountService {
         }
         if (request.getAvatarUrl() != null && !request.getAvatarUrl().trim().isEmpty()) {
             String avatarUrl = request.getAvatarUrl().trim();
+            requireValidAvatarPath(avatarUrl);
             admin.setAvatarUrl(avatarUrl);
             update.setAvatarUrl(avatarUrl);
             changed = true;
@@ -271,7 +279,7 @@ public class AdminAccountService {
             if (admin == null) {
                 continue;
             }
-            vos.add(AccountVO.from(admin));
+            vos.add(AccountVO.from(admin, avatarUrlResolver.resolve(admin.getAvatarUrl())));
             if (admin.getId() != null) {
                 adminIds.add(admin.getId());
             }
@@ -328,6 +336,21 @@ public class AdminAccountService {
                     vo.getRoleNames().add(role.getRoleName());
                 }
             }
+        }
+    }
+
+    private String resolveAvatarForCreate(String avatarUrl) {
+        String normalized = StringUtils.trimToNull(avatarUrl);
+        if (normalized == null) {
+            return avatarProperties.getDefaultPath();
+        }
+        requireValidAvatarPath(normalized);
+        return normalized;
+    }
+
+    private static void requireValidAvatarPath(String avatarUrl) {
+        if (!ResourcePathValidator.isValid(avatarUrl)) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, AdminConstants.AVATAR_PATH_MESSAGE);
         }
     }
 

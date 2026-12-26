@@ -103,6 +103,12 @@ public final class AdminConstants {
      */
     public static final String PERM_CODE_REQUEST_REGEX = "^\\s*$|^[a-z0-9][a-z0-9:_-]{0,99}$";
 
+    /**
+     * 头像路径白名单校验失败提示
+     */
+    public static final String AVATAR_PATH_MESSAGE =
+            "头像地址必须为以 / 开头的相对路径，且只能包含字母、数字、._~-/，不能包含 .. 或 //";
+
     private AdminConstants() {
     }
 

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.JacksonConfig;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
@@ -24,8 +25,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import tools.jackson.databind.json.JsonMapper;
 
 class UserControllerTest {
 
@@ -40,9 +43,12 @@ class UserControllerTest {
         AvatarProperties avatarProperties = new AvatarProperties();
         avatarProperties.setBaseUrl("https://cdn.example.com/");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
+        JsonMapper.Builder builder = JsonMapper.builder();
+        JacksonConfig.configureLongToString(builder);
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new UserController(userService, currentUserProvider, new AvatarUrlResolver(avatarProperties)))
                 .setControllerAdvice(new GlobalExceptionHandler())
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(builder))
                 .build();
     }
 
@@ -53,7 +59,8 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/user/me"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("1"))
                 .andExpect(jsonPath("$.data.nickname").value("用户8000"))
                 .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn.example.com/avatar/a.png"));
     }
@@ -64,7 +71,8 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/user/2"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("1"))
                 .andExpect(jsonPath("$.data.nickname").value("用户8000"));
 
         verifyNoInteractions(currentUserProvider);

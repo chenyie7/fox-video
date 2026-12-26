@@ -22,6 +22,8 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.service.admin.dto.AdminAccountQuery;
 import com.chenyie7.fox.service.admin.dto.AdminAssignRoleRequest;
 import com.chenyie7.fox.service.admin.dto.AdminCreateRequest;
@@ -62,6 +64,10 @@ import org.springframework.security.crypto.bcrypt.BCrypt;
 @ExtendWith(MockitoExtension.class)
 class AdminAccountServiceTest {
 
+    private static final String AVATAR_BASE_URL = "https://cdn.example.com";
+
+    private static final String DEFAULT_AVATAR_PATH = "/static/avatar/default.png";
+
     @Mock
     private AdminMapper adminMapper;
 
@@ -93,8 +99,12 @@ class AdminAccountServiceTest {
     @BeforeEach
     void setUp() {
         AdminAccessGuard guard = new AdminAccessGuard(currentAdminProvider, adminPermissionService);
+        AvatarProperties avatarProperties = new AvatarProperties();
+        avatarProperties.setBaseUrl(AVATAR_BASE_URL);
+        avatarProperties.setDefaultPath(DEFAULT_AVATAR_PATH);
         service = new AdminAccountService(adminMapper, roleMapper, adminRoleMapper,
-                adminPermissionService, guard, adminSessionManager);
+                adminPermissionService, guard, adminSessionManager, avatarProperties,
+                new AvatarUrlResolver(avatarProperties));
     }
 
     @Test
@@ -253,6 +263,7 @@ class AdminAccountServiceTest {
         assertEquals(100L, vo.getId());
         assertEquals("bob", vo.getUsername());
         assertEquals("bob", vo.getNickname());
+        assertEquals(AVATAR_BASE_URL + DEFAULT_AVATAR_PATH, vo.getAvatarUrl());
         assertEquals(1, vo.getStatus());
         assertEquals(List.of(2L), vo.getRoleIds());
         assertEquals(List.of("operator"), vo.getRoleCodes());
@@ -262,7 +273,7 @@ class AdminAccountServiceTest {
         assertEquals("bob", saved.getUsername());
         assertNotEquals("Password123", saved.getPassword());
         assertTrue(BCrypt.checkpw("Password123", saved.getPassword()));
-        assertNull(saved.getAvatarUrl());
+        assertEquals(DEFAULT_AVATAR_PATH, saved.getAvatarUrl());
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<AdminRole>> linkCaptor = ArgumentCaptor.forClass(List.class);
         verify(adminRoleMapper).insert(linkCaptor.capture());
@@ -280,14 +291,43 @@ class AdminAccountServiceTest {
             admin.setId(101L);
             return 1;
         }).when(adminMapper).insert(any(Admin.class));
-        AdminCreateRequest request = createRequest("bob", "Password123", " 小明 ", " http://avatar ", null);
+        AdminCreateRequest request = createRequest("bob", "Password123", " 小明 ", " /avatar/a.png ", null);
 
         AccountVO vo = service.create(request);
 
         assertEquals("小明", vo.getNickname());
-        assertEquals("http://avatar", vo.getAvatarUrl());
+        assertEquals(AVATAR_BASE_URL + "/avatar/a.png", vo.getAvatarUrl());
         assertTrue(vo.getRoleIds().isEmpty());
         verifyNoInteractions(roleMapper, adminRoleMapper);
+    }
+
+    @Test
+    void shouldThrowBadRequestWhenCreatingAdminWithInvalidAvatar() {
+        when(adminMapper.selectOne(any())).thenReturn(null);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.create(createRequest("bob", "Password123", null,
+                        "https://evil.example/a.png", null)));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verify(adminMapper, never()).insert(any(Admin.class));
+        verifyNoInteractions(roleMapper, adminRoleMapper);
+    }
+
+    @Test
+    void shouldThrowBadRequestWhenUpdatingAdminWithInvalidAvatar() {
+        Admin existing = admin(2L, "op", 1);
+        when(adminMapper.selectById(2L)).thenReturn(existing);
+        when(currentAdminProvider.getAdminId()).thenReturn(9L);
+        when(adminPermissionService.isSuperAdmin(9L)).thenReturn(true);
+        AdminUpdateRequest request = new AdminUpdateRequest();
+        request.setId(2L);
+        request.setAvatarUrl("https://evil.example/a.png");
+
+        BizException ex = assertThrows(BizException.class, () -> service.update(request));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verify(adminMapper, never()).updateById(any(Admin.class));
     }
 
     @Test
@@ -390,7 +430,7 @@ class AdminAccountServiceTest {
     void shouldUpdateNicknameAndAvatarWhenUpdatingAdmin() {
         Admin existing = admin(2L, "op", 1);
         existing.setNickname("旧名");
-        existing.setAvatarUrl("http://old");
+        existing.setAvatarUrl("/avatar/old.png");
         existing.setPassword("hash");
         when(adminMapper.selectById(2L)).thenReturn(existing);
         when(currentAdminProvider.getAdminId()).thenReturn(9L);
@@ -399,17 +439,17 @@ class AdminAccountServiceTest {
         AdminUpdateRequest request = new AdminUpdateRequest();
         request.setId(2L);
         request.setNickname(" 新名 ");
-        request.setAvatarUrl(" http://new ");
+        request.setAvatarUrl(" /avatar/new.png ");
 
         AccountVO vo = service.update(request);
 
         assertEquals("新名", vo.getNickname());
-        assertEquals("http://new", vo.getAvatarUrl());
+        assertEquals(AVATAR_BASE_URL + "/avatar/new.png", vo.getAvatarUrl());
         ArgumentCaptor<Admin> captor = ArgumentCaptor.forClass(Admin.class);
         verify(adminMapper).updateById(captor.capture());
         assertEquals(2L, captor.getValue().getId());
         assertEquals("新名", captor.getValue().getNickname());
-        assertEquals("http://new", captor.getValue().getAvatarUrl());
+        assertEquals("/avatar/new.png", captor.getValue().getAvatarUrl());
         assertNull(captor.getValue().getPassword());
         assertNull(captor.getValue().getUsername());
     }
@@ -418,7 +458,7 @@ class AdminAccountServiceTest {
     void shouldKeepExistingAvatarWhenUpdatingAdminWithOnlyNickname() {
         Admin existing = admin(2L, "op", 1);
         existing.setNickname("旧名");
-        existing.setAvatarUrl("http://old");
+        existing.setAvatarUrl("/avatar/old.png");
         when(adminMapper.selectById(2L)).thenReturn(existing);
         when(currentAdminProvider.getAdminId()).thenReturn(9L);
         when(adminPermissionService.isSuperAdmin(9L)).thenReturn(true);
@@ -430,7 +470,7 @@ class AdminAccountServiceTest {
         AccountVO vo = service.update(request);
 
         assertEquals("新名", vo.getNickname());
-        assertEquals("http://old", vo.getAvatarUrl());
+        assertEquals(AVATAR_BASE_URL + "/avatar/old.png", vo.getAvatarUrl());
         ArgumentCaptor<Admin> captor = ArgumentCaptor.forClass(Admin.class);
         verify(adminMapper).updateById(captor.capture());
         assertEquals("新名", captor.getValue().getNickname());
@@ -441,7 +481,7 @@ class AdminAccountServiceTest {
     void shouldSkipUpdateWhenNoUpdatableFieldProvided() {
         Admin existing = admin(2L, "op", 1);
         existing.setNickname("旧名");
-        existing.setAvatarUrl("http://old");
+        existing.setAvatarUrl("/avatar/old.png");
         when(adminMapper.selectById(2L)).thenReturn(existing);
         when(currentAdminProvider.getAdminId()).thenReturn(9L);
         when(adminPermissionService.isSuperAdmin(9L)).thenReturn(true);
@@ -453,7 +493,7 @@ class AdminAccountServiceTest {
         AccountVO vo = service.update(request);
 
         assertEquals("旧名", vo.getNickname());
-        assertEquals("http://old", vo.getAvatarUrl());
+        assertEquals(AVATAR_BASE_URL + "/avatar/old.png", vo.getAvatarUrl());
         verify(adminMapper, never()).updateById(any(Admin.class));
     }
 

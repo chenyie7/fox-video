@@ -39,12 +39,12 @@ public class AccountVO {
 
     private List<String> roleNames;
 
-    public static AccountVO from(Admin admin) {
+    public static AccountVO from(Admin admin, String avatarUrl) {
         AccountVO vo = new AccountVO();
         vo.setId(admin.getId());
         vo.setUsername(admin.getUsername());
         vo.setNickname(admin.getNickname());
-        vo.setAvatarUrl(admin.getAvatarUrl());
+        vo.setAvatarUrl(avatarUrl);
         vo.setStatus(admin.getStatus());
         vo.setLastLoginTime(admin.getLastLoginTime());
         vo.setCreateTime(admin.getCreateTime());

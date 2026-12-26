@@ -1,5 +1,7 @@
 package com.chenyie7.fox.service.admin.dto;
 
+import com.chenyie7.fox.framework.validation.ResourcePathValidator;
+import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -26,5 +28,6 @@ public class AdminUpdateRequest {
     private String nickname;
 
     @Size(max = 500, message = "头像地址长度不能超过 500 位")
+    @Pattern(regexp = ResourcePathValidator.REGEX, message = AdminConstants.AVATAR_PATH_MESSAGE)
     private String avatarUrl;
 }

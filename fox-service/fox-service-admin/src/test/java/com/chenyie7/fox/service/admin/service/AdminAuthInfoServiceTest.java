@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.service.admin.entity.Admin;
 import com.chenyie7.fox.service.admin.security.CurrentAdminProvider;
 import com.chenyie7.fox.service.admin.vo.AdminMeVO;
@@ -41,8 +43,11 @@ class AdminAuthInfoServiceTest {
 
     @BeforeEach
     void setUp() {
+        AvatarProperties avatarProperties = new AvatarProperties();
+        avatarProperties.setBaseUrl("https://cdn.example.com");
+        avatarProperties.setDefaultPath("/static/avatar/default.png");
         service = new AdminAuthInfoService(currentAdminProvider, adminService,
-                adminPermissionService, adminMenuService);
+                adminPermissionService, adminMenuService, new AvatarUrlResolver(avatarProperties));
     }
 
     @Test
@@ -51,7 +56,7 @@ class AdminAuthInfoServiceTest {
         admin.setId(5L);
         admin.setUsername("admin");
         admin.setNickname("超级管理员");
-        admin.setAvatarUrl("http://avatar");
+        admin.setAvatarUrl("/avatar/a.png");
         when(currentAdminProvider.getAdminId()).thenReturn(5L);
         when(adminService.requireActive(5L)).thenReturn(admin);
         when(adminPermissionService.getRoleCodes(5L)).thenReturn(List.of("super_admin"));
@@ -62,7 +67,7 @@ class AdminAuthInfoServiceTest {
         assertEquals(5L, vo.getId());
         assertEquals("admin", vo.getUsername());
         assertEquals("超级管理员", vo.getNickname());
-        assertEquals("http://avatar", vo.getAvatarUrl());
+        assertEquals("https://cdn.example.com/avatar/a.png", vo.getAvatarUrl());
         assertEquals(List.of("super_admin"), vo.getRoles());
         assertEquals(List.of("account:list", "role:list"), vo.getPerms());
     }

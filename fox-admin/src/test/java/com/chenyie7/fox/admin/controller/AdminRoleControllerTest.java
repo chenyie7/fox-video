@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.admin.dto.RoleAssignMenuRequest;
 import com.chenyie7.fox.service.admin.dto.RoleCreateRequest;
 import com.chenyie7.fox.service.admin.dto.RoleUpdateRequest;
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * AdminRoleControllerTest。
@@ -39,9 +37,7 @@ class AdminRoleControllerTest {
     @BeforeEach
     void setUp() {
         adminRoleService = mock(AdminRoleService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new AdminRoleController(adminRoleService))
-                .setControllerAdvice(new GlobalExceptionHandler())
-                .build();
+        mockMvc = AdminMockMvcSupport.build(new AdminRoleController(adminRoleService));
     }
 
     @Test
@@ -53,6 +49,8 @@ class AdminRoleControllerTest {
 
         mockMvc.perform(get("/admin/role/list"))
                 .andExpect(jsonPath("$.code").value("00000"))
+                .andExpect(jsonPath("$.data[0].id").isString())
+                .andExpect(jsonPath("$.data[0].id").value("2"))
                 .andExpect(jsonPath("$.data[0].roleCode").value("operator"));
     }
 
@@ -66,7 +64,10 @@ class AdminRoleControllerTest {
 
         mockMvc.perform(get("/admin/role/detail").param("id", "2"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.menuIds[1]").value(2));
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("2"))
+                .andExpect(jsonPath("$.data.menuIds[1]").isString())
+                .andExpect(jsonPath("$.data.menuIds[1]").value("2"));
     }
 
     @Test

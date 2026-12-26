@@ -1,7 +1,9 @@
 package com.chenyie7.fox.service.admin.dto;
 
+import com.chenyie7.fox.framework.validation.ResourcePathValidator;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.Getter;
@@ -31,6 +33,7 @@ public class AdminCreateRequest {
     private String nickname;
 
     @Size(max = 500, message = "头像地址长度不能超过 500 位")
+    @Pattern(regexp = ResourcePathValidator.REGEX, message = AdminConstants.AVATAR_PATH_MESSAGE)
     private String avatarUrl;
 
     @Size(max = AdminConstants.MAX_BATCH_SIZE, message = "角色数量不能超过 " + AdminConstants.MAX_BATCH_SIZE + " 个")

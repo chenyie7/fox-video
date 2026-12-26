@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.admin.dto.AdminAccountQuery;
 import com.chenyie7.fox.service.admin.dto.AdminAssignRoleRequest;
 import com.chenyie7.fox.service.admin.dto.AdminCreateRequest;
@@ -25,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * AdminAccountControllerTest。
@@ -41,9 +39,7 @@ class AdminAccountControllerTest {
     @BeforeEach
     void setUp() {
         adminAccountService = mock(AdminAccountService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new AdminAccountController(adminAccountService))
-                .setControllerAdvice(new GlobalExceptionHandler())
-                .build();
+        mockMvc = AdminMockMvcSupport.build(new AdminAccountController(adminAccountService));
     }
 
     @Test
@@ -51,6 +47,7 @@ class AdminAccountControllerTest {
         AccountVO vo = new AccountVO();
         vo.setId(1L);
         vo.setUsername("admin");
+        vo.setRoleIds(List.of(2L));
         when(adminAccountService.list(any(AdminAccountQuery.class)))
                 .thenReturn(PageVO.of(List.of(vo), 1L, 1L, 20L));
 
@@ -58,6 +55,10 @@ class AdminAccountControllerTest {
                         .content("{\"pageNum\":1,\"pageSize\":20,\"keyword\":\"bob\",\"status\":1}"))
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[0].id").isString())
+                .andExpect(jsonPath("$.data.records[0].id").value("1"))
+                .andExpect(jsonPath("$.data.records[0].roleIds[0]").isString())
+                .andExpect(jsonPath("$.data.records[0].roleIds[0]").value("2"))
                 .andExpect(jsonPath("$.data.records[0].username").value("admin"));
 
         ArgumentCaptor<AdminAccountQuery> captor = ArgumentCaptor.forClass(AdminAccountQuery.class);
@@ -103,7 +104,8 @@ class AdminAccountControllerTest {
 
         mockMvc.perform(get("/admin/account/detail").param("id", "2"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.id").value(2))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("2"))
                 .andExpect(jsonPath("$.data.username").value("op"));
     }
 
@@ -133,6 +135,16 @@ class AdminAccountControllerTest {
         assertEquals("bob", captor.getValue().getUsername());
         assertEquals("Password123", captor.getValue().getPassword());
         assertEquals(List.of(2L), captor.getValue().getRoleIds());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenCreateAvatarViolatesPathWhitelist() throws Exception {
+        mockMvc.perform(post("/admin/account/create").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob\",\"password\":\"Password123\","
+                                + "\"avatarUrl\":\"https://evil.example/a.png\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(adminAccountService);
     }
 
     @Test
@@ -166,6 +178,15 @@ class AdminAccountControllerTest {
     void shouldReturnBadRequestWhenUpdateIdMissing() throws Exception {
         mockMvc.perform(post("/admin/account/update").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nickname\":\"新名\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(adminAccountService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdateAvatarViolatesPathWhitelist() throws Exception {
+        mockMvc.perform(post("/admin/account/update").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":2,\"avatarUrl\":\"https://evil.example/a.png\"}"))
                 .andExpect(jsonPath("$.code").value("A10000"));
 
         verifyNoInteractions(adminAccountService);

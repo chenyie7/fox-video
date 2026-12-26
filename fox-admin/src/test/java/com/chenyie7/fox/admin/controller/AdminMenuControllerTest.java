@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.admin.dto.MenuCreateRequest;
 import com.chenyie7.fox.service.admin.dto.MenuUpdateRequest;
 import com.chenyie7.fox.service.admin.service.AdminMenuService;
@@ -22,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * AdminMenuControllerTest。
@@ -38,9 +36,7 @@ class AdminMenuControllerTest {
     @BeforeEach
     void setUp() {
         adminMenuService = mock(AdminMenuService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new AdminMenuController(adminMenuService))
-                .setControllerAdvice(new GlobalExceptionHandler())
-                .build();
+        mockMvc = AdminMockMvcSupport.build(new AdminMenuController(adminMenuService));
     }
 
     @Test
@@ -53,6 +49,8 @@ class AdminMenuControllerTest {
 
         mockMvc.perform(get("/admin/menu/tree"))
                 .andExpect(jsonPath("$.code").value("00000"))
+                .andExpect(jsonPath("$.data[0].id").isString())
+                .andExpect(jsonPath("$.data[0].id").value("1"))
                 .andExpect(jsonPath("$.data[0].menuName").value("系统管理"));
     }
 
@@ -66,6 +64,8 @@ class AdminMenuControllerTest {
 
         mockMvc.perform(get("/admin/menu/detail").param("id", "2"))
                 .andExpect(jsonPath("$.code").value("00000"))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("2"))
                 .andExpect(jsonPath("$.data.perms").value("account:list"));
     }
 
