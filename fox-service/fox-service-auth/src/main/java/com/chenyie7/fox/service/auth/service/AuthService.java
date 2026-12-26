@@ -126,10 +126,11 @@ public class AuthService {
     }
 
     /**
-     * 清理并发冲突或写入失败时新建的用户，失败仅记录日志不覆盖原始异常。
+     * 清理并发冲突或写入失败时新建的用户：同步逻辑删除凭证与用户，失败仅记录日志不覆盖原始异常。
      */
     private void deleteCreatedUserQuietly(Long userId) {
         try {
+            userAuthMapper.delete(Wrappers.<UserAuth>lambdaQuery().eq(UserAuth::getUserId, userId));
             userService.deleteById(userId);
         } catch (RuntimeException cleanupError) {
             log.warn("注册失败后清理新建用户失败, userId={}", userId, cleanupError);

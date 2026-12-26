@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
@@ -365,6 +366,7 @@ class AuthServiceTest {
         BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
 
         assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
+        verify(userAuthMapper).delete(any(Wrapper.class));
         verify(userService).deleteById(1L);
         verify(userSessionManager, never()).login(anyLong());
     }

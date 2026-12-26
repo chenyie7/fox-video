@@ -12,11 +12,15 @@ import lombok.Setter;
 @Setter
 public class UpdateProfileRequest {
 
+    private static final String AVATAR_PATH_REGEX =
+            "^(?!//)(?!.*(?:^|/)\\.\\.(?:/|$))/[A-Za-z0-9._~/-]+$";
+
     @Size(max = 50, message = "昵称长度不能超过 50 位")
     @Pattern(regexp = "^.*\\S.*$", message = "昵称不能为空")
     private String nickname;
 
     @Size(max = 500, message = "头像地址长度不能超过 500 位")
-    @Pattern(regexp = "^/(?!/)(?!\\.\\.(?:/|$))(?!.*/\\.\\.(?:/|$))\\S+$", message = "头像地址必须为以 / 开头的相对路径，且不能包含 ..")
+    @Pattern(regexp = AVATAR_PATH_REGEX,
+            message = "头像地址必须为以 / 开头的相对路径，且只能包含字母、数字、._~-/，不能包含 ..")
     private String avatarUrl;
 }

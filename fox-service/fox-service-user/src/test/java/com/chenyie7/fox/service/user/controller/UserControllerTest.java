@@ -145,6 +145,33 @@ class UserControllerTest {
     }
 
     @Test
+    void shouldReturnBadRequestWhenAvatarUrlContainsBackslash() throws Exception {
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"/..\\\\..\\\\etc\\\\passwd\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAvatarUrlUsesEncodedParentSegment() throws Exception {
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"/%2e%2e/x\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAvatarUrlEndsWithParentSegment() throws Exception {
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"/avatar/..\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
     void shouldAcceptRelativeAvatarUrlWithoutParentSegment() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(1L);
         when(userService.updateProfile(eq(1L), any(UpdateProfileRequest.class))).thenReturn(user());

@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 实体基类：主键、创建时间、更新时间。
+ * 实体基类：主键、创建时间、更新时间、逻辑删除。
  */
 @Getter
 @Setter
@@ -40,8 +40,9 @@ public abstract class BaseEntity implements Serializable {
     private LocalDateTime updateTime;
 
     /**
-     * 是否删除：false 未删除，true 已删除
+     * 是否删除（数据库列 is_deleted）：false 未删除，true 已删除
      */
     @TableLogic(value = "false", delval = "true")
-    private Boolean isDeleted;
+    @TableField("is_deleted")
+    private Boolean deleted;
 }

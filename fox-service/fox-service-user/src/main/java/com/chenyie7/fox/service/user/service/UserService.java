@@ -49,7 +49,7 @@ public class UserService {
     }
 
     /**
-     * 按 ID 删除用户。
+     * 按 ID 逻辑删除用户。仅处理 fox_user，调用方需同时逻辑删除 fox_user_auth 凭证。
      */
     public void deleteById(Long id) {
         userMapper.deleteById(id);
