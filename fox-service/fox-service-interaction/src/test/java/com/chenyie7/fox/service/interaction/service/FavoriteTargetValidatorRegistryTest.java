@@ -1,0 +1,87 @@
+package com.chenyie7.fox.service.interaction.service;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.chenyie7.fox.service.interaction.api.FavoriteTargetValidator;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import java.util.Arrays;
+import java.util.Collections;
+import org.junit.jupiter.api.Test;
+
+/**
+ * FavoriteTargetValidatorRegistryTest。
+ *
+ * @author chenyie7
+ * @since 2026-12-27
+ */
+class FavoriteTargetValidatorRegistryTest {
+
+    @Test
+    void shouldReturnTrueWhenRegisteredValidatorAcceptsTarget() {
+        FavoriteTargetValidator validator = mock(FavoriteTargetValidator.class);
+        when(validator.targetType()).thenReturn(FavoriteTargetType.VIDEO);
+        when(validator.isFavoritable(100L)).thenReturn(true);
+        FavoriteTargetValidatorRegistry registry = new FavoriteTargetValidatorRegistry(
+                Collections.singletonList(validator));
+
+        assertTrue(registry.isFavoritable(FavoriteTargetType.VIDEO, 100L));
+        verify(validator).isFavoritable(100L);
+    }
+
+    @Test
+    void shouldReturnFalseWhenValidatorRejectsTarget() {
+        FavoriteTargetValidator validator = mock(FavoriteTargetValidator.class);
+        when(validator.targetType()).thenReturn(FavoriteTargetType.VIDEO);
+        when(validator.isFavoritable(100L)).thenReturn(false);
+        FavoriteTargetValidatorRegistry registry = new FavoriteTargetValidatorRegistry(
+                Collections.singletonList(validator));
+
+        assertFalse(registry.isFavoritable(FavoriteTargetType.VIDEO, 100L));
+    }
+
+    @Test
+    void shouldReturnFalseWhenNoValidatorRegistered() {
+        assertFalse(new FavoriteTargetValidatorRegistry(Collections.emptyList())
+                .isFavoritable(FavoriteTargetType.VIDEO, 100L));
+        assertFalse(new FavoriteTargetValidatorRegistry(null)
+                .isFavoritable(FavoriteTargetType.VIDEO, 100L));
+    }
+
+    @Test
+    void shouldReturnFalseWhenValidatorThrows() {
+        FavoriteTargetValidator validator = mock(FavoriteTargetValidator.class);
+        when(validator.targetType()).thenReturn(FavoriteTargetType.VIDEO);
+        when(validator.isFavoritable(100L)).thenThrow(new IllegalStateException("down"));
+        FavoriteTargetValidatorRegistry registry = new FavoriteTargetValidatorRegistry(
+                Collections.singletonList(validator));
+
+        assertFalse(registry.isFavoritable(FavoriteTargetType.VIDEO, 100L));
+    }
+
+    @Test
+    void shouldReturnFalseWhenTypeOrTargetIdNull() {
+        FavoriteTargetValidator validator = mock(FavoriteTargetValidator.class);
+        FavoriteTargetValidatorRegistry registry = new FavoriteTargetValidatorRegistry(
+                Collections.singletonList(validator));
+
+        assertFalse(registry.isFavoritable(null, 100L));
+        assertFalse(registry.isFavoritable(FavoriteTargetType.VIDEO, null));
+    }
+
+    @Test
+    void shouldIgnoreNullValidatorAndValidatorWithoutType() {
+        FavoriteTargetValidator nullTypeValidator = mock(FavoriteTargetValidator.class);
+        when(nullTypeValidator.targetType()).thenReturn(null);
+        FavoriteTargetValidator validValidator = mock(FavoriteTargetValidator.class);
+        when(validValidator.targetType()).thenReturn(FavoriteTargetType.VIDEO);
+        when(validValidator.isFavoritable(100L)).thenReturn(true);
+        FavoriteTargetValidatorRegistry registry = new FavoriteTargetValidatorRegistry(
+                Arrays.asList(null, nullTypeValidator, validValidator));
+
+        assertTrue(registry.isFavoritable(FavoriteTargetType.VIDEO, 100L));
+    }
+}

@@ -1,0 +1,35 @@
+package com.chenyie7.fox.service.interaction.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * 收藏目标请求。
+ *
+ * @author chenyie7
+ * @since 2026-12-27
+ */
+@Getter
+@Setter
+public class FavoriteAddRequest {
+
+    /**
+     * 目标类型枚举名，如 VIDEO
+     */
+    @NotBlank(message = "收藏目标类型不能为空")
+    private String targetType;
+
+    /**
+     * 目标 ID
+     */
+    @NotNull(message = "收藏目标ID不能为空")
+    private Long targetId;
+
+    /**
+     * 收藏夹 ID 列表，缺省或为空时收藏到默认收藏夹
+     */
+    private List<Long> folderIds;
+}
