@@ -22,7 +22,7 @@ public class SignPartsVO {
     private List<SignedPartVO> parts;
 
     /**
-     * 地址有效期（秒）
+     * 地址有效期（秒，使用基本类型保证 JSON 序列化为数字）
      */
-    private Long expiresInSeconds;
+    private long expiresInSeconds;
 }

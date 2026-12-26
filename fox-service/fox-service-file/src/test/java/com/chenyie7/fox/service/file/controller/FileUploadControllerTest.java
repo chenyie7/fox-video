@@ -71,8 +71,7 @@ class FileUploadControllerTest {
         when(fileUploadService.initUpload(eq(USER_ID), any(InitUploadRequest.class))).thenReturn(vo);
 
         mockMvc.perform(post("/api/file/upload/init").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scene\":\"VIDEO_SOURCE\",\"fileName\":\"a.mp4\",\"size\":10485760,"
-                                + "\"contentType\":\"video/mp4\"}"))
+                        .content("{\"scene\":\"VIDEO_SOURCE\",\"fileName\":\"a.mp4\",\"size\":10485760}"))
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.fileNo").value(FILE_NO))
                 .andExpect(jsonPath("$.data.fileId").doesNotExist())
@@ -84,7 +83,6 @@ class FileUploadControllerTest {
         assertEquals("VIDEO_SOURCE", captor.getValue().getScene());
         assertEquals("a.mp4", captor.getValue().getFileName());
         assertEquals(10485760L, captor.getValue().getSize());
-        assertEquals("video/mp4", captor.getValue().getContentType());
     }
 
     @Test
@@ -97,13 +95,17 @@ class FileUploadControllerTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenInitSizeNotPositive() throws Exception {
-        mockMvc.perform(post("/api/file/upload/init").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scene\":\"VIDEO_SOURCE\",\"fileName\":\"a.mp4\",\"size\":0,"
-                                + "\"contentType\":\"video/mp4\"}"))
-                .andExpect(jsonPath("$.code").value("A10000"));
+    void shouldReturnFileSizeInvalidWhenInitSizeNotPositive() throws Exception {
+        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+        when(fileUploadService.initUpload(eq(USER_ID), any(InitUploadRequest.class)))
+                .thenThrow(new BizException(FileErrorCode.FILE_SIZE_INVALID));
 
-        verifyNoInteractions(fileUploadService, currentUserProvider);
+        mockMvc.perform(post("/api/file/upload/init").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scene\":\"VIDEO_SOURCE\",\"fileName\":\"a.mp4\",\"size\":0}"))
+                .andExpect(jsonPath("$.code").value(FileErrorCode.FILE_SIZE_INVALID.getCode()))
+                .andExpect(jsonPath("$.message").value(FileErrorCode.FILE_SIZE_INVALID.getMessage()));
+
+        verify(fileUploadService).initUpload(eq(USER_ID), any(InitUploadRequest.class));
     }
 
     @Test
@@ -113,8 +115,7 @@ class FileUploadControllerTest {
                 .thenThrow(new BizException(FileErrorCode.FILE_TOO_LARGE));
 
         mockMvc.perform(post("/api/file/upload/init").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scene\":\"VIDEO_COVER\",\"fileName\":\"a.jpg\",\"size\":10485760,"
-                                + "\"contentType\":\"image/jpeg\"}"))
+                        .content("{\"scene\":\"VIDEO_COVER\",\"fileName\":\"a.jpg\",\"size\":10485760}"))
                 .andExpect(jsonPath("$.code").value(FileErrorCode.FILE_TOO_LARGE.getCode()))
                 .andExpect(jsonPath("$.message").value(FileErrorCode.FILE_TOO_LARGE.getMessage()));
     }
@@ -157,14 +158,17 @@ class FileUploadControllerTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenSignPartNumbersExceedLimit() throws Exception {
+    void shouldReturnServiceErrorWhenSignPartNumbersExceedLimit() throws Exception {
         String partNumbers = String.join(",", Collections.nCopies(1001, "1"));
+        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+        when(fileUploadService.signParts(eq(USER_ID), any(SignPartsRequest.class)))
+                .thenThrow(new BizException(FileErrorCode.INVALID_PART_NUMBER));
 
         mockMvc.perform(post("/api/file/upload/sign-parts").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fileNo\":\"" + FILE_NO + "\",\"partNumbers\":[" + partNumbers + "]}"))
-                .andExpect(jsonPath("$.code").value("A10000"));
+                .andExpect(jsonPath("$.code").value(FileErrorCode.INVALID_PART_NUMBER.getCode()));
 
-        verifyNoInteractions(fileUploadService);
+        verify(fileUploadService).signParts(eq(USER_ID), any(SignPartsRequest.class));
     }
 
     @Test
@@ -205,6 +209,7 @@ class FileUploadControllerTest {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         CompleteUploadVO vo = new CompleteUploadVO();
         vo.setFileNo(FILE_NO);
+        vo.setResourcePath("/VIDEO_SOURCE/2026/12/" + FILE_NO + ".mp4");
         vo.setAccessUrl("https://minio/get");
         when(fileUploadService.completeUpload(eq(USER_ID), any(CompleteUploadRequest.class))).thenReturn(vo);
 
@@ -214,6 +219,7 @@ class FileUploadControllerTest {
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.fileNo").value(FILE_NO))
                 .andExpect(jsonPath("$.data.fileId").doesNotExist())
+                .andExpect(jsonPath("$.data.resourcePath").value("/VIDEO_SOURCE/2026/12/" + FILE_NO + ".mp4"))
                 .andExpect(jsonPath("$.data.accessUrl").value("https://minio/get"));
 
         ArgumentCaptor<CompleteUploadRequest> captor = ArgumentCaptor.forClass(CompleteUploadRequest.class);
@@ -234,15 +240,18 @@ class FileUploadControllerTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenCompletePartsExceedLimit() throws Exception {
+    void shouldReturnServiceErrorWhenCompletePartsExceedLimit() throws Exception {
         String parts = String.join(",",
                 Collections.nCopies(1001, "{\"partNumber\":1,\"etag\":\"etag-1\"}"));
+        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+        when(fileUploadService.completeUpload(eq(USER_ID), any(CompleteUploadRequest.class)))
+                .thenThrow(new BizException(FileErrorCode.INVALID_PART_NUMBER));
 
         mockMvc.perform(post("/api/file/upload/complete").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fileNo\":\"" + FILE_NO + "\",\"parts\":[" + parts + "]}"))
-                .andExpect(jsonPath("$.code").value("A10000"));
+                .andExpect(jsonPath("$.code").value(FileErrorCode.INVALID_PART_NUMBER.getCode()));
 
-        verifyNoInteractions(fileUploadService);
+        verify(fileUploadService).completeUpload(eq(USER_ID), any(CompleteUploadRequest.class));
     }
 
     @Test

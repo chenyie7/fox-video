@@ -21,9 +21,9 @@ public class InitUploadVO {
     private String fileNo;
 
     /**
-     * 分片大小（字节）
+     * 分片大小（字节，使用基本类型保证 JSON 序列化为数字）
      */
-    private Long partSize;
+    private long partSize;
 
     /**
      * 分片数量

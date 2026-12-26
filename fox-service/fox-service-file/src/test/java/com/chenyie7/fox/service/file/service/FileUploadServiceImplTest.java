@@ -77,6 +77,12 @@ class FileUploadServiceImplTest {
 
     private static final String STORAGE_PATH = "VIDEO_SOURCE/2026/12/" + FILE_NO + ".mp4";
 
+    private static final String RESOURCE_PATH = "/" + STORAGE_PATH;
+
+    private static final int PREFIX_MAX_BYTES = 64 * 1024;
+
+    private static final byte[] PREFIX_BYTES = {1, 2, 3};
+
     private static final Instant NOW = Instant.parse("2026-12-25T10:00:00Z");
 
     @Mock
@@ -84,6 +90,9 @@ class FileUploadServiceImplTest {
 
     @Mock
     private StorageService storageService;
+
+    @Mock
+    private FileTypeDetector fileTypeDetector;
 
     @Mock
     private SnowflakeId snowflakeId;
@@ -101,8 +110,8 @@ class FileUploadServiceImplTest {
     void setUp() {
         properties = new FileUploadProperties();
         clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        fileUploadService = new FileUploadServiceImpl(taskMapper, storageService, properties,
-                snowflakeId, fileNoGenerator, clock);
+        fileUploadService = new FileUploadServiceImpl(taskMapper, storageService, fileTypeDetector,
+                properties, snowflakeId, fileNoGenerator, clock);
         lenient().when(fileNoGenerator.generate()).thenReturn(FILE_NO);
         lenient().when(taskMapper.updateById(any(FileUploadTask.class))).thenReturn(1);
     }
@@ -113,7 +122,7 @@ class FileUploadServiceImplTest {
     void shouldInitTenMegabyteVideoWithTwoPartsAndGeneratedPath() {
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(STORAGE_PATH, "video/mp4")).thenReturn(UPLOAD_ID);
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB);
 
         InitUploadVO vo = fileUploadService.initUpload(USER_ID, request);
 
@@ -142,7 +151,7 @@ class FileUploadServiceImplTest {
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         String avatarPath = "AVATAR/2026/12/" + FILE_NO + ".jpg";
         when(storageService.createMultipartUpload(avatarPath, "image/jpeg")).thenReturn(UPLOAD_ID);
-        InitUploadRequest request = initRequest("AVATAR", "avatar.jpg", MB, "image/jpeg");
+        InitUploadRequest request = initRequest("AVATAR", "avatar.jpg", MB);
 
         InitUploadVO vo = fileUploadService.initUpload(USER_ID, request);
 
@@ -159,7 +168,7 @@ class FileUploadServiceImplTest {
     void shouldCalculatePartSizeAndCountWithinLimitsForFiftyGigabyteVideo() {
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(STORAGE_PATH, "video/mp4")).thenReturn(UPLOAD_ID);
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "movie.mp4", 50 * GB, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "movie.mp4", 50 * GB);
 
         InitUploadVO vo = fileUploadService.initUpload(USER_ID, request);
 
@@ -175,7 +184,7 @@ class FileUploadServiceImplTest {
         String coverPath = "VIDEO_COVER/2026/12/" + FILE_NO + ".jpg";
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(coverPath, "image/jpeg")).thenReturn(UPLOAD_ID);
-        InitUploadRequest request = initRequest("VIDEO_COVER", "cover.jpg", 5 * MB, "image/jpeg");
+        InitUploadRequest request = initRequest("VIDEO_COVER", "cover.jpg", 5 * MB);
 
         InitUploadVO vo = fileUploadService.initUpload(USER_ID, request);
 
@@ -185,7 +194,7 @@ class FileUploadServiceImplTest {
 
     @Test
     void shouldRejectUnsupportedScene() {
-        InitUploadRequest request = initRequest("UNKNOWN", "a.mp4", 10 * MB, "video/mp4");
+        InitUploadRequest request = initRequest("UNKNOWN", "a.mp4", 10 * MB);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -195,7 +204,7 @@ class FileUploadServiceImplTest {
 
     @Test
     void shouldRejectUnsupportedExtension() {
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "movie.avi", 10 * MB, "video/x-msvideo");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "movie.avi", 10 * MB);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -205,7 +214,7 @@ class FileUploadServiceImplTest {
 
     @Test
     void shouldRejectFileNameWithoutExtension() {
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "movie", 10 * MB, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "movie", 10 * MB);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -214,7 +223,7 @@ class FileUploadServiceImplTest {
 
     @Test
     void shouldRejectBlankFileName() {
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "   ", 10 * MB, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "   ", 10 * MB);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -222,18 +231,34 @@ class FileUploadServiceImplTest {
     }
 
     @Test
-    void shouldRejectContentTypeMismatchWithExtension() {
-        InitUploadRequest request = initRequest("VIDEO_COVER", "cover.jpg", MB, "video/mp4");
+    void shouldRejectExtensionWithoutConfiguredContentType() {
+        properties.getExtensionContentTypes().remove("mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.CONTENT_TYPE_MISMATCH.getCode(), ex.getCode());
+        assertEquals(FileErrorCode.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
         verifyNoInteractions(storageService, taskMapper);
     }
 
     @Test
+    void shouldUseFirstNonBlankConfiguredContentTypeWhenInitiatingUpload() {
+        properties.getExtensionContentTypes().put("mp4", Arrays.asList("  ", "Video/MP4; charset=utf-8"));
+        when(snowflakeId.generate()).thenReturn(FILE_ID);
+        when(storageService.createMultipartUpload(STORAGE_PATH, "video/mp4")).thenReturn(UPLOAD_ID);
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB);
+
+        fileUploadService.initUpload(USER_ID, request);
+
+        ArgumentCaptor<FileUploadTask> captor = ArgumentCaptor.forClass(FileUploadTask.class);
+        verify(taskMapper).insert(captor.capture());
+        assertEquals("video/mp4", captor.getValue().getContentType());
+        verify(storageService).createMultipartUpload(STORAGE_PATH, "video/mp4");
+    }
+
+    @Test
     void shouldRejectFileExceedingSceneMaxSize() {
-        InitUploadRequest request = initRequest("VIDEO_COVER", "cover.jpg", 5 * MB + 1, "image/jpeg");
+        InitUploadRequest request = initRequest("VIDEO_COVER", "cover.jpg", 5 * MB + 1);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -243,7 +268,7 @@ class FileUploadServiceImplTest {
 
     @Test
     void shouldRejectNonPositiveFileSize() {
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "video.mp4", 0, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "video.mp4", 0);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -252,12 +277,11 @@ class FileUploadServiceImplTest {
     }
 
     @Test
-    void shouldNormalizeUppercaseExtensionAndContentTypeParameters() {
+    void shouldNormalizeUppercaseExtensionAndUseCanonicalContentType() {
         String movPath = "VIDEO_SOURCE/2026/12/" + FILE_NO + ".mov";
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(movPath, "video/quicktime")).thenReturn(UPLOAD_ID);
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "CLIP.MOV", 10 * MB,
-                "Video/QuickTime; charset=utf-8");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "CLIP.MOV", 10 * MB);
 
         InitUploadVO vo = fileUploadService.initUpload(USER_ID, request);
 
@@ -267,13 +291,14 @@ class FileUploadServiceImplTest {
         assertEquals("CLIP.MOV", captor.getValue().getFileName());
         assertEquals("video/quicktime", captor.getValue().getContentType());
         assertEquals(movPath, captor.getValue().getStoragePath());
+        verify(storageService).createMultipartUpload(movPath, "video/quicktime");
     }
 
     @Test
     void shouldStoreBaseNameAndNeverUseClientPathInStoragePath() {
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(STORAGE_PATH, "video/mp4")).thenReturn(UPLOAD_ID);
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "../../evil/../../holiday.mp4", 10 * MB, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "../../evil/../../holiday.mp4", 10 * MB);
 
         fileUploadService.initUpload(USER_ID, request);
 
@@ -289,7 +314,7 @@ class FileUploadServiceImplTest {
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(STORAGE_PATH, "video/mp4"))
                 .thenThrow(new StorageException("minio down", null));
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -302,7 +327,7 @@ class FileUploadServiceImplTest {
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(STORAGE_PATH, "video/mp4")).thenReturn(UPLOAD_ID);
         when(taskMapper.insert(any(FileUploadTask.class))).thenThrow(new RuntimeException("db down"));
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB, "video/mp4");
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB);
 
         assertThrows(RuntimeException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
@@ -545,8 +570,9 @@ class FileUploadServiceImplTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void shouldCompleteUploadVerifySizeAndReturnAccessUrl() {
+    void shouldCompleteUploadVerifySizeAndReturnResourcePathAndAccessUrl() {
         stubActualParts();
+        stubDetection();
         when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
         when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://minio/get");
         CompleteUploadRequest request = completeRequest(part(2, "etag-2"), part(1, "etag-1"));
@@ -554,7 +580,10 @@ class FileUploadServiceImplTest {
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
         assertEquals(FILE_NO, vo.getFileNo());
+        assertEquals(RESOURCE_PATH, vo.getResourcePath());
         assertEquals("https://minio/get", vo.getAccessUrl());
+        verify(storageService).readObjectPrefix(STORAGE_PATH, PREFIX_MAX_BYTES);
+        verify(fileTypeDetector).detect(PREFIX_BYTES);
         ArgumentCaptor<List<StoragePart>> partsCaptor = ArgumentCaptor.forClass(List.class);
         verify(storageService).completeMultipartUpload(eq(STORAGE_PATH), eq(UPLOAD_ID), partsCaptor.capture());
         List<StoragePart> completedParts = partsCaptor.getValue();
@@ -578,11 +607,13 @@ class FileUploadServiceImplTest {
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(uploadingTask());
         when(storageService.listParts(STORAGE_PATH, UPLOAD_ID)).thenReturn(actual);
         when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
+        stubDetection();
         when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://minio/get");
         CompleteUploadRequest request = completeRequest(part(1, "\"ABC123\""), part(2, "\"def456\""));
 
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
+        assertEquals(RESOURCE_PATH, vo.getResourcePath());
         assertEquals("https://minio/get", vo.getAccessUrl());
         ArgumentCaptor<List<StoragePart>> partsCaptor = ArgumentCaptor.forClass(List.class);
         verify(storageService).completeMultipartUpload(eq(STORAGE_PATH), eq(UPLOAD_ID), partsCaptor.capture());
@@ -682,6 +713,43 @@ class FileUploadServiceImplTest {
 
         assertEquals(FileErrorCode.FILE_SIZE_MISMATCH.getCode(), ex.getCode());
         verify(storageService).removeObject(STORAGE_PATH);
+        verify(storageService, never()).readObjectPrefix(anyString(), anyInt());
+        ArgumentCaptor<FileUploadTask> taskCaptor = ArgumentCaptor.forClass(FileUploadTask.class);
+        verify(taskMapper).updateById(taskCaptor.capture());
+        assertEquals(FileUploadStatus.FAILED, taskCaptor.getValue().getStatus());
+        verify(storageService, never()).presignGetUrl(anyString(), any(Duration.class));
+    }
+
+    @Test
+    void shouldMarkFailedRemoveObjectAndRejectWhenDetectedTypeMismatch() {
+        stubActualParts();
+        when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
+        when(storageService.readObjectPrefix(STORAGE_PATH, PREFIX_MAX_BYTES)).thenReturn(PREFIX_BYTES);
+        when(fileTypeDetector.detect(PREFIX_BYTES)).thenReturn("image/png");
+        CompleteUploadRequest request = completeRequest(part(1, "etag-1"), part(2, "etag-2"));
+
+        BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
+
+        assertEquals(FileErrorCode.CONTENT_TYPE_MISMATCH.getCode(), ex.getCode());
+        verify(storageService).removeObject(STORAGE_PATH);
+        ArgumentCaptor<FileUploadTask> taskCaptor = ArgumentCaptor.forClass(FileUploadTask.class);
+        verify(taskMapper).updateById(taskCaptor.capture());
+        assertEquals(FileUploadStatus.FAILED, taskCaptor.getValue().getStatus());
+        verify(storageService, never()).presignGetUrl(anyString(), any(Duration.class));
+    }
+
+    @Test
+    void shouldMarkFailedRemoveObjectAndRejectWhenReadingPrefixFails() {
+        stubActualParts();
+        when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
+        when(storageService.readObjectPrefix(STORAGE_PATH, PREFIX_MAX_BYTES))
+                .thenThrow(new StorageException("read fail", null));
+        CompleteUploadRequest request = completeRequest(part(1, "etag-1"), part(2, "etag-2"));
+
+        BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
+
+        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        verify(storageService).removeObject(STORAGE_PATH);
         ArgumentCaptor<FileUploadTask> taskCaptor = ArgumentCaptor.forClass(FileUploadTask.class);
         verify(taskMapper).updateById(taskCaptor.capture());
         assertEquals(FileUploadStatus.FAILED, taskCaptor.getValue().getStatus());
@@ -699,10 +767,27 @@ class FileUploadServiceImplTest {
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
         assertEquals(FILE_NO, vo.getFileNo());
+        assertEquals(RESOURCE_PATH, vo.getResourcePath());
         assertEquals("https://minio/get", vo.getAccessUrl());
         verify(storageService, never()).completeMultipartUpload(anyString(), anyString(), anyList());
         verify(storageService, never()).listParts(anyString(), anyString());
+        verify(storageService, never()).readObjectPrefix(anyString(), anyInt());
+        verifyNoInteractions(fileTypeDetector);
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
+    }
+
+    @Test
+    void shouldRejectCompletedResultWhenStoragePathInvalid() {
+        FileUploadTask task = uploadingTask();
+        task.setStatus(FileUploadStatus.COMPLETED);
+        task.setStoragePath("../evil.mp4");
+        when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(task);
+        CompleteUploadRequest request = completeRequest(part(1, "etag-1"), part(2, "etag-2"));
+
+        BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
+
+        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        verify(storageService, never()).presignGetUrl(anyString(), any(Duration.class));
     }
 
     @Test
@@ -932,6 +1017,7 @@ class FileUploadServiceImplTest {
     void shouldReturnIdempotentResultWhenCompleteConflictAndTaskAlreadyCompleted() {
         stubActualParts();
         when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
+        stubDetection();
         when(taskMapper.updateById(any(FileUploadTask.class))).thenReturn(0);
         FileUploadTask completed = uploadingTask();
         completed.setStatus(FileUploadStatus.COMPLETED);
@@ -943,6 +1029,7 @@ class FileUploadServiceImplTest {
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
         assertEquals(FILE_NO, vo.getFileNo());
+        assertEquals(RESOURCE_PATH, vo.getResourcePath());
         assertEquals("https://minio/get", vo.getAccessUrl());
     }
 
@@ -950,6 +1037,7 @@ class FileUploadServiceImplTest {
     void shouldRemoveMergedObjectAndRejectWhenCompleteConflictAndTaskCancelled() {
         stubActualParts();
         when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
+        stubDetection();
         when(taskMapper.updateById(any(FileUploadTask.class))).thenReturn(0);
         FileUploadTask cancelled = uploadingTask();
         cancelled.setStatus(FileUploadStatus.CANCELLED);
@@ -1031,6 +1119,11 @@ class FileUploadServiceImplTest {
                 new StoragePart(1, "etag-1", 5 * MB)));
     }
 
+    private void stubDetection() {
+        when(storageService.readObjectPrefix(STORAGE_PATH, PREFIX_MAX_BYTES)).thenReturn(PREFIX_BYTES);
+        when(fileTypeDetector.detect(PREFIX_BYTES)).thenReturn("video/mp4");
+    }
+
     private FileUploadTask uploadingTask() {
         FileUploadTask task = new FileUploadTask();
         task.setId(FILE_ID);
@@ -1050,12 +1143,11 @@ class FileUploadServiceImplTest {
         return task;
     }
 
-    private InitUploadRequest initRequest(String scene, String fileName, long size, String contentType) {
+    private InitUploadRequest initRequest(String scene, String fileName, long size) {
         InitUploadRequest request = new InitUploadRequest();
         request.setScene(scene);
         request.setFileName(fileName);
         request.setSize(size);
-        request.setContentType(contentType);
         return request;
     }
 

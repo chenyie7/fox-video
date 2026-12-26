@@ -2,12 +2,12 @@ package com.chenyie7.fox.framework.storage;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.minio.BucketExistsArgs;
@@ -93,22 +93,54 @@ class StorageBucketInitializerTest {
     }
 
     @Test
-    void shouldSkipInitializationWhenDisabled() {
+    void shouldOnlyCheckBucketAccessWhenAutoInitializeDisabled() {
         properties.setInitializeBucket(false);
+        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+                .thenReturn(CompletableFuture.completedFuture(true));
 
         initializer.run(null);
 
-        verifyNoInteractions(minioClient);
+        verify(minioClient).bucketExists(any(BucketExistsArgs.class));
+        verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
+        verify(minioClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(minioClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
     }
 
     @Test
-    void shouldNotPropagateExceptionWhenBucketInitializationFails() {
+    void shouldFailFastWhenAutoInitializeDisabledAndBucketMissing() {
+        properties.setInitializeBucket(false);
+        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+                .thenReturn(CompletableFuture.completedFuture(false));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> initializer.run(null));
+
+        assertTrue(ex.getMessage().contains("test-bucket"));
+        verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
+        verify(minioClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(minioClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
+    }
+
+    @Test
+    void shouldFailFastWhenBucketExistenceCheckFails() {
         when(minioClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("connect refused")));
 
-        assertDoesNotThrow(() -> initializer.run(null));
+        assertThrows(StorageException.class, () -> initializer.run(null));
 
         verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
+    }
+
+    @Test
+    void shouldFailFastWhenBucketCreationFails() {
+        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+                .thenReturn(CompletableFuture.completedFuture(false));
+        when(minioClient.makeBucket(any(MakeBucketArgs.class)))
+                .thenReturn(CompletableFuture.failedFuture(new RuntimeException("create failed")));
+
+        assertThrows(StorageException.class, () -> initializer.run(null));
+
+        verify(minioClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(minioClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
     }
 
     @Test

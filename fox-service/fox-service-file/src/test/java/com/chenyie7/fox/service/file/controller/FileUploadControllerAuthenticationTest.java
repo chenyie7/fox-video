@@ -54,8 +54,7 @@ class FileUploadControllerAuthenticationTest {
     @Test
     void shouldRejectInitWhenNotLoggedIn() throws Exception {
         mockMvc.perform(post("/api/file/upload/init").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scene\":\"VIDEO_SOURCE\",\"fileName\":\"a.mp4\",\"size\":10485760,"
-                                + "\"contentType\":\"video/mp4\"}"))
+                        .content("{\"scene\":\"VIDEO_SOURCE\",\"fileName\":\"a.mp4\",\"size\":10485760}"))
                 .andExpect(jsonPath("$.code").value("A11000"));
 
         verifyNoInteractions(fileUploadService, currentUserProvider);

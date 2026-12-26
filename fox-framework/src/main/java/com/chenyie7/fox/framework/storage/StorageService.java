@@ -73,6 +73,16 @@ public interface StorageService {
     String presignGetUrl(String objectKey, Duration expiry);
 
     /**
+     * 读取对象开头最多 {@code maxBytes} 字节，用于文件真实类型检测。
+     *
+     * @param objectKey 对象存储路径
+     * @param maxBytes  最多读取的字节数，必须大于 0
+     * @return 对象开头字节，空对象返回空数组
+     * @throws StorageException 对象存储调用失败或读取流失败时抛出
+     */
+    byte[] readObjectPrefix(String objectKey, int maxBytes);
+
+    /**
      * 查询对象信息。
      *
      * @param objectKey 对象存储路径

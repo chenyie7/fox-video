@@ -66,7 +66,8 @@ public class FileUploadProperties {
     private Map<String, ScenePolicy> scenes = defaultScenes();
 
     /**
-     * 扩展名允许的 content type（小写扩展名 -> 允许的 MIME 类型列表）
+     * 扩展名允许的 content type（小写扩展名 -> 允许的 MIME 类型列表），
+     * 第一个非空值作为初始化上传与对象存储元数据使用的 canonical MIME。
      */
     private Map<String, List<String>> extensionContentTypes = defaultExtensionContentTypes();
 

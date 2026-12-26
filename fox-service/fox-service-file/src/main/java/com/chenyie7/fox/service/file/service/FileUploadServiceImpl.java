@@ -5,6 +5,7 @@ import com.chenyie7.fox.framework.storage.StorageException;
 import com.chenyie7.fox.framework.storage.StorageObjectInfo;
 import com.chenyie7.fox.framework.storage.StoragePart;
 import com.chenyie7.fox.framework.storage.StorageService;
+import com.chenyie7.fox.framework.validation.ResourcePathValidator;
 import com.chenyie7.fox.service.file.config.FileUploadProperties;
 import com.chenyie7.fox.service.file.constant.FileUploadStatus;
 import com.chenyie7.fox.service.file.dto.CompletePartRequest;
@@ -56,6 +57,8 @@ public class FileUploadServiceImpl implements FileUploadService {
 
     private static final long PART_SIZE_UNIT = 1024L * 1024L;
 
+    private static final int TYPE_DETECT_PREFIX_BYTES = 64 * 1024;
+
     private static final int MAX_FILE_NAME_LENGTH = 255;
 
     private static final int FIRST_PART_NUMBER = 1;
@@ -71,6 +74,8 @@ public class FileUploadServiceImpl implements FileUploadService {
     private final FileUploadTaskMapper taskMapper;
 
     private final StorageService storageService;
+
+    private final FileTypeDetector fileTypeDetector;
 
     private final FileUploadProperties properties;
 
@@ -94,10 +99,9 @@ public class FileUploadServiceImpl implements FileUploadService {
         if (!containsIgnoreCase(policy.getExtensions(), extension)) {
             throw new BizException(FileErrorCode.EXTENSION_NOT_ALLOWED);
         }
-        String contentType = normalizeContentType(request.getContentType());
-        List<String> allowedContentTypes = findAllowedContentTypes(extension);
-        if (!containsIgnoreCase(allowedContentTypes, contentType)) {
-            throw new BizException(FileErrorCode.CONTENT_TYPE_MISMATCH);
+        String contentType = resolveCanonicalContentType(extension);
+        if (contentType == null) {
+            throw new BizException(FileErrorCode.EXTENSION_NOT_ALLOWED);
         }
         long size = request.getSize() == null ? 0L : request.getSize();
         if (size <= 0) {
@@ -194,7 +198,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             UploadedPartVO part = new UploadedPartVO();
             part.setPartNumber(storagePart.getPartNumber());
             part.setEtag(storagePart.getEtag());
-            part.setSize(storagePart.getSize());
+            part.setSize(storagePart.getSize() == null ? 0L : storagePart.getSize());
             result.add(part);
         }
         return result;
@@ -265,6 +269,23 @@ public class FileUploadServiceImpl implements FileUploadService {
                 || objectInfo.getSize().longValue() != task.getFileSize().longValue()) {
             markFailed(task);
             throw new BizException(FileErrorCode.FILE_SIZE_MISMATCH);
+        }
+        byte[] prefix;
+        try {
+            prefix = storageService.readObjectPrefix(task.getStoragePath(), TYPE_DETECT_PREFIX_BYTES);
+        } catch (StorageException e) {
+            log.warn("合并后读取对象内容失败, fileNo={}", task.getFileNo(), e);
+            markFailed(task);
+            throw new BizException(FileErrorCode.STORAGE_ERROR);
+        }
+        String extension = extractExtension(task.getFileName());
+        String detectedContentType = normalizeContentType(fileTypeDetector.detect(prefix));
+        List<String> allowedContentTypes = findAllowedContentTypes(extension);
+        if (!containsIgnoreCase(allowedContentTypes, detectedContentType)) {
+            log.warn("文件实际类型与扩展名不匹配, fileNo={}, extension={}, detectedContentType={}",
+                    task.getFileNo(), extension, detectedContentType);
+            markFailed(task);
+            throw new BizException(FileErrorCode.CONTENT_TYPE_MISMATCH);
         }
 
         if (!transitionStatus(task, FileUploadStatus.UPLOADING, FileUploadStatus.COMPLETED)) {
@@ -428,6 +449,7 @@ public class FileUploadServiceImpl implements FileUploadService {
     }
 
     private CompleteUploadVO buildCompleteResult(FileUploadTask task) {
+        String resourcePath = buildResourcePath(task);
         String accessUrl;
         try {
             accessUrl = storageService.presignGetUrl(task.getStoragePath(), properties.getAccessUrlExpire());
@@ -437,8 +459,24 @@ public class FileUploadServiceImpl implements FileUploadService {
         }
         CompleteUploadVO vo = new CompleteUploadVO();
         vo.setFileNo(task.getFileNo());
+        vo.setResourcePath(resourcePath);
         vo.setAccessUrl(accessUrl);
         return vo;
+    }
+
+    private String buildResourcePath(FileUploadTask task) {
+        String storagePath = task.getStoragePath();
+        if (!StringUtils.hasText(storagePath)) {
+            log.warn("上传任务存储路径为空, fileNo={}", task.getFileNo());
+            throw new BizException(FileErrorCode.STORAGE_ERROR);
+        }
+        String resourcePath = "/" + storagePath;
+        if (!ResourcePathValidator.isValid(resourcePath)) {
+            log.warn("上传任务存储路径不符合资源相对路径规范, fileNo={}, storagePath={}",
+                    task.getFileNo(), storagePath);
+            throw new BizException(FileErrorCode.STORAGE_ERROR);
+        }
+        return resourcePath;
     }
 
     /**
@@ -569,6 +607,16 @@ public class FileUploadServiceImpl implements FileUploadService {
             }
         }
         return Collections.emptyList();
+    }
+
+    private String resolveCanonicalContentType(String extension) {
+        List<String> allowedContentTypes = findAllowedContentTypes(extension);
+        for (String contentType : allowedContentTypes) {
+            if (StringUtils.hasText(contentType)) {
+                return normalizeContentType(contentType);
+            }
+        }
+        return null;
     }
 
     private String extractBaseName(String fileName) {

@@ -28,10 +28,9 @@ public class CompleteUploadRequest {
     private String fileNo;
 
     /**
-     * 已上传分片信息列表，单次最多 1000 个
+     * 已上传分片信息列表，单次数量上限由配置 max-parts-per-request 控制
      */
     @NotEmpty(message = "分片列表不能为空")
-    @Size(max = 1000, message = "分片数量不能超过 1000 个")
     @Valid
     private List<CompletePartRequest> parts;
 }

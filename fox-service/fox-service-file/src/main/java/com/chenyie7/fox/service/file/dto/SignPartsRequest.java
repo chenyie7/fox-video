@@ -28,9 +28,8 @@ public class SignPartsRequest {
     private String fileNo;
 
     /**
-     * 分片号列表，单次最多 1000 个
+     * 分片号列表，单次数量上限由配置 max-parts-per-request 控制
      */
     @NotEmpty(message = "分片号列表不能为空")
-    @Size(max = 1000, message = "分片号数量不能超过 1000 个")
     private List<@NotNull(message = "分片号不能为空") Integer> partNumbers;
 }

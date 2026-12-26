@@ -1,5 +1,7 @@
 package com.chenyie7.fox.service.file.config;
 
+import com.chenyie7.fox.service.file.service.FileTypeDetector;
+import com.chenyie7.fox.service.file.service.TikaFileTypeDetector;
 import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -23,5 +25,15 @@ public class FileUploadConfig {
     @Bean
     public Clock fileUploadClock() {
         return Clock.systemDefaultZone();
+    }
+
+    /**
+     * 文件真实类型检测器，基于 Tika 魔数检测，便于单元测试替换。
+     *
+     * @return 文件类型检测器
+     */
+    @Bean
+    public FileTypeDetector fileTypeDetector() {
+        return new TikaFileTypeDetector();
     }
 }

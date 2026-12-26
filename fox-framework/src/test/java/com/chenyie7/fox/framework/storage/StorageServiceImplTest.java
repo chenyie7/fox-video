@@ -1,18 +1,23 @@
 package com.chenyie7.fox.framework.storage;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.minio.AbortMultipartUploadArgs;
 import io.minio.CompleteMultipartUploadArgs;
 import io.minio.CreateMultipartUploadArgs;
 import io.minio.CreateMultipartUploadResponse;
+import io.minio.GetObjectArgs;
+import io.minio.GetObjectResponse;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.Http;
 import io.minio.ListPartsArgs;
@@ -27,6 +32,9 @@ import io.minio.messages.ErrorResponse;
 import io.minio.messages.InitiateMultipartUploadResult;
 import io.minio.messages.ListPartsResult;
 import io.minio.messages.Part;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -188,6 +196,63 @@ class StorageServiceImplTest {
         assertEquals(BUCKET, captor.getValue().bucket());
         assertEquals(OBJECT_KEY, captor.getValue().object());
         assertEquals("upload-1", captor.getValue().uploadId());
+    }
+
+    @Test
+    void shouldReadLimitedObjectPrefixWithRangeAndCloseStream() throws Exception {
+        GetObjectResponse response = mock(GetObjectResponse.class);
+        ByteArrayInputStream delegate = new ByteArrayInputStream("0123456789".getBytes(StandardCharsets.UTF_8));
+        when(response.read(any(byte[].class), anyInt(), anyInt())).thenAnswer(invocation -> {
+            byte[] buffer = invocation.getArgument(0);
+            int offset = invocation.getArgument(1);
+            int length = invocation.getArgument(2);
+            return delegate.read(buffer, offset, length);
+        });
+        when(minioClient.getObject(any(GetObjectArgs.class)))
+                .thenReturn(CompletableFuture.completedFuture(response));
+
+        byte[] prefix = storageService.readObjectPrefix(OBJECT_KEY, 4);
+
+        assertArrayEquals("0123".getBytes(StandardCharsets.UTF_8), prefix);
+        ArgumentCaptor<GetObjectArgs> captor = ArgumentCaptor.forClass(GetObjectArgs.class);
+        verify(minioClient).getObject(captor.capture());
+        assertEquals(BUCKET, captor.getValue().bucket());
+        assertEquals(OBJECT_KEY, captor.getValue().object());
+        assertEquals(Long.valueOf(0L), captor.getValue().offset());
+        assertEquals(Long.valueOf(4L), captor.getValue().length());
+        verify(response).close();
+    }
+
+    @Test
+    void shouldTranslateIoExceptionWhenReadingObjectPrefix() throws Exception {
+        GetObjectResponse response = mock(GetObjectResponse.class);
+        when(response.read(any(byte[].class), anyInt(), anyInt())).thenThrow(new IOException("read failed"));
+        when(minioClient.getObject(any(GetObjectArgs.class)))
+                .thenReturn(CompletableFuture.completedFuture(response));
+
+        StorageException ex = assertThrows(StorageException.class,
+                () -> storageService.readObjectPrefix(OBJECT_KEY, 16));
+
+        assertTrue(ex.getMessage().contains("读取对象前缀失败"));
+        verify(response).close();
+    }
+
+    @Test
+    void shouldTranslateStorageFutureFailureWhenReadingObjectPrefix() {
+        when(minioClient.getObject(any(GetObjectArgs.class)))
+                .thenReturn(CompletableFuture.failedFuture(new RuntimeException("get failed")));
+
+        StorageException ex = assertThrows(StorageException.class,
+                () -> storageService.readObjectPrefix(OBJECT_KEY, 16));
+
+        assertTrue(ex.getMessage().contains("get failed"));
+    }
+
+    @Test
+    void shouldRejectNonPositivePrefixLength() {
+        assertThrows(IllegalArgumentException.class, () -> storageService.readObjectPrefix(OBJECT_KEY, 0));
+
+        verifyNoInteractions(minioClient);
     }
 
     @Test

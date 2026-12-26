@@ -24,6 +24,7 @@ fox:
   sms:
     provider: dev
   storage:
+    enabled: true
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
     # 以下默认凭据仅用于本地开发（MinIO 默认账号），生产环境禁止使用
     access-key: ${MINIO_ACCESS_KEY:minioadmin}

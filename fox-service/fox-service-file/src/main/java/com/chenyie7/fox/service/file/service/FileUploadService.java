@@ -19,7 +19,7 @@ import java.util.List;
 public interface FileUploadService {
 
     /**
-     * 初始化上传：校验场景、扩展名、类型与大小，生成存储路径并创建分片上传任务。
+     * 初始化上传：校验场景、扩展名与大小，按扩展名取服务端 MIME 并创建分片上传任务。
      *
      * @param userId  当前登录用户 ID
      * @param request 初始化上传请求
@@ -49,12 +49,13 @@ public interface FileUploadService {
     List<UploadedPartVO> listParts(Long userId, String fileNo);
 
     /**
-     * 合并分片完成上传。重复提交已完成任务返回相同成功结果，不再重复合并。
+     * 合并分片完成上传：校验分片、大小与真实文件类型后推进完成状态。
+     * 重复提交已完成任务返回相同成功结果，不再重复合并与检测。
      *
      * @param userId  当前登录用户 ID
      * @param request 合并请求
-     * @return 上传任务业务编号与临时访问地址
-     * @throws BizException 分片不完整、ETag 不匹配、大小不一致或状态不允许时抛出
+     * @return 上传任务业务编号、可入库资源路径与临时访问地址
+     * @throws BizException 分片不完整、ETag 不匹配、大小或类型不一致或状态不允许时抛出
      */
     CompleteUploadVO completeUpload(Long userId, CompleteUploadRequest request);
 

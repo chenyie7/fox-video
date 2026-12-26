@@ -26,7 +26,7 @@ public class UploadedPartVO {
     private String etag;
 
     /**
-     * 分片大小（字节）
+     * 分片大小（字节，使用基本类型保证 JSON 序列化为数字）
      */
-    private Long size;
+    private long size;
 }

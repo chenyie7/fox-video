@@ -4,6 +4,8 @@ import io.minio.AbortMultipartUploadArgs;
 import io.minio.CompleteMultipartUploadArgs;
 import io.minio.CreateMultipartUploadArgs;
 import io.minio.CreateMultipartUploadResponse;
+import io.minio.GetObjectArgs;
+import io.minio.GetObjectResponse;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.Http;
 import io.minio.ListPartsArgs;
@@ -15,6 +17,9 @@ import io.minio.StatObjectResponse;
 import io.minio.errors.MinioException;
 import io.minio.messages.ListPartsResult;
 import io.minio.messages.Part;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,12 +38,16 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "fox.storage", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "fox.storage", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class StorageServiceImpl implements StorageService {
 
     private static final int MAX_PARTS_PER_PAGE = 1000;
 
     private static final int INITIAL_PARTS_CAPACITY = 16;
+
+    private static final int READ_BUFFER_SIZE = 8192;
+
+    private static final int INITIAL_PREFIX_CAPACITY = 4096;
 
     private static final String QUERY_PARAM_UPLOAD_ID = "uploadId";
 
@@ -152,6 +161,42 @@ public class StorageServiceImpl implements StorageService {
         } catch (MinioException e) {
             throw MinioSupport.translate(e);
         }
+    }
+
+    @Override
+    public byte[] readObjectPrefix(String objectKey, int maxBytes) {
+        if (maxBytes <= 0) {
+            throw new IllegalArgumentException("读取字节数必须大于 0");
+        }
+        GetObjectArgs args = GetObjectArgs.builder()
+                .bucket(properties.getBucket())
+                .object(objectKey)
+                .offset(0L)
+                .length((long) maxBytes)
+                .build();
+        try (GetObjectResponse response = MinioSupport.await(minioClient.getObject(args))) {
+            if (response == null) {
+                return new byte[0];
+            }
+            return readAtMost(response, maxBytes);
+        } catch (IOException e) {
+            throw new StorageException("读取对象前缀失败", e);
+        }
+    }
+
+    private byte[] readAtMost(InputStream input, int maxBytes) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(maxBytes, INITIAL_PREFIX_CAPACITY));
+        byte[] buffer = new byte[Math.min(maxBytes, READ_BUFFER_SIZE)];
+        int remaining = maxBytes;
+        while (remaining > 0) {
+            int read = input.read(buffer, 0, Math.min(buffer.length, remaining));
+            if (read < 0) {
+                break;
+            }
+            output.write(buffer, 0, read);
+            remaining -= read;
+        }
+        return output.toByteArray();
     }
 
     @Override

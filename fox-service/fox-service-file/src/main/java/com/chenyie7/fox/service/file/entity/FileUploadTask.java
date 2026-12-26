@@ -84,5 +84,5 @@ public class FileUploadTask extends BaseEntity {
      * 乐观锁版本号
      */
     @Version
-    private Integer version = 0;
+    private Integer version;
 }

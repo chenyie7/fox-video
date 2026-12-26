@@ -2,7 +2,6 @@ package com.chenyie7.fox.service.file.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -34,16 +33,8 @@ public class InitUploadRequest {
     private String fileName;
 
     /**
-     * 文件大小（字节，必须大于 0）
+     * 文件大小（字节，必须大于 0，具体校验由 Service 统一返回文件模块错误码）
      */
     @NotNull(message = "文件大小不能为空")
-    @Positive(message = "文件大小必须大于 0")
     private Long size;
-
-    /**
-     * 文件 MIME 类型
-     */
-    @NotBlank(message = "文件类型不能为空")
-    @Size(max = 100, message = "文件类型长度不能超过 100 位")
-    private String contentType;
 }

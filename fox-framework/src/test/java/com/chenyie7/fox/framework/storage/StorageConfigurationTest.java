@@ -43,6 +43,24 @@ class StorageConfigurationTest {
     }
 
     @Test
+    void shouldNotCreateStorageBeansWhenEnabledMissing() {
+        contextRunner.withPropertyValues(
+                        "fox.storage.endpoint=http://localhost:9000",
+                        "fox.storage.access-key=test-access-key",
+                        "fox.storage.secret-key=test-secret-key")
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(MinioAsyncClient.class);
+                    assertThat(context).doesNotHaveBean(StorageService.class);
+                    assertThat(context).doesNotHaveBean(StorageBucketInitializer.class);
+                });
+    }
+
+    @Test
+    void shouldDefaultStorageEnabledToFalse() {
+        assertThat(new StorageProperties().getEnabled()).isFalse();
+    }
+
+    @Test
     void shouldFailWhenEnabledAndCredentialsMissing() {
         contextRunner.withPropertyValues("fox.storage.enabled=true").run(context -> {
             assertThat(context).hasFailed();

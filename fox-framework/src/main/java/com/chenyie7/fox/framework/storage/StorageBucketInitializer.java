@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "fox.storage", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "fox.storage", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class StorageBucketInitializer implements ApplicationRunner {
 
     private static final String LIFECYCLE_RULE_ID = "fox-abort-incomplete-multipart-upload";
@@ -39,26 +39,22 @@ public class StorageBucketInitializer implements ApplicationRunner {
     private final StorageProperties properties;
 
     /**
-     * 启动时初始化存储桶，初始化失败只记录告警，不阻断应用启动。
+     * 启动时校验存储桶可访问；开启自动初始化时创建缺失的桶并尽力配置生命周期与 CORS。
+     * 桶不可访问或无法创建时直接抛出异常阻断启动，避免配置错误延迟到首次上传才暴露。
      */
     @Override
     public void run(ApplicationArguments args) {
-        if (Boolean.FALSE.equals(properties.getInitializeBucket())) {
-            return;
-        }
-        try {
-            initializeBucket();
-        } catch (RuntimeException e) {
-            log.warn("MinIO 存储桶初始化失败，请检查对象存储配置", e);
-        }
-    }
-
-    private void initializeBucket() {
         String bucket = properties.getBucket();
         Boolean exists = MinioSupport.await(minioClient.bucketExists(
                 BucketExistsArgs.builder().bucket(bucket).build()));
-        boolean missing = Boolean.FALSE.equals(exists) || exists == null;
-        if (missing) {
+        boolean bucketExists = Boolean.TRUE.equals(exists);
+        if (Boolean.FALSE.equals(properties.getInitializeBucket())) {
+            if (!bucketExists) {
+                throw new IllegalStateException("MinIO 存储桶不存在或不可访问: " + bucket);
+            }
+            return;
+        }
+        if (!bucketExists) {
             MinioSupport.await(minioClient.makeBucket(
                     MakeBucketArgs.builder().bucket(bucket).build()));
         }

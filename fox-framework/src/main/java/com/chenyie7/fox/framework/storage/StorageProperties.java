@@ -23,9 +23,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class StorageProperties {
 
     /**
-     * 是否启用对象存储组件（管理端未使用存储能力时设为 false）
+     * 是否启用对象存储组件（默认关闭，需显式配置为 true）
      */
-    private Boolean enabled = true;
+    private Boolean enabled = false;
 
     /**
      * MinIO 服务地址

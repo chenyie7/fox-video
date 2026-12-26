@@ -21,6 +21,11 @@ public class CompleteUploadVO {
     private String fileNo;
 
     /**
+     * 可入库的资源相对路径，格式为 /{storagePath}
+     */
+    private String resourcePath;
+
+    /**
      * 临时访问地址（GET 预签名，2 小时有效）
      */
     private String accessUrl;

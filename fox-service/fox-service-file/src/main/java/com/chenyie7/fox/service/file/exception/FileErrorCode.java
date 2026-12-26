@@ -36,9 +36,9 @@ public enum FileErrorCode implements ErrorCode {
     EXTENSION_NOT_ALLOWED("A17005", "不支持的文件扩展名"),
 
     /**
-     * 文件类型与扩展名不匹配
+     * 文件实际类型与扩展名不匹配
      */
-    CONTENT_TYPE_MISMATCH("A17006", "文件类型与扩展名不匹配"),
+    CONTENT_TYPE_MISMATCH("A17006", "文件实际类型与扩展名不匹配"),
 
     /**
      * 文件大小必须大于 0
