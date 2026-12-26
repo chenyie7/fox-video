@@ -17,11 +17,11 @@ public class UserProfileVO {
 
     private String avatarUrl;
 
-    public static UserProfileVO from(User user) {
+    public static UserProfileVO from(User user, String avatarUrl) {
         UserProfileVO vo = new UserProfileVO();
         vo.setId(user.getId());
         vo.setNickname(user.getNickname());
-        vo.setAvatarUrl(user.getAvatarUrl());
+        vo.setAvatarUrl(avatarUrl);
         return vo;
     }
 }

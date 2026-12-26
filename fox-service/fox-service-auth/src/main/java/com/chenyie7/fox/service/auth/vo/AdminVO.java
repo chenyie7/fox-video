@@ -19,12 +19,12 @@ public class AdminVO {
 
     private String avatarUrl;
 
-    public static AdminVO from(Admin admin) {
+    public static AdminVO from(Admin admin, String avatarUrl) {
         AdminVO vo = new AdminVO();
         vo.setId(admin.getId());
         vo.setUsername(admin.getUsername());
         vo.setNickname(admin.getNickname());
-        vo.setAvatarUrl(admin.getAvatarUrl());
+        vo.setAvatarUrl(avatarUrl);
         return vo;
     }
 }

@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
@@ -102,6 +104,17 @@ class AdminServiceTest {
         Admin result = adminService.requireActive(3L);
 
         assertSame(admin, result);
+    }
+
+    @Test
+    void shouldEnableLogicalDeleteWithIsDeletedColumnOnAdminEntity() {
+        TableInfo tableInfo = TableInfoHelper.getTableInfo(Admin.class);
+
+        assertTrue(tableInfo.isWithLogicDelete());
+        assertEquals("deleted", tableInfo.getLogicDeleteFieldInfo().getProperty());
+        assertEquals("is_deleted", tableInfo.getLogicDeleteFieldInfo().getColumn());
+        assertEquals("true", tableInfo.getLogicDeleteFieldInfo().getLogicDeleteValue());
+        assertEquals("false", tableInfo.getLogicDeleteFieldInfo().getLogicNotDeleteValue());
     }
 
     @Test

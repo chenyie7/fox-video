@@ -2,6 +2,7 @@ package com.chenyie7.fox.service.auth.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
@@ -17,6 +18,7 @@ import com.chenyie7.fox.service.auth.vo.LoginVO;
 import com.chenyie7.fox.service.auth.vo.UserVO;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.service.UserService;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -40,6 +42,8 @@ public class AuthService {
     private final UserSessionManager userSessionManager;
 
     private final SecurityProperties securityProperties;
+
+    private final AvatarUrlResolver avatarUrlResolver;
 
     /**
      * 发送短信验证码。
@@ -104,6 +108,8 @@ public class AuthService {
             newAuth.setUserId(created.getId());
             newAuth.setAreaCode(areaCode);
             newAuth.setPhone(phone);
+            // 验证码自动注册的账号没有用户设置的密码，写入随机密码密文，保证非空且无法用密码登录
+            newAuth.setPassword(BCrypt.hashpw(UUID.randomUUID().toString(), BCrypt.gensalt()));
             userAuthMapper.insert(newAuth);
             return created;
         } catch (DuplicateKeyException ex) {
@@ -120,10 +126,11 @@ public class AuthService {
     }
 
     /**
-     * 清理并发冲突或写入失败时新建的用户，失败仅记录日志不覆盖原始异常。
+     * 清理并发冲突或写入失败时新建的用户：同步逻辑删除凭证与用户，失败仅记录日志不覆盖原始异常。
      */
     private void deleteCreatedUserQuietly(Long userId) {
         try {
+            userAuthMapper.delete(Wrappers.<UserAuth>lambdaQuery().eq(UserAuth::getUserId, userId));
             userService.deleteById(userId);
         } catch (RuntimeException cleanupError) {
             log.warn("注册失败后清理新建用户失败, userId={}", userId, cleanupError);
@@ -179,7 +186,7 @@ public class AuthService {
         LoginVO vo = new LoginVO();
         vo.setToken(token);
         vo.setTokenName(securityProperties.getUser().getTokenName());
-        vo.setUser(UserVO.from(user));
+        vo.setUser(UserVO.from(user, avatarUrlResolver.resolve(user.getAvatarUrl())));
         return vo;
     }
 }

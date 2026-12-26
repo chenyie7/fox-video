@@ -1,6 +1,7 @@
 package com.chenyie7.fox.service.auth.service;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.admin.entity.Admin;
 import com.chenyie7.fox.service.admin.service.AdminService;
@@ -25,6 +26,8 @@ public class AdminAuthService {
 
     private final SecurityProperties securityProperties;
 
+    private final AvatarUrlResolver avatarUrlResolver;
+
     /**
      * 用户名密码登录。
      */
@@ -41,7 +44,7 @@ public class AdminAuthService {
         AdminLoginVO vo = new AdminLoginVO();
         vo.setToken(token);
         vo.setTokenName(securityProperties.getAdmin().getTokenName());
-        vo.setAdmin(AdminVO.from(admin));
+        vo.setAdmin(AdminVO.from(admin, avatarUrlResolver.resolve(admin.getAvatarUrl())));
         return vo;
     }
 
