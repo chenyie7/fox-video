@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chenyie7.fox.service.interaction.mapper.CommentMapper">
+
+    <resultMap id="CommentResultMap" type="com.chenyie7.fox.service.interaction.entity.Comment">
+        <id property="id" column="id"/>
+        <result property="videoId" column="video_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="rootId" column="root_id"/>
+        <result property="replyToId" column="reply_to_id"/>
+        <result property="replyToUserId" column="reply_to_user_id"/>
+        <result property="content" column="content"/>
+        <result property="replyCount" column="reply_count"/>
+        <result property="deleted" column="is_deleted"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="CommentColumns">
+        id, video_id, user_id, root_id, reply_to_id, reply_to_user_id,
+        content, reply_count, is_deleted, create_time, update_time
+    </sql>
+
+    <sql id="CommentColumnsWithAlias">
+        c.id, c.video_id, c.user_id, c.root_id, c.reply_to_id, c.reply_to_user_id,
+        c.content, c.reply_count, c.is_deleted, c.create_time, c.update_time
+    </sql>
+
+    <sql id="VisibleReplyCondition">
+        (c.is_deleted = false OR EXISTS (
+            SELECT 1 FROM fox_comment c2
+            WHERE c2.reply_to_id = c.id AND c2.is_deleted = false
+        ))
+    </sql>
+
+    <select id="selectByIdIncludingDeleted" resultMap="CommentResultMap">
+        SELECT <include refid="CommentColumns"/>
+        FROM fox_comment
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectLiveRootById" resultMap="CommentResultMap">
+        SELECT <include refid="CommentColumns"/>
+        FROM fox_comment
+        WHERE id = #{id}
+          AND root_id IS NULL
+          AND is_deleted = false
+    </select>
+
+    <select id="selectRootForUpdate" resultMap="CommentResultMap">
+        SELECT <include refid="CommentColumns"/>
+        FROM fox_comment
+        WHERE id = #{id}
+          AND root_id IS NULL
+        FOR UPDATE
+    </select>
+
+    <select id="selectReplyForUpdate" resultMap="CommentResultMap">
+        SELECT <include refid="CommentColumns"/>
+        FROM fox_comment
+        WHERE id = #{id}
+          AND root_id IS NOT NULL
+        FOR UPDATE
+    </select>
+
+    <update id="deleteRootWithReplies">
+        UPDATE fox_comment
+        SET is_deleted = true,
+            content = '',
+            update_time = now()
+        WHERE (id = #{rootId} OR root_id = #{rootId})
+          AND is_deleted = false
+    </update>
+
+    <update id="deleteReply">
+        UPDATE fox_comment
+        SET is_deleted = true,
+            content = '',
+            update_time = now()
+        WHERE id = #{replyId}
+          AND root_id IS NOT NULL
+          AND is_deleted = false
+    </update>
+
+    <update id="incrementRootReplyCount">
+        UPDATE fox_comment
+        SET reply_count = reply_count + 1,
+            update_time = now()
+        WHERE id = #{rootId}
+          AND root_id IS NULL
+          AND is_deleted = false
+    </update>
+
+    <update id="decrementRootReplyCount">
+        UPDATE fox_comment
+        SET reply_count = reply_count - 1,
+            update_time = now()
+        WHERE id = #{rootId}
+          AND root_id IS NULL
+          AND is_deleted = false
+          AND reply_count &gt; 0
+    </update>
+
+    <select id="selectRootPage" resultMap="CommentResultMap">
+        SELECT <include refid="CommentColumns"/>
+        FROM fox_comment
+        WHERE video_id = #{videoId}
+          AND root_id IS NULL
+          AND is_deleted = false
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <select id="selectReplyPage" resultMap="CommentResultMap">
+        SELECT <include refid="CommentColumnsWithAlias"/>
+        FROM fox_comment c
+        WHERE c.root_id = #{rootId}
+          AND <include refid="VisibleReplyCondition"/>
+        ORDER BY c.create_time ASC, c.id ASC
+    </select>
+
+    <select id="selectPreviewReplies" resultMap="CommentResultMap">
+        SELECT id, video_id, user_id, root_id, reply_to_id, reply_to_user_id,
+               content, reply_count, is_deleted, create_time, update_time
+        FROM (
+            SELECT <include refid="CommentColumnsWithAlias"/>,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY c.root_id
+                       ORDER BY c.create_time ASC, c.id ASC
+                   ) AS rn
+            FROM fox_comment c
+            WHERE c.root_id IN
+                <foreach collection="rootIds" item="rootId" open="(" separator="," close=")">
+                    #{rootId}
+                </foreach>
+              AND <include refid="VisibleReplyCondition"/>
+        ) t
+        WHERE t.rn &lt;= #{limit}
+        ORDER BY t.root_id ASC, t.create_time ASC, t.id ASC
+    </select>
+
+    <select id="countByVideoId" resultType="long">
+        SELECT COUNT(*)
+        FROM fox_comment
+        WHERE video_id = #{videoId}
+          AND is_deleted = false
+    </select>
+
+    <select id="countGroupByVideoIds"
+            resultType="com.chenyie7.fox.service.interaction.model.VideoCommentCount">
+        SELECT video_id AS videoId,
+               COUNT(*) AS commentCount
+        FROM fox_comment
+        WHERE video_id IN
+            <foreach collection="videoIds" item="videoId" open="(" separator="," close=")">
+                #{videoId}
+            </foreach>
+          AND is_deleted = false
+        GROUP BY video_id
+    </select>
+</mapper>

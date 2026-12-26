@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.id.UidGenerator;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
@@ -29,8 +31,13 @@ class UserServiceTest {
 
     private static final String DEFAULT_AVATAR_PATH = "/static/avatar/default.png";
 
+    private static final Long GENERATED_UID = 202601010000001L;
+
     @Mock
     private UserMapper userMapper;
+
+    @Mock
+    private UidGenerator uidGenerator;
 
     private UserService userService;
 
@@ -38,7 +45,8 @@ class UserServiceTest {
     void setUp() {
         AvatarProperties avatarProperties = new AvatarProperties();
         avatarProperties.setDefaultPath(DEFAULT_AVATAR_PATH);
-        userService = new UserService(userMapper, avatarProperties);
+        lenient().when(uidGenerator.generate()).thenReturn(GENERATED_UID);
+        userService = new UserService(userMapper, avatarProperties, uidGenerator);
     }
 
     @Test
@@ -46,6 +54,7 @@ class UserServiceTest {
         User user = userService.createDefaultUser("13800138000");
 
         assertEquals("用户8000", user.getNickname());
+        assertEquals(GENERATED_UID, user.getUid());
         assertEquals(DEFAULT_AVATAR_PATH, user.getAvatarUrl());
         assertEquals(UserStatus.NORMAL, user.getStatus());
         verify(userMapper).insert(user);
@@ -63,6 +72,7 @@ class UserServiceTest {
         User user = userService.createDefaultUser("13800138000", "  小明  ");
 
         assertEquals("小明", user.getNickname());
+        assertEquals(GENERATED_UID, user.getUid());
         assertEquals(UserStatus.NORMAL, user.getStatus());
         verify(userMapper).insert(user);
     }
