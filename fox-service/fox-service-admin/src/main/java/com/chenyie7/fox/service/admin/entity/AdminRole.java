@@ -1,6 +1,5 @@
 package com.chenyie7.fox.service.admin.entity;
 
-import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.chenyie7.fox.common.entity.BaseEntity;
 import lombok.Getter;
@@ -28,10 +27,4 @@ public class AdminRole extends BaseEntity {
      * 角色 ID
      */
     private Long roleId;
-
-    /**
-     * 逻辑删除标记：0 未删除，1 已删除
-     */
-    @TableLogic
-    private Integer isDeleted;
 }

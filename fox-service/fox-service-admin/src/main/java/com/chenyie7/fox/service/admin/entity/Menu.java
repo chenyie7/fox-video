@@ -1,7 +1,6 @@
 package com.chenyie7.fox.service.admin.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.chenyie7.fox.common.entity.BaseEntity;
 import lombok.Getter;
@@ -70,10 +69,4 @@ public class Menu extends BaseEntity {
      * 排序值
      */
     private Integer sortOrder;
-
-    /**
-     * 逻辑删除标记：0 未删除，1 已删除
-     */
-    @TableLogic
-    private Integer isDeleted;
 }

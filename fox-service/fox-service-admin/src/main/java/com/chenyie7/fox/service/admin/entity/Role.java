@@ -1,6 +1,5 @@
 package com.chenyie7.fox.service.admin.entity;
 
-import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.chenyie7.fox.common.entity.BaseEntity;
 import lombok.Getter;
@@ -53,10 +52,4 @@ public class Role extends BaseEntity {
      * 数据权限范围，默认 ALL（预留，本轮不参与过滤）
      */
     private String dataScope;
-
-    /**
-     * 逻辑删除标记：0 未删除，1 已删除
-     */
-    @TableLogic
-    private Integer isDeleted;
 }
