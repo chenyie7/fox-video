@@ -71,14 +71,16 @@ class AuthControllerTest {
         vo.setToken("jwt-token");
         vo.setTokenName("fox-user-token");
         UserVO userVO = new UserVO();
-        userVO.setId(1L);
+        userVO.setNickname("用户8000");
         vo.setUser(userVO);
         when(authService.loginByCode(any(CodeLoginRequest.class), eq(CLIENT_IP))).thenReturn(vo);
 
         mockMvc.perform(withClientIp(post("/api/auth/login/code").contentType(MediaType.APPLICATION_JSON))
                         .content("{\"areaCode\":\"+86\",\"phone\":\"13800138000\",\"code\":\"123456\"}"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.token").value("jwt-token"));
+                .andExpect(jsonPath("$.data.token").value("jwt-token"))
+                .andExpect(jsonPath("$.data.user.id").doesNotExist())
+                .andExpect(jsonPath("$.data.user.nickname").value("用户8000"));
 
         ArgumentCaptor<CodeLoginRequest> captor = ArgumentCaptor.forClass(CodeLoginRequest.class);
         verify(authService).loginByCode(captor.capture(), eq(CLIENT_IP));

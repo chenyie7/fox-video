@@ -39,7 +39,7 @@ class AdminAuthControllerTest {
     @Test
     void shouldReturnAdminTokenWhenLoginSucceeds() throws Exception {
         AdminVO adminVO = new AdminVO();
-        adminVO.setId(1L);
+        adminVO.setId("1");
         adminVO.setUsername("admin");
         AdminLoginVO vo = new AdminLoginVO();
         vo.setToken("jwt-token");
@@ -52,6 +52,7 @@ class AdminAuthControllerTest {
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.token").value("jwt-token"))
                 .andExpect(jsonPath("$.data.tokenName").value("fox-admin-token"))
+                .andExpect(jsonPath("$.data.admin.id").value("1"))
                 .andExpect(jsonPath("$.data.admin.username").value("admin"));
 
         ArgumentCaptor<AdminLoginRequest> captor = ArgumentCaptor.forClass(AdminLoginRequest.class);
