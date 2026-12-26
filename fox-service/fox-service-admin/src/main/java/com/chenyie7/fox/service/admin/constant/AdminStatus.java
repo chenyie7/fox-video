@@ -8,12 +8,12 @@ public final class AdminStatus {
     /**
      * 正常
      */
-    public static final int NORMAL = 1;
+    public static final int NORMAL = AdminConstants.ENABLED;
 
     /**
      * 禁用
      */
-    public static final int DISABLED = 0;
+    public static final int DISABLED = AdminConstants.DISABLED;
 
     private AdminStatus() {
     }

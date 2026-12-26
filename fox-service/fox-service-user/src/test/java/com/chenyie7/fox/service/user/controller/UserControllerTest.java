@@ -53,7 +53,7 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/user/me"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.id").doesNotExist())
                 .andExpect(jsonPath("$.data.nickname").value("用户8000"))
                 .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn.example.com/avatar/a.png"));
     }
@@ -64,7 +64,7 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/user/2"))
                 .andExpect(jsonPath("$.code").value("00000"))
-                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.id").doesNotExist())
                 .andExpect(jsonPath("$.data.nickname").value("用户8000"));
 
         verifyNoInteractions(currentUserProvider);

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.config.SaTokenConfig;
 import cn.dev33.satoken.interceptor.SaInterceptor;
+import com.chenyie7.fox.framework.security.AdminPermissionInterceptor;
 import com.chenyie7.fox.framework.security.StpKit;
 import java.time.Duration;
 import java.util.List;
@@ -100,16 +101,22 @@ class SaTokenConfigureTest {
         InterceptorRegistry registry = mock(InterceptorRegistry.class);
         InterceptorRegistration userRegistration = mock(InterceptorRegistration.class);
         InterceptorRegistration adminRegistration = mock(InterceptorRegistration.class);
+        InterceptorRegistration permissionRegistration = mock(InterceptorRegistration.class);
         when(registry.addInterceptor(any(SaInterceptor.class))).thenReturn(userRegistration, adminRegistration);
+        when(registry.addInterceptor(any(AdminPermissionInterceptor.class))).thenReturn(permissionRegistration);
         when(userRegistration.addPathPatterns("/api/**")).thenReturn(userRegistration);
         when(adminRegistration.addPathPatterns("/admin/**")).thenReturn(adminRegistration);
+        when(permissionRegistration.addPathPatterns("/admin/**")).thenReturn(permissionRegistration);
 
         saTokenConfigure.addInterceptors(registry);
 
         verify(registry, times(2)).addInterceptor(any(SaInterceptor.class));
+        verify(registry).addInterceptor(any(AdminPermissionInterceptor.class));
         verify(userRegistration).addPathPatterns("/api/**");
         verify(userRegistration).excludePathPatterns(properties.getUser().getWhiteList());
         verify(adminRegistration).addPathPatterns("/admin/**");
         verify(adminRegistration).excludePathPatterns(properties.getAdmin().getWhiteList());
+        verify(permissionRegistration).addPathPatterns("/admin/**");
+        verify(permissionRegistration).excludePathPatterns(properties.getAdmin().getWhiteList());
     }
 }

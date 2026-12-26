@@ -17,7 +17,7 @@ import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
 import com.chenyie7.fox.service.admin.service.AdminService;
 import com.chenyie7.fox.service.auth.dto.AdminLoginRequest;
 import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCode;
-import com.chenyie7.fox.service.auth.security.AdminSessionManager;
+import com.chenyie7.fox.service.admin.security.AdminSessionManager;
 import com.chenyie7.fox.service.auth.vo.AdminLoginVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,7 +62,7 @@ class AdminAuthServiceTest {
 
         assertEquals("jwt-token", vo.getToken());
         assertEquals("fox-admin-token", vo.getTokenName());
-        assertEquals(1L, vo.getAdmin().getId());
+        assertEquals("1", vo.getAdmin().getId());
         assertEquals("admin", vo.getAdmin().getUsername());
         assertEquals("超级管理员", vo.getAdmin().getNickname());
         assertEquals("https://cdn.example.com/static/avatar/default.png", vo.getAdmin().getAvatarUrl());

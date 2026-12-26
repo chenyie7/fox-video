@@ -7,7 +7,7 @@ import com.chenyie7.fox.service.admin.entity.Admin;
 import com.chenyie7.fox.service.admin.service.AdminService;
 import com.chenyie7.fox.service.auth.dto.AdminLoginRequest;
 import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCode;
-import com.chenyie7.fox.service.auth.security.AdminSessionManager;
+import com.chenyie7.fox.service.admin.security.AdminSessionManager;
 import com.chenyie7.fox.service.auth.vo.AdminLoginVO;
 import com.chenyie7.fox.service.auth.vo.AdminVO;
 import lombok.RequiredArgsConstructor;
