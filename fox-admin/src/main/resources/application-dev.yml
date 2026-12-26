@@ -1,7 +1,24 @@
+# 本地开发环境配置：仅在显式设置 SPRING_PROFILES_ACTIVE=dev 时生效
 spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fox_video
+    username: ${PG_SQL_USER_NAME}
+    password: ${PG_SQL_PASSWORD}
+    driver-class-name: org.postgresql.Driver
   flyway:
     # 仅在显式激活 dev profile（SPRING_PROFILES_ACTIVE=dev）时加载：额外加载 db/migration-dev 下的种子迁移
     locations: classpath:db/migration,classpath:db/migration-dev
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+sa-token:
+  # 仅本地开发默认值，生产环境使用 application-prod.yml 并要求必须通过环境变量注入
+  jwt-secret-key: ${SA_TOKEN_JWT_SECRET:fox-video-local-dev-jwt-secret-key-change-me-2026}
 
 fox:
   sms:

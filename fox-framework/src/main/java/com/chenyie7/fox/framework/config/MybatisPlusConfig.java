@@ -3,6 +3,7 @@ package com.chenyie7.fox.framework.config;
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import me.ahoo.cosid.snowflake.SnowflakeId;
 import org.apache.ibatis.annotations.Mapper;
@@ -31,11 +32,12 @@ public class MybatisPlusConfig {
     }
 
     /**
-     * MyBatis-Plus 拦截器：分页插件。
+     * MyBatis-Plus 拦截器：乐观锁与分页插件。
      */
     @Bean
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        interceptor.addInnerInterceptor(new OptimisticLockerInnerInterceptor());
         PaginationInnerInterceptor pagination = new PaginationInnerInterceptor(DbType.POSTGRE_SQL);
         pagination.setMaxLimit(MAX_PAGE_LIMIT);
         interceptor.addInnerInterceptor(pagination);
