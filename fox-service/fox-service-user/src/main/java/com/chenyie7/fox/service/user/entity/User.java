@@ -20,7 +20,7 @@ public class User extends BaseEntity {
     private String nickname;
 
     /**
-     * 头像地址
+     * 头像相对路径
      */
     private String avatarUrl;
 

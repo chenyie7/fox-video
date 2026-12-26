@@ -2,7 +2,7 @@ package com.chenyie7.fox.service.auth.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
@@ -43,7 +43,7 @@ public class AuthService {
 
     private final SecurityProperties securityProperties;
 
-    private final AvatarProperties avatarProperties;
+    private final AvatarUrlResolver avatarUrlResolver;
 
     /**
      * 发送短信验证码。
@@ -185,7 +185,7 @@ public class AuthService {
         LoginVO vo = new LoginVO();
         vo.setToken(token);
         vo.setTokenName(securityProperties.getUser().getTokenName());
-        vo.setUser(UserVO.from(user, avatarProperties));
+        vo.setUser(UserVO.from(user, avatarUrlResolver.resolve(user.getAvatarUrl())));
         return vo;
     }
 }

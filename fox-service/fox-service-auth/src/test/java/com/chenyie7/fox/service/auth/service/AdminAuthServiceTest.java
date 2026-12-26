@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
 import com.chenyie7.fox.service.admin.entity.Admin;
@@ -46,7 +47,8 @@ class AdminAuthServiceTest {
         AvatarProperties avatarProperties = new AvatarProperties();
         avatarProperties.setBaseUrl("https://cdn.example.com");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
-        adminAuthService = new AdminAuthService(adminService, adminSessionManager, properties, avatarProperties);
+        adminAuthService = new AdminAuthService(adminService, adminSessionManager, properties,
+                new AvatarUrlResolver(avatarProperties));
     }
 
     @Test

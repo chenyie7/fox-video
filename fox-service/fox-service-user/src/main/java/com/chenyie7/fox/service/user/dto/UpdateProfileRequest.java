@@ -17,6 +17,6 @@ public class UpdateProfileRequest {
     private String nickname;
 
     @Size(max = 500, message = "头像地址长度不能超过 500 位")
-    @Pattern(regexp = "^/\\S+$", message = "头像地址必须为相对路径")
+    @Pattern(regexp = "^/(?!/)(?!\\.\\.(?:/|$))(?!.*/\\.\\.(?:/|$))\\S+$", message = "头像地址必须为以 / 开头的相对路径，且不能包含 ..")
     private String avatarUrl;
 }

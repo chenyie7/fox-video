@@ -1,0 +1,4 @@
+spring:
+  flyway:
+    # 开发环境额外加载 db/migration-dev 下的种子迁移
+    locations: classpath:db/migration,classpath:db/migration-dev

@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -12,7 +11,6 @@ import org.springframework.validation.annotation.Validated;
  */
 @Getter
 @Setter
-@Component
 @Validated
 @ConfigurationProperties(prefix = "fox.avatar")
 public class AvatarProperties {
@@ -28,19 +26,4 @@ public class AvatarProperties {
      */
     @NotBlank(message = "默认头像路径不能为空")
     private String defaultPath;
-
-    /**
-     * 将数据库中保存的相对路径拼接为完整访问地址。
-     */
-    public String resolveUrl(String avatarPath) {
-        if (avatarPath == null || avatarPath.isBlank()) {
-            return avatarPath;
-        }
-        if (avatarPath.startsWith("http://") || avatarPath.startsWith("https://")) {
-            return avatarPath;
-        }
-        String base = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        String path = avatarPath.startsWith("/") ? avatarPath.substring(1) : avatarPath;
-        return base + "/" + path;
-    }
 }

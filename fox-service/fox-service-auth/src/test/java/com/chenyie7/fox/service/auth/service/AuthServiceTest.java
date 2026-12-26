@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
@@ -73,7 +74,7 @@ class AuthServiceTest {
         avatarProperties.setBaseUrl("https://cdn.example.com");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
         authService = new AuthService(userAuthMapper, userService, smsCodeService, userSessionManager, properties,
-                avatarProperties);
+                new AvatarUrlResolver(avatarProperties));
     }
 
     @Test
@@ -244,7 +245,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void shouldThrowLoginFailedWhenLoginByPasswordAndPasswordNotSet() {
+    void shouldThrowLoginFailedWhenLoginByPasswordAndStoredPasswordMissing() {
         PasswordLoginRequest req = passwordLoginRequest("password123");
         UserAuth auth = auth(1L);
         auth.setUserId(1L);

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
@@ -38,7 +39,7 @@ class UserControllerTest {
         avatarProperties.setBaseUrl("https://cdn.example.com/");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new UserController(userService, currentUserProvider, avatarProperties))
+                        new UserController(userService, currentUserProvider, new AvatarUrlResolver(avatarProperties)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -116,13 +117,43 @@ class UserControllerTest {
 
     @Test
     void shouldReturnBadRequestWhenAvatarUrlTooLong() throws Exception {
-        String longAvatarUrl = "https://example.com/" + "a".repeat(481);
+        String longAvatarUrl = "/avatar/" + "a".repeat(493);
 
         mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"avatarUrl\":\"" + longAvatarUrl + "\"}"))
                 .andExpect(jsonPath("$.code").value("A10000"));
 
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAvatarUrlIsProtocolRelative() throws Exception {
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"//evil.com/a.png\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAvatarUrlContainsParentSegment() throws Exception {
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"/../evil.png\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldAcceptRelativeAvatarUrlWithoutParentSegment() throws Exception {
+        when(currentUserProvider.getUserId()).thenReturn(1L);
+        when(userService.updateProfile(eq(1L), any(UpdateProfileRequest.class))).thenReturn(user());
+
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"/avatar/..hidden.png\"}"))
+                .andExpect(jsonPath("$.code").value("00000"));
+
+        verify(userService).updateProfile(eq(1L), any(UpdateProfileRequest.class));
     }
 
     private User user() {
