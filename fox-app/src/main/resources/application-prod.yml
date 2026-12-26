@@ -1,0 +1,27 @@
+# 生产环境配置：通过 SPRING_PROFILES_ACTIVE=prod 激活
+# 所有敏感配置均无默认值，必须通过环境变量或密钥管理服务注入
+spring:
+  datasource:
+    url: ${PG_SQL_URL}
+    username: ${PG_SQL_USER_NAME}
+    password: ${PG_SQL_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+sa-token:
+  jwt-secret-key: ${SA_TOKEN_JWT_SECRET}
+
+fox:
+  storage:
+    endpoint: ${MINIO_ENDPOINT}
+    access-key: ${MINIO_ACCESS_KEY}
+    secret-key: ${MINIO_SECRET_KEY}
+    bucket: ${MINIO_BUCKET:fox-video}
+    # 生产环境默认不自动创建/修改存储桶，由运维预先初始化；需要时显式开启
+    initialize-bucket: ${MINIO_INITIALIZE_BUCKET:false}

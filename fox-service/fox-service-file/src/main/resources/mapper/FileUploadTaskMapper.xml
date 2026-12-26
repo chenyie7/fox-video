@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chenyie7.fox.service.file.mapper.FileUploadTaskMapper">
+
+    <select id="selectByFileNo" resultType="com.chenyie7.fox.service.file.entity.FileUploadTask">
+        SELECT id, file_no, user_id, scene, file_name, content_type, file_size, storage_path,
+               upload_id, part_size, part_count, status, expire_time, version,
+               create_time, update_time
+        FROM fox_file
+        WHERE file_no = #{fileNo}
+          AND is_deleted = false
+    </select>
+</mapper>
