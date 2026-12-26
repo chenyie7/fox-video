@@ -37,14 +37,15 @@ public class AdminVO {
      * 由管理员实体构建登录管理员信息，主键 ID 转为字符串。
      *
      * @param admin 管理员实体
+     * @param avatarUrl 头像地址
      * @return 登录管理员信息
      */
-    public static AdminVO from(Admin admin) {
+    public static AdminVO from(Admin admin, String avatarUrl) {
         AdminVO vo = new AdminVO();
         vo.setId(admin.getId() == null ? null : String.valueOf(admin.getId()));
         vo.setUsername(admin.getUsername());
         vo.setNickname(admin.getNickname());
-        vo.setAvatarUrl(admin.getAvatarUrl());
+        vo.setAvatarUrl(avatarUrl);
         return vo;
     }
 }

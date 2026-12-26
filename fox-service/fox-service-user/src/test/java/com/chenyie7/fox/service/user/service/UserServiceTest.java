@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
@@ -26,6 +27,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
+    private static final String DEFAULT_AVATAR_PATH = "/static/avatar/default.png";
+
     @Mock
     private UserMapper userMapper;
 
@@ -33,7 +36,9 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userMapper);
+        AvatarProperties avatarProperties = new AvatarProperties();
+        avatarProperties.setDefaultPath(DEFAULT_AVATAR_PATH);
+        userService = new UserService(userMapper, avatarProperties);
     }
 
     @Test
@@ -41,6 +46,7 @@ class UserServiceTest {
         User user = userService.createDefaultUser("13800138000");
 
         assertEquals("用户8000", user.getNickname());
+        assertEquals(DEFAULT_AVATAR_PATH, user.getAvatarUrl());
         assertEquals(UserStatus.NORMAL, user.getStatus());
         verify(userMapper).insert(user);
     }
@@ -142,7 +148,7 @@ class UserServiceTest {
         User existing = activeUser();
         existing.setNickname("旧昵称");
         when(userMapper.selectById(1L)).thenReturn(existing);
-        UpdateProfileRequest req = updateProfileRequest("新昵称", "https://example.com/a.png");
+        UpdateProfileRequest req = updateProfileRequest("新昵称", "/avatar/a.png");
 
         User updated = userService.updateProfile(1L, req);
 
@@ -150,23 +156,23 @@ class UserServiceTest {
         verify(userMapper).updateById(captor.capture());
         assertEquals(1L, captor.getValue().getId());
         assertEquals("新昵称", captor.getValue().getNickname());
-        assertEquals("https://example.com/a.png", captor.getValue().getAvatarUrl());
+        assertEquals("/avatar/a.png", captor.getValue().getAvatarUrl());
         assertEquals("新昵称", updated.getNickname());
-        assertEquals("https://example.com/a.png", updated.getAvatarUrl());
+        assertEquals("/avatar/a.png", updated.getAvatarUrl());
     }
 
     @Test
     void shouldKeepExistingAvatarWhenOnlyNicknameProvided() {
         User existing = activeUser();
         existing.setNickname("旧昵称");
-        existing.setAvatarUrl("https://example.com/old.png");
+        existing.setAvatarUrl("/avatar/old.png");
         when(userMapper.selectById(1L)).thenReturn(existing);
         UpdateProfileRequest req = updateProfileRequest("新昵称", null);
 
         User updated = userService.updateProfile(1L, req);
 
         assertEquals("新昵称", updated.getNickname());
-        assertEquals("https://example.com/old.png", updated.getAvatarUrl());
+        assertEquals("/avatar/old.png", updated.getAvatarUrl());
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userMapper).updateById(captor.capture());
         assertEquals("新昵称", captor.getValue().getNickname());
@@ -177,18 +183,18 @@ class UserServiceTest {
     void shouldKeepExistingNicknameWhenOnlyAvatarProvided() {
         User existing = activeUser();
         existing.setNickname("旧昵称");
-        existing.setAvatarUrl("https://example.com/old.png");
+        existing.setAvatarUrl("/avatar/old.png");
         when(userMapper.selectById(1L)).thenReturn(existing);
-        UpdateProfileRequest req = updateProfileRequest(null, "https://example.com/new.png");
+        UpdateProfileRequest req = updateProfileRequest(null, "/avatar/new.png");
 
         User updated = userService.updateProfile(1L, req);
 
         assertEquals("旧昵称", updated.getNickname());
-        assertEquals("https://example.com/new.png", updated.getAvatarUrl());
+        assertEquals("/avatar/new.png", updated.getAvatarUrl());
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userMapper).updateById(captor.capture());
         assertNull(captor.getValue().getNickname());
-        assertEquals("https://example.com/new.png", captor.getValue().getAvatarUrl());
+        assertEquals("/avatar/new.png", captor.getValue().getAvatarUrl());
     }
 
     @Test

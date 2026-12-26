@@ -20,7 +20,7 @@ public class User extends BaseEntity {
     private String nickname;
 
     /**
-     * 头像地址
+     * 头像相对路径
      */
     private String avatarUrl;
 
@@ -30,7 +30,7 @@ public class User extends BaseEntity {
     private Integer status;
 
     /**
-     * 最近登录时间
+     * 最近登录时间，未登录过为 1970-01-01 00:00:00
      */
     private LocalDateTime lastLoginTime;
 }

@@ -27,12 +27,13 @@ public class UserVO {
      * 由用户实体构建登录用户信息（不暴露主键 ID）。
      *
      * @param user 用户实体
+     * @param avatarUrl 头像地址
      * @return 登录用户信息
      */
-    public static UserVO from(User user) {
+    public static UserVO from(User user, String avatarUrl) {
         UserVO vo = new UserVO();
         vo.setNickname(user.getNickname());
-        vo.setAvatarUrl(user.getAvatarUrl());
+        vo.setAvatarUrl(avatarUrl);
         return vo;
     }
 }

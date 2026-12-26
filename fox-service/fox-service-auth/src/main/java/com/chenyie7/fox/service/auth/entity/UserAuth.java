@@ -29,7 +29,7 @@ public class UserAuth extends BaseEntity {
     private String phone;
 
     /**
-     * BCrypt 密码密文，NULL 表示未设置密码
+     * BCrypt 密码密文
      */
     private String password;
 }

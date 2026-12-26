@@ -1,0 +1,8 @@
+spring:
+  flyway:
+    # 仅在显式激活 dev profile（SPRING_PROFILES_ACTIVE=dev）时加载：额外加载 db/migration-dev 下的种子迁移
+    locations: classpath:db/migration,classpath:db/migration-dev
+
+fox:
+  sms:
+    provider: dev
