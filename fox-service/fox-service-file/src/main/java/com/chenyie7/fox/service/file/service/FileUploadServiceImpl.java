@@ -41,7 +41,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * 文件分片上传服务实现：客户端拿预签名地址直传 MinIO，
+ * 文件分片上传服务实现：客户端拿预签名地址直传对象存储，
  * 后端只维护上传任务与状态流转。
  * <p>
  * 对外使用业务编号 {@code fileNo}，不向用户端暴露数据库主键；

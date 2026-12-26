@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.minio.BucketExistsArgs;
@@ -39,7 +40,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class StorageBucketInitializerTest {
 
     @Mock
-    private MinioAsyncClient minioClient;
+    private MinioAsyncClient storageClient;
 
     private StorageProperties properties;
 
@@ -49,7 +50,8 @@ class StorageBucketInitializerTest {
     void setUp() {
         properties = new StorageProperties();
         properties.setBucket("test-bucket");
-        initializer = new StorageBucketInitializer(minioClient, properties);
+        properties.setInitializeBucket(true);
+        initializer = new StorageBucketInitializer(storageClient, properties);
     }
 
     @Test
@@ -59,10 +61,13 @@ class StorageBucketInitializerTest {
 
         initializer.run(null);
 
-        verify(minioClient).makeBucket(any(MakeBucketArgs.class));
+        ArgumentCaptor<MakeBucketArgs> makeBucketCaptor = ArgumentCaptor.forClass(MakeBucketArgs.class);
+        verify(storageClient).makeBucket(makeBucketCaptor.capture());
+        assertEquals("test-bucket", makeBucketCaptor.getValue().bucket());
+        assertEquals("", makeBucketCaptor.getValue().region());
         ArgumentCaptor<SetBucketLifecycleArgs> lifecycleCaptor =
                 ArgumentCaptor.forClass(SetBucketLifecycleArgs.class);
-        verify(minioClient).setBucketLifecycle(lifecycleCaptor.capture());
+        verify(storageClient).setBucketLifecycle(lifecycleCaptor.capture());
         SetBucketLifecycleArgs lifecycleArgs = lifecycleCaptor.getValue();
         assertEquals("test-bucket", lifecycleArgs.bucket());
         List<LifecycleConfiguration.Rule> rules = lifecycleArgs.config().rules();
@@ -72,7 +77,7 @@ class StorageBucketInitializerTest {
         assertEquals(1, rule.abortIncompleteMultipartUpload().daysAfterInitiation());
         assertEquals("", rule.filter().prefix());
         ArgumentCaptor<SetBucketCorsArgs> corsCaptor = ArgumentCaptor.forClass(SetBucketCorsArgs.class);
-        verify(minioClient).setBucketCors(corsCaptor.capture());
+        verify(storageClient).setBucketCors(corsCaptor.capture());
         CORSConfiguration.CORSRule corsRule = corsCaptor.getValue().config().rules().get(0);
         assertTrue(corsRule.allowedMethods().containsAll(Arrays.asList("GET", "PUT", "HEAD")));
         assertTrue(corsRule.exposeHeaders().contains("ETag"));
@@ -80,108 +85,157 @@ class StorageBucketInitializerTest {
     }
 
     @Test
+    void shouldCreateBucketWithConfiguredRegionWhenRegionIsNotUsEastOne() {
+        properties.setRegion("cn-east-1");
+        stubBucketMissing();
+        stubLifecycleAndCors();
+
+        initializer.run(null);
+
+        ArgumentCaptor<MakeBucketArgs> captor = ArgumentCaptor.forClass(MakeBucketArgs.class);
+        verify(storageClient).makeBucket(captor.capture());
+        assertEquals("cn-east-1", captor.getValue().region());
+    }
+
+    @Test
+    void shouldCreateBucketWithEmptyLocationConstraintWhenRegionIsUsEastOne() {
+        properties.setRegion("us-east-1");
+        stubBucketMissing();
+        stubLifecycleAndCors();
+
+        initializer.run(null);
+
+        ArgumentCaptor<MakeBucketArgs> captor = ArgumentCaptor.forClass(MakeBucketArgs.class);
+        verify(storageClient).makeBucket(captor.capture());
+        assertEquals("", captor.getValue().region());
+    }
+
+    @Test
     void shouldSkipBucketCreationWhenBucketExists() {
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(true));
         stubLifecycleAndCors();
 
         initializer.run(null);
 
-        verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
-        verify(minioClient).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
-        verify(minioClient).setBucketCors(any(SetBucketCorsArgs.class));
+        verify(storageClient, never()).makeBucket(any(MakeBucketArgs.class));
+        verify(storageClient).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(storageClient).setBucketCors(any(SetBucketCorsArgs.class));
     }
 
     @Test
     void shouldOnlyCheckBucketAccessWhenAutoInitializeDisabled() {
         properties.setInitializeBucket(false);
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(true));
 
         initializer.run(null);
 
-        verify(minioClient).bucketExists(any(BucketExistsArgs.class));
-        verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
-        verify(minioClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
-        verify(minioClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
+        verify(storageClient).bucketExists(any(BucketExistsArgs.class));
+        verify(storageClient, never()).makeBucket(any(MakeBucketArgs.class));
+        verify(storageClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(storageClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
+    }
+
+    @Test
+    void shouldFailFastWhenBucketNameBlank() {
+        properties.setBucket("  ");
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> initializer.run(null));
+
+        assertTrue(ex.getMessage().contains("fox.storage.bucket"));
+        verifyNoInteractions(storageClient);
+    }
+
+    @Test
+    void shouldOnlyCheckBucketAccessWhenInitializeBucketNotEnabled() {
+        properties.setInitializeBucket(null);
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
+                .thenReturn(CompletableFuture.completedFuture(true));
+
+        initializer.run(null);
+
+        verify(storageClient, never()).makeBucket(any(MakeBucketArgs.class));
+        verify(storageClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(storageClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
     }
 
     @Test
     void shouldFailFastWhenAutoInitializeDisabledAndBucketMissing() {
         properties.setInitializeBucket(false);
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(false));
 
         IllegalStateException ex = assertThrows(IllegalStateException.class, () -> initializer.run(null));
 
         assertTrue(ex.getMessage().contains("test-bucket"));
-        verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
-        verify(minioClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
-        verify(minioClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
+        verify(storageClient, never()).makeBucket(any(MakeBucketArgs.class));
+        verify(storageClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(storageClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
     }
 
     @Test
     void shouldFailFastWhenBucketExistenceCheckFails() {
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("connect refused")));
 
         assertThrows(StorageException.class, () -> initializer.run(null));
 
-        verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
+        verify(storageClient, never()).makeBucket(any(MakeBucketArgs.class));
     }
 
     @Test
     void shouldFailFastWhenBucketCreationFails() {
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(false));
-        when(minioClient.makeBucket(any(MakeBucketArgs.class)))
+        when(storageClient.makeBucket(any(MakeBucketArgs.class)))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("create failed")));
 
         assertThrows(StorageException.class, () -> initializer.run(null));
 
-        verify(minioClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
-        verify(minioClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
+        verify(storageClient, never()).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(storageClient, never()).setBucketCors(any(SetBucketCorsArgs.class));
     }
 
     @Test
     void shouldStillApplyCorsWhenLifecycleRuleRejected() {
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(true));
-        when(minioClient.setBucketLifecycle(any(SetBucketLifecycleArgs.class)))
+        when(storageClient.setBucketLifecycle(any(SetBucketLifecycleArgs.class)))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("unsupported lifecycle")));
-        when(minioClient.setBucketCors(any(SetBucketCorsArgs.class)))
+        when(storageClient.setBucketCors(any(SetBucketCorsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(null));
 
         assertDoesNotThrow(() -> initializer.run(null));
 
-        verify(minioClient).setBucketCors(any(SetBucketCorsArgs.class));
+        verify(storageClient).setBucketCors(any(SetBucketCorsArgs.class));
     }
 
     @Test
     void shouldStillApplyLifecycleWhenCorsRejected() {
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(true));
-        when(minioClient.setBucketLifecycle(any(SetBucketLifecycleArgs.class)))
+        when(storageClient.setBucketLifecycle(any(SetBucketLifecycleArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(null));
-        when(minioClient.setBucketCors(any(SetBucketCorsArgs.class)))
+        when(storageClient.setBucketCors(any(SetBucketCorsArgs.class)))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("unsupported cors")));
 
         assertDoesNotThrow(() -> initializer.run(null));
 
-        verify(minioClient).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
+        verify(storageClient).setBucketLifecycle(any(SetBucketLifecycleArgs.class));
     }
 
     private void stubBucketMissing() {
-        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+        when(storageClient.bucketExists(any(BucketExistsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(false));
-        when(minioClient.makeBucket(any(MakeBucketArgs.class)))
+        when(storageClient.makeBucket(any(MakeBucketArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(mock(GenericResponse.class)));
     }
 
     private void stubLifecycleAndCors() {
-        when(minioClient.setBucketLifecycle(any(SetBucketLifecycleArgs.class)))
+        when(storageClient.setBucketLifecycle(any(SetBucketLifecycleArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(null));
-        when(minioClient.setBucketCors(any(SetBucketCorsArgs.class)))
+        when(storageClient.setBucketCors(any(SetBucketCorsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(null));
     }
 }

@@ -313,7 +313,7 @@ class FileUploadServiceImplTest {
     void shouldThrowStorageErrorAndNotInsertWhenCreateMultipartFails() {
         when(snowflakeId.generate()).thenReturn(FILE_ID);
         when(storageService.createMultipartUpload(STORAGE_PATH, "video/mp4"))
-                .thenThrow(new StorageException("minio down", null));
+                .thenThrow(new StorageException("storage down", null));
         InitUploadRequest request = initRequest("VIDEO_SOURCE", "holiday.mp4", 10 * MB);
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
@@ -340,9 +340,9 @@ class FileUploadServiceImplTest {
     void shouldReturnSignedUrlsForRequestedParts() {
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(uploadingTask());
         when(storageService.presignUploadPart(STORAGE_PATH, UPLOAD_ID, 1, Duration.ofMinutes(15)))
-                .thenReturn("https://minio/part-1");
+                .thenReturn("https://storage.local/part-1");
         when(storageService.presignUploadPart(STORAGE_PATH, UPLOAD_ID, 2, Duration.ofMinutes(15)))
-                .thenReturn("https://minio/part-2");
+                .thenReturn("https://storage.local/part-2");
         SignPartsRequest request = signRequest(Arrays.asList(2, 1));
 
         SignPartsVO vo = fileUploadService.signParts(USER_ID, request);
@@ -350,9 +350,9 @@ class FileUploadServiceImplTest {
         assertEquals(900L, vo.getExpiresInSeconds());
         assertEquals(2, vo.getParts().size());
         assertEquals(2, vo.getParts().get(0).getPartNumber());
-        assertEquals("https://minio/part-2", vo.getParts().get(0).getUploadUrl());
+        assertEquals("https://storage.local/part-2", vo.getParts().get(0).getUploadUrl());
         assertEquals(1, vo.getParts().get(1).getPartNumber());
-        assertEquals("https://minio/part-1", vo.getParts().get(1).getUploadUrl());
+        assertEquals("https://storage.local/part-1", vo.getParts().get(1).getUploadUrl());
     }
 
     @Test
@@ -418,7 +418,7 @@ class FileUploadServiceImplTest {
         task.setExpireTime(LocalDateTime.now(clock).plusSeconds(1));
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(task);
         when(storageService.presignUploadPart(STORAGE_PATH, UPLOAD_ID, 1, Duration.ofMinutes(15)))
-                .thenReturn("https://minio/part-1");
+                .thenReturn("https://storage.local/part-1");
         SignPartsRequest request = signRequest(Collections.singletonList(1));
 
         SignPartsVO vo = fileUploadService.signParts(USER_ID, request);
@@ -478,16 +478,16 @@ class FileUploadServiceImplTest {
     void shouldAcceptNullFreeMultiplePartNumbersAndReturnSameCount() {
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(uploadingTask());
         when(storageService.presignUploadPart(anyString(), anyString(), eq(1), any(Duration.class)))
-                .thenReturn("https://minio/part-1");
+                .thenReturn("https://storage.local/part-1");
         when(storageService.presignUploadPart(anyString(), anyString(), eq(2), any(Duration.class)))
-                .thenReturn("https://minio/part-2");
+                .thenReturn("https://storage.local/part-2");
         SignPartsRequest request = signRequest(Arrays.asList(1, 2));
 
         SignPartsVO vo = fileUploadService.signParts(USER_ID, request);
 
         assertEquals(2, vo.getParts().size());
-        assertEquals("https://minio/part-1", vo.getParts().get(0).getUploadUrl());
-        assertEquals("https://minio/part-2", vo.getParts().get(1).getUploadUrl());
+        assertEquals("https://storage.local/part-1", vo.getParts().get(0).getUploadUrl());
+        assertEquals("https://storage.local/part-2", vo.getParts().get(1).getUploadUrl());
     }
 
     // ---------- list parts ----------
@@ -574,14 +574,14 @@ class FileUploadServiceImplTest {
         stubActualParts();
         stubDetection();
         when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
-        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://minio/get");
+        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://storage.local/get");
         CompleteUploadRequest request = completeRequest(part(2, "etag-2"), part(1, "etag-1"));
 
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
         assertEquals(FILE_NO, vo.getFileNo());
         assertEquals(RESOURCE_PATH, vo.getResourcePath());
-        assertEquals("https://minio/get", vo.getAccessUrl());
+        assertEquals("https://storage.local/get", vo.getAccessUrl());
         verify(storageService).readObjectPrefix(STORAGE_PATH, PREFIX_MAX_BYTES);
         verify(fileTypeDetector).detect(PREFIX_BYTES);
         ArgumentCaptor<List<StoragePart>> partsCaptor = ArgumentCaptor.forClass(List.class);
@@ -608,13 +608,13 @@ class FileUploadServiceImplTest {
         when(storageService.listParts(STORAGE_PATH, UPLOAD_ID)).thenReturn(actual);
         when(storageService.statObject(STORAGE_PATH)).thenReturn(new StorageObjectInfo(10 * MB, "object-etag"));
         stubDetection();
-        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://minio/get");
+        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://storage.local/get");
         CompleteUploadRequest request = completeRequest(part(1, "\"ABC123\""), part(2, "\"def456\""));
 
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
         assertEquals(RESOURCE_PATH, vo.getResourcePath());
-        assertEquals("https://minio/get", vo.getAccessUrl());
+        assertEquals("https://storage.local/get", vo.getAccessUrl());
         ArgumentCaptor<List<StoragePart>> partsCaptor = ArgumentCaptor.forClass(List.class);
         verify(storageService).completeMultipartUpload(eq(STORAGE_PATH), eq(UPLOAD_ID), partsCaptor.capture());
         assertEquals("abc123", partsCaptor.getValue().get(0).getEtag());
@@ -761,14 +761,14 @@ class FileUploadServiceImplTest {
         FileUploadTask task = uploadingTask();
         task.setStatus(FileUploadStatus.COMPLETED);
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(task);
-        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://minio/get");
+        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://storage.local/get");
         CompleteUploadRequest request = completeRequest(part(1, "etag-1"), part(2, "etag-2"));
 
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
         assertEquals(FILE_NO, vo.getFileNo());
         assertEquals(RESOURCE_PATH, vo.getResourcePath());
-        assertEquals("https://minio/get", vo.getAccessUrl());
+        assertEquals("https://storage.local/get", vo.getAccessUrl());
         verify(storageService, never()).completeMultipartUpload(anyString(), anyString(), anyList());
         verify(storageService, never()).listParts(anyString(), anyString());
         verify(storageService, never()).readObjectPrefix(anyString(), anyInt());
@@ -853,7 +853,7 @@ class FileUploadServiceImplTest {
     }
 
     @Test
-    void shouldKeepTaskUploadingWhenMinioCompleteFails() {
+    void shouldKeepTaskUploadingWhenStorageCompleteFails() {
         stubActualParts();
         org.mockito.Mockito.doThrow(new StorageException("complete fail", null))
                 .when(storageService).completeMultipartUpload(eq(STORAGE_PATH), eq(UPLOAD_ID), anyList());
@@ -894,7 +894,7 @@ class FileUploadServiceImplTest {
     }
 
     @Test
-    void shouldReturnSuccessWithoutCallingMinioWhenTaskAlreadyCancelled() {
+    void shouldReturnSuccessWithoutCallingStorageWhenTaskAlreadyCancelled() {
         FileUploadTask task = uploadingTask();
         task.setStatus(FileUploadStatus.CANCELLED);
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(task);
@@ -952,7 +952,7 @@ class FileUploadServiceImplTest {
     }
 
     @Test
-    void shouldMarkCancelledWhenMinioUploadAlreadyGone() {
+    void shouldMarkCancelledWhenStorageUploadAlreadyGone() {
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(uploadingTask());
         org.mockito.Mockito.doThrow(new StorageException("NoSuchUpload", "gone", null))
                 .when(storageService).abortMultipartUpload(STORAGE_PATH, UPLOAD_ID);
@@ -965,7 +965,7 @@ class FileUploadServiceImplTest {
     }
 
     @Test
-    void shouldKeepUploadingWhenAbortMinioFails() {
+    void shouldKeepUploadingWhenAbortStorageFails() {
         when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(uploadingTask());
         org.mockito.Mockito.doThrow(new StorageException("abort fail", null))
                 .when(storageService).abortMultipartUpload(STORAGE_PATH, UPLOAD_ID);
@@ -1023,14 +1023,14 @@ class FileUploadServiceImplTest {
         completed.setStatus(FileUploadStatus.COMPLETED);
         completed.setVersion(1);
         when(taskMapper.selectById(FILE_ID)).thenReturn(completed);
-        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://minio/get");
+        when(storageService.presignGetUrl(STORAGE_PATH, Duration.ofHours(2))).thenReturn("https://storage.local/get");
         CompleteUploadRequest request = completeRequest(part(1, "etag-1"), part(2, "etag-2"));
 
         CompleteUploadVO vo = fileUploadService.completeUpload(USER_ID, request);
 
         assertEquals(FILE_NO, vo.getFileNo());
         assertEquals(RESOURCE_PATH, vo.getResourcePath());
-        assertEquals("https://minio/get", vo.getAccessUrl());
+        assertEquals("https://storage.local/get", vo.getAccessUrl());
     }
 
     @Test

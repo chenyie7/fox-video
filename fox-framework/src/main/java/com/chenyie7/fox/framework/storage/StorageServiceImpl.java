@@ -31,7 +31,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 /**
- * 对象存储服务实现：基于 MinIO 异步客户端完成分片上传相关操作。
+ * 对象存储服务实现：基于 S3 兼容协议异步客户端完成分片上传相关操作。
  *
  * @author chenyie7
  * @date 2026/12/25
@@ -53,7 +53,7 @@ public class StorageServiceImpl implements StorageService {
 
     private static final String QUERY_PARAM_PART_NUMBER = "partNumber";
 
-    private final MinioAsyncClient minioClient;
+    private final MinioAsyncClient storageClient;
 
     private final StorageProperties properties;
 
@@ -64,7 +64,7 @@ public class StorageServiceImpl implements StorageService {
                 .object(objectKey)
                 .headers(new Http.Headers(Http.Headers.CONTENT_TYPE, contentType))
                 .build();
-        CreateMultipartUploadResponse response = MinioSupport.await(minioClient.createMultipartUpload(args));
+        CreateMultipartUploadResponse response = StorageClientSupport.await(storageClient.createMultipartUpload(args));
         return response.result().uploadId();
     }
 
@@ -81,9 +81,9 @@ public class StorageServiceImpl implements StorageService {
                 .extraQueryParams(queryParams)
                 .build();
         try {
-            return minioClient.getPresignedObjectUrl(args);
+            return storageClient.getPresignedObjectUrl(args);
         } catch (MinioException e) {
-            throw MinioSupport.translate(e);
+            throw StorageClientSupport.translate(e);
         }
     }
 
@@ -100,7 +100,7 @@ public class StorageServiceImpl implements StorageService {
             if (marker != null) {
                 builder.partNumberMarker(marker);
             }
-            ListPartsResponse response = MinioSupport.await(minioClient.listParts(builder.build()));
+            ListPartsResponse response = StorageClientSupport.await(storageClient.listParts(builder.build()));
             ListPartsResult result = response.result();
             if (result != null && result.parts() != null) {
                 for (Part part : result.parts()) {
@@ -124,18 +124,18 @@ public class StorageServiceImpl implements StorageService {
     public void completeMultipartUpload(String objectKey, String uploadId, List<StoragePart> parts) {
         List<StoragePart> sortedParts = new ArrayList<>(parts);
         sortedParts.sort(Comparator.comparingInt(StoragePart::getPartNumber));
-        Part[] minioParts = new Part[sortedParts.size()];
+        Part[] sdkParts = new Part[sortedParts.size()];
         for (int i = 0; i < sortedParts.size(); i++) {
             StoragePart part = sortedParts.get(i);
-            minioParts[i] = new Part(part.getPartNumber(), part.getEtag());
+            sdkParts[i] = new Part(part.getPartNumber(), part.getEtag());
         }
         CompleteMultipartUploadArgs args = CompleteMultipartUploadArgs.builder()
                 .bucket(properties.getBucket())
                 .object(objectKey)
                 .uploadId(uploadId)
-                .parts(minioParts)
+                .parts(sdkParts)
                 .build();
-        MinioSupport.await(minioClient.completeMultipartUpload(args));
+        StorageClientSupport.await(storageClient.completeMultipartUpload(args));
     }
 
     @Override
@@ -145,7 +145,7 @@ public class StorageServiceImpl implements StorageService {
                 .object(objectKey)
                 .uploadId(uploadId)
                 .build();
-        MinioSupport.await(minioClient.abortMultipartUpload(args));
+        StorageClientSupport.await(storageClient.abortMultipartUpload(args));
     }
 
     @Override
@@ -157,9 +157,9 @@ public class StorageServiceImpl implements StorageService {
                 .expiry(toExpirySeconds(expiry))
                 .build();
         try {
-            return minioClient.getPresignedObjectUrl(args);
+            return storageClient.getPresignedObjectUrl(args);
         } catch (MinioException e) {
-            throw MinioSupport.translate(e);
+            throw StorageClientSupport.translate(e);
         }
     }
 
@@ -174,7 +174,7 @@ public class StorageServiceImpl implements StorageService {
                 .offset(0L)
                 .length((long) maxBytes)
                 .build();
-        try (GetObjectResponse response = MinioSupport.await(minioClient.getObject(args))) {
+        try (GetObjectResponse response = StorageClientSupport.await(storageClient.getObject(args))) {
             if (response == null) {
                 return new byte[0];
             }
@@ -205,7 +205,7 @@ public class StorageServiceImpl implements StorageService {
                 .bucket(properties.getBucket())
                 .object(objectKey)
                 .build();
-        StatObjectResponse response = MinioSupport.await(minioClient.statObject(args));
+        StatObjectResponse response = StorageClientSupport.await(storageClient.statObject(args));
         return new StorageObjectInfo(response.size(), response.etag());
     }
 
@@ -215,7 +215,7 @@ public class StorageServiceImpl implements StorageService {
                 .bucket(properties.getBucket())
                 .object(objectKey)
                 .build();
-        MinioSupport.await(minioClient.removeObject(args));
+        StorageClientSupport.await(storageClient.removeObject(args));
     }
 
     private int toExpirySeconds(Duration expiry) {

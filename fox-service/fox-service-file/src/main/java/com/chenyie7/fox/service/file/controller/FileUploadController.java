@@ -55,7 +55,7 @@ public class FileUploadController {
     }
 
     /**
-     * 查询 MinIO 实际已接收的分片，用于断点续传。
+     * 查询对象存储实际已接收的分片，用于断点续传。
      */
     @GetMapping("/parts")
     public Result<List<UploadedPartVO>> listParts(@RequestParam("fileNo") String fileNo) {

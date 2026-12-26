@@ -20,10 +20,10 @@ sa-token:
 fox:
   storage:
     enabled: true
-    endpoint: ${MINIO_ENDPOINT}
+    endpoint: ${STORAGE_ENDPOINT}
     # 生产访问密钥需具备 s3:GetObject 权限：complete 合并后会读取对象头做真实类型检测
-    access-key: ${MINIO_ACCESS_KEY}
-    secret-key: ${MINIO_SECRET_KEY}
-    bucket: ${MINIO_BUCKET:fox-video}
+    access-key: ${STORAGE_ACCESS_KEY}
+    secret-key: ${STORAGE_SECRET_KEY}
+    bucket: ${STORAGE_BUCKET:fox-video}
     # 生产环境默认不自动创建/修改存储桶，由运维预先初始化；需要时显式开启
-    initialize-bucket: ${MINIO_INITIALIZE_BUCKET:false}
+    initialize-bucket: ${STORAGE_INITIALIZE_BUCKET:false}

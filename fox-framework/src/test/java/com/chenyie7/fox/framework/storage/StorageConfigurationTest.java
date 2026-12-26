@@ -37,6 +37,7 @@ class StorageConfigurationTest {
                         "fox.storage.secret-key=test-secret-key")
                 .run(context -> {
                     assertThat(context).hasSingleBean(MinioAsyncClient.class);
+                    assertThat(context).hasBean("storageClient");
                     assertThat(context).hasSingleBean(StorageService.class);
                     assertThat(context).hasSingleBean(StorageBucketInitializer.class);
                 });
@@ -61,6 +62,11 @@ class StorageConfigurationTest {
     }
 
     @Test
+    void shouldDefaultInitializeBucketToFalse() {
+        assertThat(new StorageProperties().getInitializeBucket()).isFalse();
+    }
+
+    @Test
     void shouldFailWhenEnabledAndCredentialsMissing() {
         contextRunner.withPropertyValues("fox.storage.enabled=true").run(context -> {
             assertThat(context).hasFailed();
@@ -75,7 +81,7 @@ class StorageConfigurationTest {
      * @date 2026/12/25
      */
     @Configuration
-    @Import({MinioConfig.class, StorageServiceImpl.class, StorageBucketInitializer.class})
+    @Import({StorageClientConfig.class, StorageServiceImpl.class, StorageBucketInitializer.class})
     static class StorageTestConfig {
     }
 }
