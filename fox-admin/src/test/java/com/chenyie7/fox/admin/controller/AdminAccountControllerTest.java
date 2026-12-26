@@ -138,6 +138,23 @@ class AdminAccountControllerTest {
     }
 
     @Test
+    void shouldAllowEmptyAvatarWhenCreatingAccount() throws Exception {
+        AccountVO vo = new AccountVO();
+        vo.setId(11L);
+        vo.setUsername("bob");
+        when(adminAccountService.create(any(AdminCreateRequest.class))).thenReturn(vo);
+
+        mockMvc.perform(post("/admin/account/create").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob\",\"password\":\"Password123\",\"avatarUrl\":\"\"}"))
+                .andExpect(jsonPath("$.code").value("00000"))
+                .andExpect(jsonPath("$.data.username").value("bob"));
+
+        ArgumentCaptor<AdminCreateRequest> captor = ArgumentCaptor.forClass(AdminCreateRequest.class);
+        verify(adminAccountService).create(captor.capture());
+        assertEquals("", captor.getValue().getAvatarUrl());
+    }
+
+    @Test
     void shouldReturnBadRequestWhenCreateAvatarViolatesPathWhitelist() throws Exception {
         mockMvc.perform(post("/admin/account/create").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"bob\",\"password\":\"Password123\","
@@ -181,6 +198,22 @@ class AdminAccountControllerTest {
                 .andExpect(jsonPath("$.code").value("A10000"));
 
         verifyNoInteractions(adminAccountService);
+    }
+
+    @Test
+    void shouldAllowBlankAvatarWhenUpdatingAccount() throws Exception {
+        AccountVO vo = new AccountVO();
+        vo.setId(2L);
+        vo.setNickname("新名");
+        when(adminAccountService.update(any(AdminUpdateRequest.class))).thenReturn(vo);
+
+        mockMvc.perform(post("/admin/account/update").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":2,\"avatarUrl\":\"   \"}"))
+                .andExpect(jsonPath("$.code").value("00000"));
+
+        ArgumentCaptor<AdminUpdateRequest> captor = ArgumentCaptor.forClass(AdminUpdateRequest.class);
+        verify(adminAccountService).update(captor.capture());
+        assertEquals("   ", captor.getValue().getAvatarUrl());
     }
 
     @Test

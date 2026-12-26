@@ -18,10 +18,10 @@ final class AdminMockMvcSupport {
     private AdminMockMvcSupport() {
     }
 
-    static MockMvc build(Object... controllers) {
+    static MockMvc build(Object controller) {
         JsonMapper.Builder builder = JsonMapper.builder();
         JacksonConfig.configureLongToString(builder);
-        return MockMvcBuilders.standaloneSetup(controllers)
+        return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(builder))
                 .build();
