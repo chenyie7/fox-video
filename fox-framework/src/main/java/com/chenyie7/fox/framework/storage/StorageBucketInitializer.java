@@ -35,7 +35,7 @@ public class StorageBucketInitializer implements ApplicationRunner {
 
     private static final String CORS_RULE_ID = "fox-file-upload";
 
-    private static final String US_EAST_1_REGION = "us-east-1";
+    private static final String EMPTY_REGION = "";
 
     private final MinioAsyncClient storageClient;
 
@@ -65,13 +65,12 @@ public class StorageBucketInitializer implements ApplicationRunner {
         }
         try {
             applyLifecycle(bucket);
-        } catch (RuntimeException e) {
-            log.warn("配置存储桶 AbortIncompleteMultipartUpload 生命周期规则失败，"
-                    + "未完成分片需由对象存储服务端策略或运维脚本清理", e);
+        } catch (StorageException e) {
+            log.warn("配置存储桶 AbortIncompleteMultipartUpload 生命周期规则失败，未完成分片需由对象存储服务端策略或运维脚本清理", e);
         }
         try {
             applyCors(bucket);
-        } catch (RuntimeException e) {
+        } catch (StorageException e) {
             log.warn("配置存储桶 CORS 失败，请确认对象存储服务端已配置浏览器直传所需的 CORS 规则", e);
         }
     }
@@ -79,10 +78,10 @@ public class StorageBucketInitializer implements ApplicationRunner {
     private void createBucket(String bucket) {
         MakeBucketArgs.Builder builder = MakeBucketArgs.builder().bucket(bucket);
         String region = properties.getRegion();
-        if (!StringUtils.hasText(region) || US_EAST_1_REGION.equals(region)) {
+        if (!StringUtils.hasText(region) || StorageClientSupport.US_EAST_1_REGION.equals(region)) {
             // io.minio 客户端默认会发送 LocationConstraint=us-east-1，而 RustFS 与 AWS S3
             // 均要求 us-east-1 省略该字段；传入空 region 使其不输出 LocationConstraint。
-            builder.skipValidation(true).region("");
+            builder.skipValidation(true).region(EMPTY_REGION);
         } else {
             builder.region(region);
         }

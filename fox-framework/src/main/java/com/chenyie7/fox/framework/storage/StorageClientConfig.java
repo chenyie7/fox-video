@@ -19,8 +19,6 @@ import org.springframework.util.StringUtils;
 @ConditionalOnProperty(prefix = "fox.storage", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class StorageClientConfig {
 
-    private static final String US_EAST_1_REGION = "us-east-1";
-
     /**
      * 创建对象存储异步客户端，并设置连接、写入、读取超时时间。
      */
@@ -35,7 +33,7 @@ public class StorageClientConfig {
                 .endpoint(properties.getEndpoint())
                 .credentials(properties.getAccessKey(), properties.getSecretKey());
         if (StringUtils.hasText(properties.getRegion())
-                && !US_EAST_1_REGION.equals(properties.getRegion())) {
+                && !StorageClientSupport.US_EAST_1_REGION.equals(properties.getRegion())) {
             builder.region(properties.getRegion());
         }
         MinioAsyncClient client = builder.build();

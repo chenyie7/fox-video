@@ -31,9 +31,9 @@ class StorageClientConfigTest {
 
     @Test
     void shouldCreateStorageClientWhenRequiredPropertiesConfigured() {
-        MinioAsyncClient client = config.storageClient(properties);
-
-        assertNotNull(client);
+        try (MinioAsyncClient client = config.storageClient(properties)) {
+            assertNotNull(client);
+        }
     }
 
     @Test

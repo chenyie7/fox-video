@@ -15,6 +15,8 @@ import java.util.concurrent.ExecutionException;
  */
 final class StorageClientSupport {
 
+    static final String US_EAST_1_REGION = "us-east-1";
+
     private StorageClientSupport() {
     }
 
