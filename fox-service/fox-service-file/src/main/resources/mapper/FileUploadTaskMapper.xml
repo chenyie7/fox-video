@@ -8,5 +8,6 @@
                create_time, update_time
         FROM fox_file
         WHERE file_no = #{fileNo}
+          AND is_deleted = false
     </select>
 </mapper>
