@@ -32,6 +32,7 @@ public class StorageClientConfig {
         MinioAsyncClient.Builder builder = MinioAsyncClient.builder()
                 .endpoint(properties.getEndpoint())
                 .credentials(properties.getAccessKey(), properties.getSecretKey());
+        // us-east-1 为 SDK 默认区域；建桶时为兼容 RustFS 需传入空 region，因此此处不显式设置
         if (StringUtils.hasText(properties.getRegion())
                 && !StorageClientSupport.US_EAST_1_REGION.equals(properties.getRegion())) {
             builder.region(properties.getRegion());

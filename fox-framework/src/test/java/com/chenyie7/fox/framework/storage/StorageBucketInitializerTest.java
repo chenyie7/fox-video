@@ -98,7 +98,7 @@ class StorageBucketInitializerTest {
     }
 
     @Test
-    void shouldCreateBucketWithoutLocationConstraintWhenRegionIsUsEastOne() {
+    void shouldCreateBucketWithEmptyLocationConstraintWhenRegionIsUsEastOne() {
         properties.setRegion("us-east-1");
         stubBucketMissing();
         stubLifecycleAndCors();

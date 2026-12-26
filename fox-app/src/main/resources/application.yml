@@ -33,7 +33,7 @@ cosid:
 # 分别见 application-dev.yml 与 application-prod.yml
 fox:
   storage:
-    # 存储区域，默认由服务端按 us-east-1 处理；非 us-east-1 的 S3 兼容服务可通过 STORAGE_REGION 指定
+    # 存储区域；未配置时客户端按 us-east-1 处理（可能调用 GetBucketLocation 探测），非 us-east-1 的 S3 兼容服务可通过 STORAGE_REGION 指定
     region: ${STORAGE_REGION:}
     connect-timeout: 10s
     write-timeout: 30s

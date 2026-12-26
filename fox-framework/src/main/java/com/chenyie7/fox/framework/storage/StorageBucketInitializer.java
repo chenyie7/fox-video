@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * 启动时校验对象存储桶可访问性；显式开启自动初始化时创建桶，并配置未完成分片自动中止的
- * 生命周期规则与浏览器直传 CORS。
+ * 启动时校验对象存储桶可访问性；显式开启自动初始化时创建桶，并尝试配置未完成分片自动中止的
+ * 生命周期规则与浏览器直传 CORS（对象存储调用失败时记录告警并继续启动）。
  *
  * @author chenyie7
  * @date 2026/12/25
@@ -79,8 +79,8 @@ public class StorageBucketInitializer implements ApplicationRunner {
         MakeBucketArgs.Builder builder = MakeBucketArgs.builder().bucket(bucket);
         String region = properties.getRegion();
         if (!StringUtils.hasText(region) || StorageClientSupport.US_EAST_1_REGION.equals(region)) {
-            // io.minio 客户端默认会发送 LocationConstraint=us-east-1，而 RustFS 与 AWS S3
-            // 均要求 us-east-1 省略该字段；传入空 region 使其不输出 LocationConstraint。
+            // io.minio 客户端默认会发送 LocationConstraint=us-east-1，RustFS 1.1.0 会拒绝该值；
+            // 传入空 region 后发送空的 LocationConstraint，RustFS 1.1.0 可正常建桶。
             builder.skipValidation(true).region(EMPTY_REGION);
         } else {
             builder.region(region);
