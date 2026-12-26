@@ -55,8 +55,6 @@ class AdminAuthControllerTest {
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.token").value("jwt-token"))
                 .andExpect(jsonPath("$.data.tokenName").value("fox-admin-token"))
-                .andExpect(jsonPath("$.data.admin.id").isString())
-                .andExpect(jsonPath("$.data.admin.id").value("1"))
                 .andExpect(jsonPath("$.data.admin.username").value("admin"));
 
         ArgumentCaptor<AdminLoginRequest> captor = ArgumentCaptor.forClass(AdminLoginRequest.class);

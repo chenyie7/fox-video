@@ -19,6 +19,6 @@ public class UpdateProfileRequest {
 
     @Size(max = 500, message = "头像地址长度不能超过 500 位")
     @Pattern(regexp = ResourcePathValidator.REGEX,
-            message = "头像地址必须为以 / 开头的相对路径，且只能包含字母、数字、._~-/，不能包含 .. 或 //")
+            message = ResourcePathValidator.INVALID_PATH_MESSAGE)
     private String avatarUrl;
 }

@@ -350,7 +350,7 @@ public class AdminAccountService {
 
     private static void requireValidAvatarPath(String avatarUrl) {
         if (!ResourcePathValidator.isValid(avatarUrl)) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, AdminConstants.AVATAR_PATH_MESSAGE);
+            throw new BizException(CommonErrorCode.BAD_REQUEST, ResourcePathValidator.INVALID_PATH_MESSAGE);
         }
     }
 
