@@ -8,6 +8,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
 import com.chenyie7.fox.service.admin.entity.Admin;
@@ -42,7 +44,11 @@ class AdminAuthServiceTest {
     void setUp() {
         SecurityProperties properties = new SecurityProperties();
         properties.getAdmin().setTokenName("fox-admin-token");
-        adminAuthService = new AdminAuthService(adminService, adminSessionManager, properties);
+        AvatarProperties avatarProperties = new AvatarProperties();
+        avatarProperties.setBaseUrl("https://cdn.example.com");
+        avatarProperties.setDefaultPath("/static/avatar/default.png");
+        adminAuthService = new AdminAuthService(adminService, adminSessionManager, properties,
+                new AvatarUrlResolver(avatarProperties));
     }
 
     @Test
@@ -59,6 +65,7 @@ class AdminAuthServiceTest {
         assertEquals(1L, vo.getAdmin().getId());
         assertEquals("admin", vo.getAdmin().getUsername());
         assertEquals("超级管理员", vo.getAdmin().getNickname());
+        assertEquals("https://cdn.example.com/static/avatar/default.png", vo.getAdmin().getAvatarUrl());
         verify(adminService).updateLastLoginTime(1L);
     }
 
@@ -127,6 +134,7 @@ class AdminAuthServiceTest {
         admin.setUsername("admin");
         admin.setPassword(PASSWORD_HASH);
         admin.setNickname("超级管理员");
+        admin.setAvatarUrl("/static/avatar/default.png");
         admin.setStatus(AdminStatus.NORMAL);
         return admin;
     }

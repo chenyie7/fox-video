@@ -4,9 +4,12 @@ server:
 spring:
   application:
     name: fox-admin
-  profiles:
-    # 默认使用本地开发配置；生产部署通过 SPRING_PROFILES_ACTIVE=prod 激活生产配置
-    active: ${SPRING_PROFILES_ACTIVE:dev}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    clean-disabled: true
+    placeholders:
+      default_avatar_path: ${fox.avatar.default-path}
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
@@ -31,6 +34,9 @@ cosid:
 fox:
   storage:
     enabled: false
+  avatar:
+    base-url: ${FOX_AVATAR_BASE_URL:https://cdn.example.com}
+    default-path: ${FOX_DEFAULT_AVATAR_PATH:/static/avatar/default.png}
   api-doc:
     title: FoxVideo 管理端接口文档
     description: FoxVideo 管理端 REST 接口

@@ -1,7 +1,9 @@
 package com.chenyie7.fox.service.auth.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,7 +17,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
@@ -66,7 +71,11 @@ class AuthServiceTest {
     void setUp() {
         SecurityProperties properties = new SecurityProperties();
         properties.getUser().setTokenName("fox-user-token");
-        authService = new AuthService(userAuthMapper, userService, smsCodeService, userSessionManager, properties);
+        AvatarProperties avatarProperties = new AvatarProperties();
+        avatarProperties.setBaseUrl("https://cdn.example.com");
+        avatarProperties.setDefaultPath("/static/avatar/default.png");
+        authService = new AuthService(userAuthMapper, userService, smsCodeService, userSessionManager, properties,
+                new AvatarUrlResolver(avatarProperties));
     }
 
     @Test
@@ -96,7 +105,8 @@ class AuthServiceTest {
         assertEquals(1L, captor.getValue().getUserId());
         assertEquals(AREA, captor.getValue().getAreaCode());
         assertEquals(PHONE, captor.getValue().getPhone());
-        assertNull(captor.getValue().getPassword());
+        assertNotNull(captor.getValue().getPassword());
+        assertFalse(PasswordVerification.matches("password123", captor.getValue().getPassword()));
         verify(userService, never()).deleteById(anyLong());
         assertEquals("jwt-token", vo.getToken());
         assertEquals("fox-user-token", vo.getTokenName());
@@ -236,7 +246,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void shouldThrowLoginFailedWhenLoginByPasswordAndPasswordNotSet() {
+    void shouldThrowLoginFailedWhenLoginByPasswordAndStoredPasswordMissing() {
         PasswordLoginRequest req = passwordLoginRequest("password123");
         UserAuth auth = auth(1L);
         auth.setUserId(1L);
@@ -311,6 +321,7 @@ class AuthServiceTest {
         RegisterRequest req = registerRequest("小明");
         User user = activeUser(1L);
         user.setNickname("小明");
+        user.setAvatarUrl("/avatar/1.png");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
         when(userService.createDefaultUser(PHONE, "小明")).thenReturn(user);
         when(userSessionManager.login(1L)).thenReturn("jwt-token");
@@ -326,6 +337,7 @@ class AuthServiceTest {
         assertTrue(BCrypt.checkpw("password123", captor.getValue().getPassword()));
         assertEquals("jwt-token", vo.getToken());
         assertEquals("小明", vo.getUser().getNickname());
+        assertEquals("https://cdn.example.com/avatar/1.png", vo.getUser().getAvatarUrl());
         verify(userService).updateLastLoginTime(1L);
     }
 
@@ -354,6 +366,7 @@ class AuthServiceTest {
         BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
 
         assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
+        verify(userAuthMapper).delete(any(Wrapper.class));
         verify(userService).deleteById(1L);
         verify(userSessionManager, never()).login(anyLong());
     }
