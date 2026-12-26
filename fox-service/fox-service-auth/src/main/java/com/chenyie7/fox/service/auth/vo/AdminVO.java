@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.auth.vo;
 
+import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.service.admin.entity.Admin;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,12 +20,12 @@ public class AdminVO {
 
     private String avatarUrl;
 
-    public static AdminVO from(Admin admin) {
+    public static AdminVO from(Admin admin, AvatarProperties avatarProperties) {
         AdminVO vo = new AdminVO();
         vo.setId(admin.getId());
         vo.setUsername(admin.getUsername());
         vo.setNickname(admin.getNickname());
-        vo.setAvatarUrl(admin.getAvatarUrl());
+        vo.setAvatarUrl(avatarProperties.resolveUrl(admin.getAvatarUrl()));
         return vo;
     }
 }

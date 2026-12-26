@@ -1,6 +1,7 @@
 package com.chenyie7.fox.service.user.controller;
 
 import com.chenyie7.fox.common.result.Result;
+import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
 import com.chenyie7.fox.service.user.service.UserService;
@@ -26,13 +27,15 @@ public class UserController {
 
     private final CurrentUserProvider currentUserProvider;
 
+    private final AvatarProperties avatarProperties;
+
     /**
      * 查看当前登录用户资料。
      */
     @GetMapping("/me")
     public Result<UserProfileVO> getMe() {
         Long userId = currentUserProvider.getUserId();
-        return Result.ok(UserProfileVO.from(userService.getProfile(userId)));
+        return Result.ok(UserProfileVO.from(userService.getProfile(userId), avatarProperties));
     }
 
     /**
@@ -41,7 +44,7 @@ public class UserController {
     @PostMapping("/me")
     public Result<UserProfileVO> updateMe(@Valid @RequestBody UpdateProfileRequest request) {
         Long userId = currentUserProvider.getUserId();
-        return Result.ok(UserProfileVO.from(userService.updateProfile(userId, request)));
+        return Result.ok(UserProfileVO.from(userService.updateProfile(userId, request), avatarProperties));
     }
 
     /**
@@ -49,6 +52,6 @@ public class UserController {
      */
     @GetMapping("/{id}")
     public Result<UserProfileVO> getUser(@PathVariable Long id) {
-        return Result.ok(UserProfileVO.from(userService.getProfile(id)));
+        return Result.ok(UserProfileVO.from(userService.getProfile(id), avatarProperties));
     }
 }

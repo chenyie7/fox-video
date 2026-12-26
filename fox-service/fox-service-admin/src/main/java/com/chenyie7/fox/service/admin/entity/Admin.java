@@ -11,7 +11,7 @@ import lombok.Setter;
  */
 @Getter
 @Setter
-@TableName("fox_admin")
+@TableName("sys_admin")
 public class Admin extends BaseEntity {
 
     /**

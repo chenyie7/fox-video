@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
@@ -26,6 +27,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
+    private static final String DEFAULT_AVATAR_PATH = "/static/avatar/default.png";
+
     @Mock
     private UserMapper userMapper;
 
@@ -33,7 +36,9 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userMapper);
+        AvatarProperties avatarProperties = new AvatarProperties();
+        avatarProperties.setDefaultPath(DEFAULT_AVATAR_PATH);
+        userService = new UserService(userMapper, avatarProperties);
     }
 
     @Test
@@ -41,6 +46,7 @@ class UserServiceTest {
         User user = userService.createDefaultUser("13800138000");
 
         assertEquals("用户8000", user.getNickname());
+        assertEquals(DEFAULT_AVATAR_PATH, user.getAvatarUrl());
         assertEquals(UserStatus.NORMAL, user.getStatus());
         verify(userMapper).insert(user);
     }

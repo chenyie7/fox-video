@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.user.vo;
 
+import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.service.user.entity.User;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,11 +18,11 @@ public class UserProfileVO {
 
     private String avatarUrl;
 
-    public static UserProfileVO from(User user) {
+    public static UserProfileVO from(User user, AvatarProperties avatarProperties) {
         UserProfileVO vo = new UserProfileVO();
         vo.setId(user.getId());
         vo.setNickname(user.getNickname());
-        vo.setAvatarUrl(user.getAvatarUrl());
+        vo.setAvatarUrl(avatarProperties.resolveUrl(user.getAvatarUrl()));
         return vo;
     }
 }
