@@ -1,5 +1,6 @@
 package com.chenyie7.fox.framework.config;
 
+import com.chenyie7.fox.framework.validation.ResourcePathValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -13,17 +14,16 @@ public class AvatarUrlResolver {
     private final AvatarProperties avatarProperties;
 
     /**
-     * 相对路径拼接访问前缀；空值归一为空串。
+     * 校验相对路径并拼接访问前缀；空值或不符合白名单的脏数据归一为空串。
      */
     public String resolve(String avatarPath) {
-        if (avatarPath == null || avatarPath.isBlank()) {
+        if (!ResourcePathValidator.isValid(avatarPath)) {
             return "";
         }
         String base = avatarProperties.getBaseUrl();
         if (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
-        String path = avatarPath.startsWith("/") ? avatarPath.substring(1) : avatarPath;
-        return base + "/" + path;
+        return base + avatarPath;
     }
 }

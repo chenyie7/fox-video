@@ -13,7 +13,7 @@
 5. 已合并或已执行的脚本禁止修改、删除、重命名，改错只能新增迁移。
 6. 迁移脚本与 Entity、Mapper、XML、测试放在同一个 PR；启动应用验证 `flyway_schema_history` 中 `success = true`。
 7. 环境相关的默认值不在脚本中写死，使用 Flyway 占位符，在两个应用的 `spring.flyway.placeholders` 中配置（如 dev 种子管理员的默认头像 `${default_avatar_path}`）；业务写入的默认值只在应用侧配置一处（如默认头像只由 `fox.avatar.default-path` 提供，建表脚本不设 DEFAULT）。
-8. 头像等资源字段存储相对路径（如 `/static/avatar/default.png`），不保存完整域名；接口返回时由应用拼接可配置的访问前缀（`fox.avatar.base-url`）。
+8. 头像等资源字段存储相对路径（如 `/static/avatar/default.png`），不保存完整域名；相对路径统一以 `/` 开头，只允许 `[A-Za-z0-9._~/-]`，不得包含 `..` 路径段、`//`、反斜杠、百分号编码或查询串；对象存储 key 不带前导 `/`，入库 / 接口返回的资源路径为 `/` + key；接口返回时由应用拼接可配置的访问前缀（`fox.avatar.base-url`）。临时预签名 URL（如上传完成返回的 `accessUrl`）不得写入数据库或作为长期展示地址。
 
 ## 建表基本规范
 

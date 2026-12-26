@@ -20,6 +20,8 @@ import com.chenyie7.fox.service.user.security.CurrentUserProvider;
 import com.chenyie7.fox.service.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -166,6 +168,34 @@ class UserControllerTest {
     void shouldReturnBadRequestWhenAvatarUrlEndsWithParentSegment() throws Exception {
         mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"avatarUrl\":\"/avatar/..\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldAcceptUppercaseRelativeAvatarPath() throws Exception {
+        when(currentUserProvider.getUserId()).thenReturn(1L);
+        when(userService.updateProfile(eq(1L), any(UpdateProfileRequest.class))).thenReturn(user());
+
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"/AVATAR/2026/12/a.jpg\"}"))
+                .andExpect(jsonPath("$.code").value("00000"));
+
+        verify(userService).updateProfile(eq(1L), any(UpdateProfileRequest.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/a.png?x=1",
+            "/a%20b.png",
+            "/头像.png",
+            "/a b.png",
+            "/a//b.png"
+    })
+    void shouldReturnBadRequestWhenAvatarUrlViolatesPathWhitelist(String avatarUrl) throws Exception {
+        mockMvc.perform(post("/api/user/me").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avatarUrl\":\"" + avatarUrl + "\"}"))
                 .andExpect(jsonPath("$.code").value("A10000"));
 
         verifyNoInteractions(userService);

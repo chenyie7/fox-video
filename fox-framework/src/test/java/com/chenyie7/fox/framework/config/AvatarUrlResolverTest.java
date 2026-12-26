@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AvatarUrlResolverTest {
 
@@ -23,13 +25,14 @@ class AvatarUrlResolverTest {
     }
 
     @Test
-    void shouldJoinBaseUrlWithoutTrailingSlashAndPathWithoutLeadingSlash() {
+    void shouldJoinBaseUrlWithoutTrailingSlashWhenResolvingAvatarUrl() {
         AvatarProperties properties = new AvatarProperties();
         properties.setBaseUrl("https://cdn.example.com");
         properties.setDefaultPath("/static/avatar/default.png");
         AvatarUrlResolver noSlashResolver = new AvatarUrlResolver(properties);
 
-        assertEquals("https://cdn.example.com/avatar/1.png", noSlashResolver.resolve("avatar/1.png"));
+        assertEquals("https://cdn.example.com/AVATAR/2026/12/a.jpg",
+                noSlashResolver.resolve("/AVATAR/2026/12/a.jpg"));
     }
 
     @Test
@@ -42,8 +45,18 @@ class AvatarUrlResolverTest {
         assertEquals("", resolver.resolve(" "));
     }
 
-    @Test
-    void shouldTreatProtocolRelativePathAsRelativePath() {
-        assertEquals("https://cdn.example.com//evil.com/a.png", resolver.resolve("//evil.com/a.png"));
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "avatar/1.png",
+            "https://other.example.com/a.png",
+            "//evil.com/a.png",
+            "/../evil.png",
+            "/a//b.png",
+            "/a\\b.png",
+            "/a%20b.png",
+            "/a.png?x=1"
+    })
+    void shouldReturnEmptyWhenAvatarPathIsNotWhitelisted(String avatarPath) {
+        assertEquals("", resolver.resolve(avatarPath));
     }
 }
