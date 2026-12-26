@@ -13,3 +13,5 @@
 - 业务异常抛 `BizException` 并配合 `ErrorCode`，不直接返回错误。
 - 参数校验用 `jakarta.validation` 约束注解：`@RequestBody` 加 `@Valid`，`@RequestParam`/`@PathVariable` 直接把约束写在参数上，复杂业务校验放 Service 里抛 `BizException`。
 - 禁止使用 `@Select` 等 SQL 注解，所有 SQL 统一写在 Mapper XML 文件中。
+- 开发桩 / 本地默认实现必须 fail-closed：禁止 `matchIfMissing = true`，禁止未配置时默认落到 dev 实现；只能在 `application-dev.yml`（显式 `SPRING_PROFILES_ACTIVE=dev`）或显式配置下注册。生产漏配应在启动时失败（fail-fast），不得静默降级为日志 / 内存 / 空实现。开发桩同样禁止打印密码、验证码、token 等敏感信息。
+- 资源路径统一走白名单校验：新增头像、封面、视频等资源字段复用 `ResourcePathValidator` 的相对路径规则（`/` 开头、字符集 `[A-Za-z0-9._~/-]`、拒绝 `..` / `//` / 反斜杠 / 百分号编码 / 查询串），入库只存相对路径，展示统一由 base-url 拼接；上传完成接口必须直接返回可入库的相对路径，不得让前端用临时签名 URL 回填。

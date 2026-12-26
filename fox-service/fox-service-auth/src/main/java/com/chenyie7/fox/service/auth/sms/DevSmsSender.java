@@ -6,11 +6,11 @@ import org.springframework.stereotype.Component;
 
 /**
  * 开发桩短信发送器：只把验证码打印到日志。
- * 仅在 fox.sms.provider=dev（或未配置）时生效；配置其他服务商时不会注册，避免线上误用。
+ * 仅在显式配置 fox.sms.provider=dev 时生效；生产未配置时不注册，启动即失败。
  */
 @Slf4j
 @Component
-@ConditionalOnProperty(prefix = "fox.sms", name = "provider", havingValue = "dev", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "fox.sms", name = "provider", havingValue = "dev", matchIfMissing = false)
 public class DevSmsSender implements SmsSender {
 
     @Override
