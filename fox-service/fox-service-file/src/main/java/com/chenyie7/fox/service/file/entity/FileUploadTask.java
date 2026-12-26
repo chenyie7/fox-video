@@ -56,7 +56,7 @@ public class FileUploadTask extends BaseEntity {
     private String storagePath;
 
     /**
-     * MinIO 分片上传会话 ID
+     * 对象存储分片上传会话 ID
      */
     private String uploadId;
 

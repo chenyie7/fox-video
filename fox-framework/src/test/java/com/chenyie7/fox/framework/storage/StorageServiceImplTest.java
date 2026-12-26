@@ -62,7 +62,7 @@ class StorageServiceImplTest {
     private static final String OBJECT_KEY = "VIDEO_SOURCE/2026/12/100.mp4";
 
     @Mock
-    private MinioAsyncClient minioClient;
+    private MinioAsyncClient storageClient;
 
     private StorageService storageService;
 
@@ -70,7 +70,7 @@ class StorageServiceImplTest {
     void setUp() {
         StorageProperties properties = new StorageProperties();
         properties.setBucket(BUCKET);
-        storageService = new StorageServiceImpl(minioClient, properties);
+        storageService = new StorageServiceImpl(storageClient, properties);
     }
 
     @Test
@@ -79,14 +79,14 @@ class StorageServiceImplTest {
         when(result.uploadId()).thenReturn("upload-1");
         CreateMultipartUploadResponse response = mock(CreateMultipartUploadResponse.class);
         when(response.result()).thenReturn(result);
-        when(minioClient.createMultipartUpload(any(CreateMultipartUploadArgs.class)))
+        when(storageClient.createMultipartUpload(any(CreateMultipartUploadArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(response));
 
         String uploadId = storageService.createMultipartUpload(OBJECT_KEY, "video/mp4");
 
         assertEquals("upload-1", uploadId);
         ArgumentCaptor<CreateMultipartUploadArgs> captor = ArgumentCaptor.forClass(CreateMultipartUploadArgs.class);
-        verify(minioClient).createMultipartUpload(captor.capture());
+        verify(storageClient).createMultipartUpload(captor.capture());
         assertEquals(BUCKET, captor.getValue().bucket());
         assertEquals(OBJECT_KEY, captor.getValue().object());
         assertEquals("video/mp4", captor.getValue().headers().getFirst(Http.Headers.CONTENT_TYPE));
@@ -94,14 +94,14 @@ class StorageServiceImplTest {
 
     @Test
     void shouldBuildPresignedPutUrlWithUploadIdAndPartNumberWhenSigningPart() throws Exception {
-        when(minioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
-                .thenReturn("https://minio.local/put?partNumber=3");
+        when(storageClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
+                .thenReturn("https://storage.local/put?partNumber=3");
 
         String url = storageService.presignUploadPart(OBJECT_KEY, "upload-1", 3, Duration.ofMinutes(15));
 
-        assertEquals("https://minio.local/put?partNumber=3", url);
+        assertEquals("https://storage.local/put?partNumber=3", url);
         ArgumentCaptor<GetPresignedObjectUrlArgs> captor = ArgumentCaptor.forClass(GetPresignedObjectUrlArgs.class);
-        verify(minioClient).getPresignedObjectUrl(captor.capture());
+        verify(storageClient).getPresignedObjectUrl(captor.capture());
         GetPresignedObjectUrlArgs args = captor.getValue();
         assertEquals(Http.Method.PUT, args.method());
         assertEquals(BUCKET, args.bucket());
@@ -113,14 +113,14 @@ class StorageServiceImplTest {
 
     @Test
     void shouldBuildPresignedGetUrlWithGivenExpiry() throws Exception {
-        when(minioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
-                .thenReturn("https://minio.local/get");
+        when(storageClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
+                .thenReturn("https://storage.local/get");
 
         String url = storageService.presignGetUrl(OBJECT_KEY, Duration.ofHours(2));
 
-        assertEquals("https://minio.local/get", url);
+        assertEquals("https://storage.local/get", url);
         ArgumentCaptor<GetPresignedObjectUrlArgs> captor = ArgumentCaptor.forClass(GetPresignedObjectUrlArgs.class);
-        verify(minioClient).getPresignedObjectUrl(captor.capture());
+        verify(storageClient).getPresignedObjectUrl(captor.capture());
         GetPresignedObjectUrlArgs args = captor.getValue();
         assertEquals(Http.Method.GET, args.method());
         assertEquals(BUCKET, args.bucket());
@@ -137,7 +137,7 @@ class StorageServiceImplTest {
         Part partThree = part(3, "etag-3", 512L);
         ListPartsResponse secondResponse = new ListPartsResponse(null, null, null, null,
                 listPartsResult(false, null, Collections.singletonList(partThree)));
-        when(minioClient.listParts(any(ListPartsArgs.class)))
+        when(storageClient.listParts(any(ListPartsArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(firstResponse))
                 .thenReturn(CompletableFuture.completedFuture(secondResponse));
 
@@ -151,7 +151,7 @@ class StorageServiceImplTest {
         assertEquals(3, parts.get(2).getPartNumber());
         assertEquals("etag-3", parts.get(2).getEtag());
         ArgumentCaptor<ListPartsArgs> captor = ArgumentCaptor.forClass(ListPartsArgs.class);
-        verify(minioClient, org.mockito.Mockito.times(2)).listParts(captor.capture());
+        verify(storageClient, org.mockito.Mockito.times(2)).listParts(captor.capture());
         List<ListPartsArgs> allArgs = captor.getAllValues();
         assertEquals(BUCKET, allArgs.get(0).bucket());
         assertEquals(OBJECT_KEY, allArgs.get(0).object());
@@ -162,7 +162,7 @@ class StorageServiceImplTest {
 
     @Test
     void shouldCompleteMultipartUploadWithPartsSortedByPartNumber() {
-        when(minioClient.completeMultipartUpload(any(CompleteMultipartUploadArgs.class)))
+        when(storageClient.completeMultipartUpload(any(CompleteMultipartUploadArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(mock(ObjectWriteResponse.class)));
         List<StoragePart> parts = new ArrayList<>();
         parts.add(new StoragePart(2, "etag-2", 2048L));
@@ -172,7 +172,7 @@ class StorageServiceImplTest {
 
         ArgumentCaptor<CompleteMultipartUploadArgs> captor =
                 ArgumentCaptor.forClass(CompleteMultipartUploadArgs.class);
-        verify(minioClient).completeMultipartUpload(captor.capture());
+        verify(storageClient).completeMultipartUpload(captor.capture());
         CompleteMultipartUploadArgs args = captor.getValue();
         assertEquals(BUCKET, args.bucket());
         assertEquals(OBJECT_KEY, args.object());
@@ -186,13 +186,13 @@ class StorageServiceImplTest {
 
     @Test
     void shouldAbortMultipartUpload() {
-        when(minioClient.abortMultipartUpload(any(AbortMultipartUploadArgs.class)))
+        when(storageClient.abortMultipartUpload(any(AbortMultipartUploadArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(null));
 
         storageService.abortMultipartUpload(OBJECT_KEY, "upload-1");
 
         ArgumentCaptor<AbortMultipartUploadArgs> captor = ArgumentCaptor.forClass(AbortMultipartUploadArgs.class);
-        verify(minioClient).abortMultipartUpload(captor.capture());
+        verify(storageClient).abortMultipartUpload(captor.capture());
         assertEquals(BUCKET, captor.getValue().bucket());
         assertEquals(OBJECT_KEY, captor.getValue().object());
         assertEquals("upload-1", captor.getValue().uploadId());
@@ -208,14 +208,14 @@ class StorageServiceImplTest {
             int length = invocation.getArgument(2);
             return delegate.read(buffer, offset, length);
         });
-        when(minioClient.getObject(any(GetObjectArgs.class)))
+        when(storageClient.getObject(any(GetObjectArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(response));
 
         byte[] prefix = storageService.readObjectPrefix(OBJECT_KEY, 4);
 
         assertArrayEquals("0123".getBytes(StandardCharsets.UTF_8), prefix);
         ArgumentCaptor<GetObjectArgs> captor = ArgumentCaptor.forClass(GetObjectArgs.class);
-        verify(minioClient).getObject(captor.capture());
+        verify(storageClient).getObject(captor.capture());
         assertEquals(BUCKET, captor.getValue().bucket());
         assertEquals(OBJECT_KEY, captor.getValue().object());
         assertEquals(Long.valueOf(0L), captor.getValue().offset());
@@ -227,7 +227,7 @@ class StorageServiceImplTest {
     void shouldTranslateIoExceptionWhenReadingObjectPrefix() throws Exception {
         GetObjectResponse response = mock(GetObjectResponse.class);
         when(response.read(any(byte[].class), anyInt(), anyInt())).thenThrow(new IOException("read failed"));
-        when(minioClient.getObject(any(GetObjectArgs.class)))
+        when(storageClient.getObject(any(GetObjectArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(response));
 
         StorageException ex = assertThrows(StorageException.class,
@@ -239,7 +239,7 @@ class StorageServiceImplTest {
 
     @Test
     void shouldTranslateStorageFutureFailureWhenReadingObjectPrefix() {
-        when(minioClient.getObject(any(GetObjectArgs.class)))
+        when(storageClient.getObject(any(GetObjectArgs.class)))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("get failed")));
 
         StorageException ex = assertThrows(StorageException.class,
@@ -252,7 +252,7 @@ class StorageServiceImplTest {
     void shouldRejectNonPositivePrefixLength() {
         assertThrows(IllegalArgumentException.class, () -> storageService.readObjectPrefix(OBJECT_KEY, 0));
 
-        verifyNoInteractions(minioClient);
+        verifyNoInteractions(storageClient);
     }
 
     @Test
@@ -260,7 +260,7 @@ class StorageServiceImplTest {
         StatObjectResponse response = mock(StatObjectResponse.class);
         when(response.size()).thenReturn(1048576L);
         when(response.etag()).thenReturn("etag-object");
-        when(minioClient.statObject(any(StatObjectArgs.class)))
+        when(storageClient.statObject(any(StatObjectArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(response));
 
         StorageObjectInfo info = storageService.statObject(OBJECT_KEY);
@@ -268,30 +268,30 @@ class StorageServiceImplTest {
         assertEquals(1048576L, info.getSize());
         assertEquals("etag-object", info.getEtag());
         ArgumentCaptor<StatObjectArgs> captor = ArgumentCaptor.forClass(StatObjectArgs.class);
-        verify(minioClient).statObject(captor.capture());
+        verify(storageClient).statObject(captor.capture());
         assertEquals(BUCKET, captor.getValue().bucket());
         assertEquals(OBJECT_KEY, captor.getValue().object());
     }
 
     @Test
     void shouldRemoveObject() {
-        when(minioClient.removeObject(any(RemoveObjectArgs.class)))
+        when(storageClient.removeObject(any(RemoveObjectArgs.class)))
                 .thenReturn(CompletableFuture.completedFuture(null));
 
         storageService.removeObject(OBJECT_KEY);
 
         ArgumentCaptor<RemoveObjectArgs> captor = ArgumentCaptor.forClass(RemoveObjectArgs.class);
-        verify(minioClient).removeObject(captor.capture());
+        verify(storageClient).removeObject(captor.capture());
         assertEquals(BUCKET, captor.getValue().bucket());
         assertEquals(OBJECT_KEY, captor.getValue().object());
     }
 
     @Test
-    void shouldExposeMinioErrorCodeWhenOperationFails() {
+    void shouldExposeS3ErrorCodeWhenOperationFails() {
         ErrorResponseException cause = mock(ErrorResponseException.class);
         when(cause.errorResponse()).thenReturn(
                 new ErrorResponse("NoSuchUpload", "upload not found", null, null, null, null, null));
-        when(minioClient.abortMultipartUpload(any(AbortMultipartUploadArgs.class)))
+        when(storageClient.abortMultipartUpload(any(AbortMultipartUploadArgs.class)))
                 .thenReturn(CompletableFuture.failedFuture(cause));
 
         StorageException ex = assertThrows(StorageException.class,

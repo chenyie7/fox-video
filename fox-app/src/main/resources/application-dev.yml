@@ -25,9 +25,9 @@ fox:
     provider: dev
   storage:
     enabled: true
-    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
-    # 以下默认凭据仅用于本地开发（MinIO 默认账号），生产环境禁止使用
-    access-key: ${MINIO_ACCESS_KEY:minioadmin}
-    secret-key: ${MINIO_SECRET_KEY:minioadmin}
-    bucket: ${MINIO_BUCKET:fox-video}
-    initialize-bucket: ${MINIO_INITIALIZE_BUCKET:true}
+    endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}
+    # 以下默认凭据仅用于本地开发（本地对象存储默认账号），生产环境禁止使用
+    access-key: ${STORAGE_ACCESS_KEY:minioadmin}
+    secret-key: ${STORAGE_SECRET_KEY:minioadmin}
+    bucket: ${STORAGE_BUCKET:fox-video}
+    initialize-bucket: ${STORAGE_INITIALIZE_BUCKET:true}

@@ -29,10 +29,12 @@ cosid:
   snowflake:
     enabled: true
 
-# 通用配置：数据源、Redis、Sa-Token 密钥与 MinIO 连接凭据按 dev/prod 区分，
+# 通用配置：数据源、Redis、Sa-Token 密钥与对象存储连接凭据按 dev/prod 区分，
 # 分别见 application-dev.yml 与 application-prod.yml
 fox:
   storage:
+    # 存储区域，默认由服务端按 us-east-1 处理；非 us-east-1 的 S3 兼容服务可通过 STORAGE_REGION 指定
+    region: ${STORAGE_REGION:}
     connect-timeout: 10s
     write-timeout: 30s
     read-timeout: 60s

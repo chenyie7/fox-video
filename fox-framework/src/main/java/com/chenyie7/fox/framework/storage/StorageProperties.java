@@ -28,7 +28,7 @@ public class StorageProperties {
     private Boolean enabled = false;
 
     /**
-     * MinIO 服务地址
+     * 对象存储服务地址（如 RustFS 等 S3 兼容服务）
      */
     private String endpoint;
 
@@ -68,9 +68,10 @@ public class StorageProperties {
     private Duration readTimeout = Duration.ofSeconds(60);
 
     /**
-     * 启动时是否自动初始化存储桶（创建桶、设置生命周期与 CORS）
+     * 启动时是否自动初始化存储桶（创建桶、设置生命周期与 CORS）。
+     * 默认关闭，仅显式开启时执行；未开启时仍会校验桶可访问，生产环境由运维预先配置。
      */
-    private Boolean initializeBucket = true;
+    private Boolean initializeBucket = false;
 
     /**
      * 未完成分片上传的自动中止天数

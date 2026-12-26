@@ -8,7 +8,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.util.StringUtils;
 
 /**
- * MinIO 客户端配置。
+ * 对象存储（S3 兼容协议）客户端配置。
+ * 使用 io.minio 客户端作为通用 S3 协议客户端，可对接 RustFS 等 S3 兼容对象存储服务。
  *
  * @author chenyie7
  * @date 2026/12/25
@@ -16,13 +17,15 @@ import org.springframework.util.StringUtils;
 @Configuration
 @EnableConfigurationProperties(StorageProperties.class)
 @ConditionalOnProperty(prefix = "fox.storage", name = "enabled", havingValue = "true", matchIfMissing = false)
-public class MinioConfig {
+public class StorageClientConfig {
+
+    private static final String US_EAST_1_REGION = "us-east-1";
 
     /**
-     * 创建 MinIO 异步客户端，并设置连接、写入、读取超时时间。
+     * 创建对象存储异步客户端，并设置连接、写入、读取超时时间。
      */
     @Bean
-    public MinioAsyncClient minioAsyncClient(StorageProperties properties) {
+    public MinioAsyncClient storageClient(StorageProperties properties) {
         if (!StringUtils.hasText(properties.getEndpoint())
                 || !StringUtils.hasText(properties.getAccessKey())
                 || !StringUtils.hasText(properties.getSecretKey())) {
@@ -31,7 +34,8 @@ public class MinioConfig {
         MinioAsyncClient.Builder builder = MinioAsyncClient.builder()
                 .endpoint(properties.getEndpoint())
                 .credentials(properties.getAccessKey(), properties.getSecretKey());
-        if (StringUtils.hasText(properties.getRegion())) {
+        if (StringUtils.hasText(properties.getRegion())
+                && !US_EAST_1_REGION.equals(properties.getRegion())) {
             builder.region(properties.getRegion());
         }
         MinioAsyncClient client = builder.build();

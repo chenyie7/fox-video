@@ -125,10 +125,10 @@ class FileUploadControllerTest {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         SignedPartVO partOne = new SignedPartVO();
         partOne.setPartNumber(1);
-        partOne.setUploadUrl("https://minio/part-1");
+        partOne.setUploadUrl("https://storage.local/part-1");
         SignedPartVO partTwo = new SignedPartVO();
         partTwo.setPartNumber(2);
-        partTwo.setUploadUrl("https://minio/part-2");
+        partTwo.setUploadUrl("https://storage.local/part-2");
         SignPartsVO vo = new SignPartsVO();
         vo.setParts(Arrays.asList(partOne, partTwo));
         vo.setExpiresInSeconds(900L);
@@ -139,7 +139,7 @@ class FileUploadControllerTest {
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.expiresInSeconds").value(900))
                 .andExpect(jsonPath("$.data.parts[0].partNumber").value(1))
-                .andExpect(jsonPath("$.data.parts[0].uploadUrl").value("https://minio/part-1"))
+                .andExpect(jsonPath("$.data.parts[0].uploadUrl").value("https://storage.local/part-1"))
                 .andExpect(jsonPath("$.data.parts[1].partNumber").value(2));
 
         ArgumentCaptor<SignPartsRequest> captor = ArgumentCaptor.forClass(SignPartsRequest.class);
@@ -210,7 +210,7 @@ class FileUploadControllerTest {
         CompleteUploadVO vo = new CompleteUploadVO();
         vo.setFileNo(FILE_NO);
         vo.setResourcePath("/VIDEO_SOURCE/2026/12/" + FILE_NO + ".mp4");
-        vo.setAccessUrl("https://minio/get");
+        vo.setAccessUrl("https://storage.local/get");
         when(fileUploadService.completeUpload(eq(USER_ID), any(CompleteUploadRequest.class))).thenReturn(vo);
 
         mockMvc.perform(post("/api/file/upload/complete").contentType(MediaType.APPLICATION_JSON)
@@ -220,7 +220,7 @@ class FileUploadControllerTest {
                 .andExpect(jsonPath("$.data.fileNo").value(FILE_NO))
                 .andExpect(jsonPath("$.data.fileId").doesNotExist())
                 .andExpect(jsonPath("$.data.resourcePath").value("/VIDEO_SOURCE/2026/12/" + FILE_NO + ".mp4"))
-                .andExpect(jsonPath("$.data.accessUrl").value("https://minio/get"));
+                .andExpect(jsonPath("$.data.accessUrl").value("https://storage.local/get"));
 
         ArgumentCaptor<CompleteUploadRequest> captor = ArgumentCaptor.forClass(CompleteUploadRequest.class);
         verify(fileUploadService).completeUpload(eq(USER_ID), captor.capture());

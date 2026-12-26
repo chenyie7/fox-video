@@ -8,14 +8,14 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 
 /**
- * MinIO 异步调用适配：阻塞等待结果并统一转换异常。
+ * 对象存储异步调用适配：阻塞等待结果并统一转换异常。
  *
  * @author chenyie7
  * @date 2026/12/25
  */
-final class MinioSupport {
+final class StorageClientSupport {
 
-    private MinioSupport() {
+    private StorageClientSupport() {
     }
 
     /**
@@ -33,7 +33,7 @@ final class MinioSupport {
     }
 
     /**
-     * 将 MinIO / OkHttp 异常转换为带错误码的 {@link StorageException}。
+     * 将对象存储客户端 / OkHttp 异常转换为带错误码的 {@link StorageException}。
      */
     static StorageException translate(Throwable cause) {
         if (cause == null) {
