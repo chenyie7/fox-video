@@ -16,6 +16,7 @@ import com.chenyie7.fox.service.auth.mapper.UserAuthMapper;
 import com.chenyie7.fox.service.auth.security.UserSessionManager;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
 import com.chenyie7.fox.service.auth.vo.UserVO;
+import com.chenyie7.fox.service.interaction.coin.api.CoinAccountApi;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.service.UserService;
 import java.util.UUID;
@@ -44,6 +45,8 @@ public class AuthService {
     private final SecurityProperties securityProperties;
 
     private final AvatarUrlResolver avatarUrlResolver;
+
+    private final CoinAccountApi coinAccountApi;
 
     /**
      * 发送短信验证码。
@@ -78,6 +81,7 @@ public class AuthService {
             deleteCreatedUserQuietly(user.getId());
             throw ex;
         }
+        coinAccountApi.initOnRegister(user.getId());
         return doLogin(user);
     }
 
@@ -111,7 +115,6 @@ public class AuthService {
             // 验证码自动注册的账号没有用户设置的密码，写入随机密码密文，保证非空且无法用密码登录
             newAuth.setPassword(BCrypt.hashpw(UUID.randomUUID().toString(), BCrypt.gensalt()));
             userAuthMapper.insert(newAuth);
-            return created;
         } catch (DuplicateKeyException ex) {
             deleteCreatedUserQuietly(created.getId());
             UserAuth existing = findAuth(areaCode, phone);
@@ -123,6 +126,8 @@ public class AuthService {
             deleteCreatedUserQuietly(created.getId());
             throw ex;
         }
+        coinAccountApi.initOnRegister(created.getId());
+        return created;
     }
 
     /**
@@ -183,10 +188,22 @@ public class AuthService {
     private LoginVO doLogin(User user) {
         String token = userSessionManager.login(user.getId());
         userService.updateLastLoginTime(user.getId());
+        grantDailyLoginCoinQuietly(user.getId());
         LoginVO vo = new LoginVO();
         vo.setToken(token);
         vo.setTokenName(securityProperties.getUser().getTokenName());
         vo.setUser(UserVO.from(user, avatarUrlResolver.resolve(user.getAvatarUrl())));
         return vo;
+    }
+
+    /**
+     * 每日登录送币尽力而为：失败只记录 warn，不影响登录。
+     */
+    private void grantDailyLoginCoinQuietly(Long userId) {
+        try {
+            coinAccountApi.grantDailyLoginCoin(userId);
+        } catch (RuntimeException ex) {
+            log.warn("发放每日登录硬币失败, userId={}", userId, ex);
+        }
     }
 }

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chenyie7.fox.service.interaction.coin.mapper.CoinAccountMapper">
+
+    <resultMap id="CoinAccountResultMap"
+               type="com.chenyie7.fox.service.interaction.coin.entity.CoinAccount">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="coinBalance" column="coin_balance"/>
+        <result property="lastDailyRewardDate" column="last_daily_reward_date"/>
+        <result property="deleted" column="is_deleted"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="CoinAccountColumns">
+        id, user_id, coin_balance, last_daily_reward_date, is_deleted, create_time, update_time
+    </sql>
+
+    <insert id="insertIfAbsent">
+        INSERT INTO fox_coin_account (id, user_id, coin_balance, last_daily_reward_date,
+                                      is_deleted, create_time, update_time)
+        VALUES (#{id}, #{userId}, #{coinBalance}, #{lastDailyRewardDate},
+                false, now(), now())
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <select id="selectByUserId" resultMap="CoinAccountResultMap">
+        SELECT <include refid="CoinAccountColumns"/>
+        FROM fox_coin_account
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+    </select>
+
+    <select id="selectForUpdate" resultMap="CoinAccountResultMap">
+        SELECT <include refid="CoinAccountColumns"/>
+        FROM fox_coin_account
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+        FOR UPDATE
+    </select>
+
+    <update id="updateBalance">
+        UPDATE fox_coin_account
+        SET coin_balance = #{coinBalance},
+            update_time  = now()
+        WHERE id = #{id}
+          AND is_deleted = false
+    </update>
+
+    <update id="updateBalanceAndDailyRewardDate">
+        UPDATE fox_coin_account
+        SET coin_balance           = #{coinBalance},
+            last_daily_reward_date = #{lastDailyRewardDate},
+            update_time            = now()
+        WHERE id = #{id}
+          AND is_deleted = false
+    </update>
+</mapper>

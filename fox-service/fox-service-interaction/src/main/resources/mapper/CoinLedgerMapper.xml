@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chenyie7.fox.service.interaction.coin.mapper.CoinLedgerMapper">
+
+    <resultMap id="CoinLedgerResultMap"
+               type="com.chenyie7.fox.service.interaction.coin.entity.CoinLedger">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="bizType" column="biz_type"/>
+        <result property="coinAmount" column="coin_amount"/>
+        <result property="targetType" column="target_type"/>
+        <result property="targetId" column="target_id"/>
+        <result property="counterpartUserId" column="counterpart_user_id"/>
+        <result property="deleted" column="is_deleted"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="CoinLedgerColumns">
+        id, user_id, biz_type, coin_amount, target_type, target_id, counterpart_user_id,
+        is_deleted, create_time, update_time
+    </sql>
+
+    <select id="sumUserTargetCoins" resultType="long">
+        SELECT CAST(COALESCE(SUM(-coin_amount), 0) AS bigint)
+        FROM fox_coin_ledger
+        WHERE user_id = #{userId}
+          AND target_type = #{targetType}
+          AND target_id = #{targetId}
+          AND biz_type = 'COIN_SPEND'
+          AND is_deleted = false
+    </select>
+
+    <select id="sumTargetCoins" resultType="long">
+        SELECT CAST(COALESCE(SUM(-coin_amount), 0) AS bigint)
+        FROM fox_coin_ledger
+        WHERE target_type = #{targetType}
+          AND target_id = #{targetId}
+          AND biz_type = 'COIN_SPEND'
+          AND is_deleted = false
+    </select>
+
+    <select id="selectLedgerPage" resultMap="CoinLedgerResultMap">
+        SELECT <include refid="CoinLedgerColumns"/>
+        FROM fox_coin_ledger
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+        ORDER BY create_time DESC, id DESC
+    </select>
+</mapper>

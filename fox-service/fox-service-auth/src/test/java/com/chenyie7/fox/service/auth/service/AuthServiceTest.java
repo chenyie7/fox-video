@@ -33,6 +33,7 @@ import com.chenyie7.fox.service.auth.exception.AuthErrorCode;
 import com.chenyie7.fox.service.auth.mapper.UserAuthMapper;
 import com.chenyie7.fox.service.auth.security.UserSessionManager;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
+import com.chenyie7.fox.service.interaction.coin.api.CoinAccountApi;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.exception.UserErrorCode;
@@ -65,6 +66,9 @@ class AuthServiceTest {
     @Mock
     private UserSessionManager userSessionManager;
 
+    @Mock
+    private CoinAccountApi coinAccountApi;
+
     private AuthService authService;
 
     @BeforeEach
@@ -75,7 +79,7 @@ class AuthServiceTest {
         avatarProperties.setBaseUrl("https://cdn.example.com");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
         authService = new AuthService(userAuthMapper, userService, smsCodeService, userSessionManager, properties,
-                new AvatarUrlResolver(avatarProperties));
+                new AvatarUrlResolver(avatarProperties), coinAccountApi);
     }
 
     @Test
@@ -112,6 +116,8 @@ class AuthServiceTest {
         assertEquals("fox-user-token", vo.getTokenName());
         assertEquals("用户8000", vo.getUser().getNickname());
         verify(userService).updateLastLoginTime(1L);
+        verify(coinAccountApi).initOnRegister(1L);
+        verify(coinAccountApi).grantDailyLoginCoin(1L);
     }
 
     @Test
@@ -130,6 +136,8 @@ class AuthServiceTest {
         verify(userAuthMapper, never()).insert(any(UserAuth.class));
         verify(userService, never()).createDefaultUser(anyString());
         verify(userService).updateLastLoginTime(1L);
+        verify(coinAccountApi, never()).initOnRegister(anyLong());
+        verify(coinAccountApi).grantDailyLoginCoin(1L);
     }
 
     @Test
@@ -150,6 +158,8 @@ class AuthServiceTest {
         assertEquals("jwt-token", vo.getToken());
         assertEquals("用户8000", vo.getUser().getNickname());
         verify(userService).updateLastLoginTime(9L);
+        verify(coinAccountApi, never()).initOnRegister(anyLong());
+        verify(coinAccountApi).grantDailyLoginCoin(9L);
     }
 
     @Test
@@ -338,6 +348,8 @@ class AuthServiceTest {
         assertEquals("小明", vo.getUser().getNickname());
         assertEquals("https://cdn.example.com/avatar/1.png", vo.getUser().getAvatarUrl());
         verify(userService).updateLastLoginTime(1L);
+        verify(coinAccountApi).initOnRegister(1L);
+        verify(coinAccountApi).grantDailyLoginCoin(1L);
     }
 
     @Test
@@ -352,7 +364,7 @@ class AuthServiceTest {
         assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
         verify(userService, never()).createDefaultUser(anyString(), any());
         verify(userAuthMapper, never()).insert(any(UserAuth.class));
-        verifyNoInteractions(userSessionManager);
+        verifyNoInteractions(userSessionManager, coinAccountApi);
     }
 
     @Test
@@ -368,6 +380,7 @@ class AuthServiceTest {
         verify(userAuthMapper).delete(any(Wrapper.class));
         verify(userService).deleteById(1L);
         verify(userSessionManager, never()).login(anyLong());
+        verifyNoInteractions(coinAccountApi);
     }
 
     @Test
@@ -383,6 +396,24 @@ class AuthServiceTest {
         assertSame(insertError, ex);
         verify(userService).deleteById(1L);
         verify(userSessionManager, never()).login(anyLong());
+        verifyNoInteractions(coinAccountApi);
+    }
+
+    @Test
+    void shouldStillLoginWhenDailyLoginCoinGrantFails() {
+        CodeLoginRequest req = codeLoginRequest();
+        UserAuth auth = auth(1L);
+        auth.setUserId(1L);
+        when(userAuthMapper.selectOne(any())).thenReturn(auth);
+        when(userService.requireActive(1L)).thenReturn(activeUser(1L));
+        when(userSessionManager.login(1L)).thenReturn("jwt-token");
+        doThrow(new RuntimeException("coin db 异常")).when(coinAccountApi).grantDailyLoginCoin(1L);
+
+        LoginVO vo = authService.loginByCode(req, IP);
+
+        assertEquals("jwt-token", vo.getToken());
+        verify(userService).updateLastLoginTime(1L);
+        verify(coinAccountApi).grantDailyLoginCoin(1L);
     }
 
     @Test
