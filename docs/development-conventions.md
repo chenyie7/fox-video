@@ -1,6 +1,8 @@
 # 开发规范
 
-- 接口只用 GET 和 POST：查询用 GET，写操作和动作一律用 POST + JSON body，不使用 PUT/DELETE/PATCH。
+- 接口只用 GET 和 POST：查询用 GET，写操作和动作一律用 POST + JSON body，不使用 PUT/DELETE/PATCH；查询参数超过 3 个时，改用 POST + `@RequestBody` 传递查询 DTO。
+- `@RequestParam` 参数不超过 3 个；超过 3 个时必须封装为查询 DTO，并使用 `@RequestBody`（配合 `@Valid`），不得继续堆叠 `@RequestParam`。
+- 分页查询参数类统一继承分页基类 `com.chenyie7.fox.framework.query.PageQuery`（`pageNum` 默认 1、`pageSize` 默认 20 且最大 100），通过 `toPage()` 构造 MyBatis-Plus 分页对象，禁止在查询参数类中重复定义分页字段。
 - 路径风格：用户端 `/api/{模块}/{动作}`，管理端 `/admin/{模块}/{动作}`，全小写 kebab-case。
 - 返回统一 `Result<T>`，HTTP 状态码恒为 200，业务结果看 `code`，异常由 `GlobalExceptionHandler` 统一处理。
 - Controller 只做参数校验和转调 Service，不写业务逻辑。
