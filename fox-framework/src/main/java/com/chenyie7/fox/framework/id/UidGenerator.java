@@ -2,13 +2,12 @@ package com.chenyie7.fox.framework.id;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.function.LongSupplier;
+import lombok.extern.slf4j.Slf4j;
 import me.ahoo.cosid.machine.ClockBackwardsSynchronizer;
 import me.ahoo.cosid.machine.MachineId;
 import me.ahoo.cosid.snowflake.ClockSyncSnowflakeId;
 import me.ahoo.cosid.snowflake.MillisecondSnowflakeId;
 import me.ahoo.cosid.snowflake.SnowflakeId;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,6 +15,7 @@ import org.springframework.stereotype.Component;
  * （1 位符号 + 40 位毫秒时间戳 + 10 位机器号 + 13 位序列号，epoch 为 2026-01-01 UTC+8），
  * 机器号复用 CosId 已通过 Redis 租约分配的机器号，序列号独立。
  */
+@Slf4j
 @Component
 public class UidGenerator {
 
@@ -44,23 +44,22 @@ public class UidGenerator {
 
     private final SnowflakeId snowflakeId;
 
-    @Autowired
     public UidGenerator(MachineId machineId, ClockBackwardsSynchronizer clockBackwardsSynchronizer) {
-        this(machineId.getMachineId(), clockBackwardsSynchronizer, System::currentTimeMillis);
-    }
-
-    /**
-     * 供单元测试注入可控时钟。
-     */
-    UidGenerator(int machineId, ClockBackwardsSynchronizer clockBackwardsSynchronizer, LongSupplier clock) {
         MillisecondSnowflakeId base = new MillisecondSnowflakeId(
-                EPOCH_MILLIS, TIMESTAMP_BITS, MACHINE_BITS, SEQUENCE_BITS, machineId) {
+                EPOCH_MILLIS, TIMESTAMP_BITS, MACHINE_BITS, SEQUENCE_BITS, machineId.getMachineId()) {
             @Override
             protected long getCurrentTime() {
-                return clock.getAsLong();
+                return currentTimeMillis();
             }
         };
         this.snowflakeId = new ClockSyncSnowflakeId(base, clockBackwardsSynchronizer);
+    }
+
+    /**
+     * 当前毫秒时间戳，供单元测试覆盖可控时钟。
+     */
+    protected long currentTimeMillis() {
+        return System.currentTimeMillis();
     }
 
     /**

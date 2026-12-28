@@ -30,7 +30,7 @@ class UidGeneratorTest {
     @Test
     void shouldEncodeTimestampMachineAndIndependentSequenceWhenGenerating() {
         AtomicLong clock = new AtomicLong(FIXED_MILLIS);
-        UidGenerator generator = new UidGenerator(MACHINE_ID, ClockBackwardsSynchronizer.DEFAULT, clock::get);
+        UidGenerator generator = newControllableClockGenerator(clock);
 
         long first = generator.generate();
         long second = generator.generate();
@@ -46,7 +46,7 @@ class UidGeneratorTest {
     @Test
     void shouldGenerateDifferentValueFromPrimaryKeyGeneratorInSameMillisecond() {
         AtomicLong clock = new AtomicLong(FIXED_MILLIS);
-        UidGenerator uidGenerator = new UidGenerator(MACHINE_ID, ClockBackwardsSynchronizer.DEFAULT, clock::get);
+        UidGenerator uidGenerator = newControllableClockGenerator(clock);
         MillisecondSnowflakeId primaryKeyGenerator = new MillisecondSnowflakeId(MACHINE_ID) {
             @Override
             protected long getCurrentTime() {
@@ -70,5 +70,14 @@ class UidGeneratorTest {
         assertEquals(12, (int) ((uid >>> UidGenerator.SEQUENCE_BITS) & 0x3FFL));
         long timestampDelta = uid >>> (UidGenerator.MACHINE_BITS + UidGenerator.SEQUENCE_BITS);
         assertTrue(timestampDelta >= 0L);
+    }
+
+    private UidGenerator newControllableClockGenerator(AtomicLong clock) {
+        return new UidGenerator(new MachineId(MACHINE_ID), ClockBackwardsSynchronizer.DEFAULT) {
+            @Override
+            protected long currentTimeMillis() {
+                return clock.get();
+            }
+        };
     }
 }
