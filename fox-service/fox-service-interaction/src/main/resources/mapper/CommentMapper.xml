@@ -16,6 +16,12 @@
         <result property="updateTime" column="update_time"/>
     </resultMap>
 
+    <resultMap id="VideoCommentCountResultMap"
+               type="com.chenyie7.fox.service.interaction.model.VideoCommentCount">
+        <result property="videoId" column="video_id"/>
+        <result property="commentCount" column="comment_count"/>
+    </resultMap>
+
     <sql id="CommentColumns">
         id, video_id, user_id, root_id, reply_to_id, reply_to_user_id,
         content, reply_count, is_deleted, create_time, update_time
@@ -145,10 +151,9 @@
           AND is_deleted = false
     </select>
 
-    <select id="countGroupByVideoIds"
-            resultType="com.chenyie7.fox.service.interaction.model.VideoCommentCount">
-        SELECT video_id AS videoId,
-               COUNT(*) AS commentCount
+    <select id="countGroupByVideoIds" resultMap="VideoCommentCountResultMap">
+        SELECT video_id,
+               COUNT(*) AS comment_count
         FROM fox_comment
         WHERE video_id IN
             <foreach collection="videoIds" item="videoId" open="(" separator="," close=")">
