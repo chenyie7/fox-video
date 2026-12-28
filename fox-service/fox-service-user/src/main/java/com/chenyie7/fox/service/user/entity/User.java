@@ -15,6 +15,11 @@ import lombok.Setter;
 public class User extends BaseEntity {
 
     /**
+     * 对外用户 ID（独立雪花生成，与主键不可互相推算）
+     */
+    private Long uid;
+
+    /**
      * 昵称
      */
     private String nickname;
