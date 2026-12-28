@@ -47,7 +47,7 @@ public class RootCommentVO {
     /**
      * 该楼未删除回复数（不含已删除占位）
      */
-    private long replyCount;
+    private Long replyCount;
 
     /**
      * 前 2 条可见回复预览（按时间正序）
