@@ -9,7 +9,12 @@ import com.chenyie7.fox.service.video.exception.VideoErrorCode;
 import com.chenyie7.fox.service.video.mapper.CategoryMapper;
 import com.chenyie7.fox.service.video.vo.CategoryVO;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -120,6 +125,20 @@ public class CategoryService {
     }
 
     /**
+     * 查询未删除分类，不存在或已删除时抛出分类不存在。
+     */
+    public Category requireActive(Long id) {
+        if (id == null || id == 0L) {
+            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+        }
+        Category category = categoryMapper.selectById(id);
+        if (category == null) {
+            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+        }
+        return category;
+    }
+
+    /**
      * 按 ID 查询任意状态分类（含已删除），不存在返回 null。
      */
     public Category getByIdIncludingDeleted(Long id) {
@@ -127,6 +146,35 @@ public class CategoryService {
             return null;
         }
         return categoryMapper.selectByIdIncludingDeleted(id);
+    }
+
+    /**
+     * 批量查询分类名称（含已删除），用于历史视频展示。
+     */
+    public Map<Long, String> getNameMapIncludingDeleted(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        LinkedHashSet<Long> distinctIds = new LinkedHashSet<>();
+        for (Long id : ids) {
+            if (id != null && id != 0L) {
+                distinctIds.add(id);
+            }
+        }
+        if (distinctIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Category> categories = categoryMapper.selectByIdsIncludingDeleted(distinctIds);
+        if (categories == null || categories.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, String> result = new HashMap<>(categories.size() * 2);
+        for (Category category : categories) {
+            if (category != null && category.getId() != null) {
+                result.put(category.getId(), category.getName() == null ? "" : category.getName());
+            }
+        }
+        return result;
     }
 
     private String normalizeName(String name) {

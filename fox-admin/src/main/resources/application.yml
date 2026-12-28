@@ -41,6 +41,8 @@ fox:
   avatar:
     base-url: ${FOX_AVATAR_BASE_URL:https://cdn.example.com}
     default-path: ${FOX_DEFAULT_AVATAR_PATH:/static/avatar/default.png}
+  video:
+    play-url-expire: 2h
   api-doc:
     title: FoxVideo 管理端接口文档
     description: FoxVideo 管理端 REST 接口
@@ -64,6 +66,9 @@ fox:
         - /api/auth/login/password
         - /api/auth/password/reset
         - /api/category/list
+        - /api/video/detail
+        - /api/video/user/list
+        - /api/video/play-url
     admin:
       token-name: fox-admin-token
       timeout: 2h

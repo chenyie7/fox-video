@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chenyie7.fox.service.video.mapper.VideoMapper">
+
+    <update id="updateForUserEdit">
+        UPDATE fox_video
+        SET title = #{title},
+            intro = #{intro},
+            category_id = #{categoryId},
+            cover_path = #{coverPath},
+            source_path = #{sourcePath},
+            status = #{targetStatus},
+            reject_reason = #{rejectReason},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND version = #{expectedVersion}
+          AND status = #{expectedStatus}
+          AND is_deleted = false
+    </update>
+
+    <update id="updateStatusTransition">
+        UPDATE fox_video
+        SET status = #{targetStatus},
+            reject_reason = #{rejectReason},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND version = #{expectedVersion}
+          AND status = #{expectedStatus}
+          AND is_deleted = false
+    </update>
+
+    <update id="incrementViewCount">
+        UPDATE fox_video
+        SET view_count = view_count + 1
+        WHERE id = #{id}
+          AND status = 2
+          AND is_deleted = false
+    </update>
+</mapper>

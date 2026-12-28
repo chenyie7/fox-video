@@ -221,6 +221,31 @@ class CategoryServiceTest {
         assertEquals(null, categoryService.getByIdIncludingDeleted(0L));
     }
 
+    @Test
+    void shouldRequireActiveCategory() {
+        Category existing = category(5L, "动画", 0);
+        when(categoryMapper.selectById(5L)).thenReturn(existing);
+
+        Category result = categoryService.requireActive(5L);
+
+        assertEquals(5L, result.getId());
+        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(),
+                assertThrows(BizException.class, () -> categoryService.requireActive(0L)).getCode());
+        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(),
+                assertThrows(BizException.class, () -> categoryService.requireActive(9L)).getCode());
+    }
+
+    @Test
+    void shouldBatchResolveCategoryNamesIncludingDeleted() {
+        Category deleted = category(5L, "已删除分类", 0);
+        deleted.setDeleted(true);
+        when(categoryMapper.selectByIdsIncludingDeleted(any())).thenReturn(Collections.singletonList(deleted));
+
+        assertEquals("已删除分类", categoryService.getNameMapIncludingDeleted(Arrays.asList(5L, 0L, 5L)).get(5L));
+        assertEquals(0, categoryService.getNameMapIncludingDeleted(Collections.emptyList()).size());
+        verify(categoryMapper, org.mockito.Mockito.times(1)).selectByIdsIncludingDeleted(any());
+    }
+
     private Category category(Long id, String name, int sortOrder) {
         Category category = new Category();
         category.setId(id);
