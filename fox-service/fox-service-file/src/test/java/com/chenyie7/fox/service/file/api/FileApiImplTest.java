@@ -78,7 +78,8 @@ class FileApiImplTest {
 
     @Test
     void shouldRejectOtherUsersFileAsNotFoundToAvoidLeakingExistence() {
-        when(taskMapper.selectByFileNo(FILE_NO)).thenReturn(task(OTHER_USER_ID, "VIDEO_SOURCE", FileUploadStatus.COMPLETED));
+        when(taskMapper.selectByFileNo(FILE_NO))
+                .thenReturn(task(OTHER_USER_ID, "VIDEO_SOURCE", FileUploadStatus.COMPLETED));
 
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, FILE_NO, "VIDEO_SOURCE"));

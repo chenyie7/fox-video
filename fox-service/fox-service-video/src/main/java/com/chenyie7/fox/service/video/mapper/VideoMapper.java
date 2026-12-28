@@ -16,7 +16,8 @@ import org.apache.ibatis.annotations.Param;
 public interface VideoMapper extends BaseMapper<Video> {
 
     /**
-     * 用户编辑稿件条件更新：WHERE id=? AND version=? AND status=? AND is_deleted=false，成功后版本号 + 1。
+     * 用户编辑稿件条件更新：WHERE id=? AND version=? AND status=? AND is_deleted=false，
+     * 成功后版本号 + 1。
      */
     int updateForUserEdit(@Param("id") Long id,
                           @Param("expectedVersion") int expectedVersion,
@@ -31,7 +32,8 @@ public interface VideoMapper extends BaseMapper<Video> {
                           @Param("updateTime") LocalDateTime updateTime);
 
     /**
-     * 用户状态流转条件更新：WHERE id=? AND version=? AND status=? AND is_deleted=false，成功后版本号 + 1。
+     * 用户状态流转条件更新：WHERE id=? AND version=? AND status=? AND is_deleted=false，
+     * 成功后版本号 + 1。
      */
     int updateStatusTransition(@Param("id") Long id,
                                @Param("expectedVersion") int expectedVersion,
@@ -41,7 +43,8 @@ public interface VideoMapper extends BaseMapper<Video> {
                                @Param("updateTime") LocalDateTime updateTime);
 
     /**
-     * 管理端审核动作条件更新：WHERE id=? AND version=? AND status=? AND is_deleted=false，成功后版本号 + 1。
+     * 管理端审核动作条件更新：WHERE id=? AND version=? AND status=? AND is_deleted=false，
+     * 成功后版本号 + 1。
      */
     int updateForReview(@Param("id") Long id,
                         @Param("expectedVersion") int expectedVersion,

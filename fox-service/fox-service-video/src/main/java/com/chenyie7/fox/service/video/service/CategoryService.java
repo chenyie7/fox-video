@@ -2,6 +2,7 @@ package com.chenyie7.fox.service.video.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.service.video.constant.VideoConstants;
 import com.chenyie7.fox.service.video.dto.CategoryCreateRequest;
 import com.chenyie7.fox.service.video.dto.CategoryUpdateRequest;
 import com.chenyie7.fox.service.video.entity.Category;
@@ -128,7 +129,7 @@ public class CategoryService {
      * 查询未删除分类，不存在或已删除时抛出分类不存在。
      */
     public Category requireActive(Long id) {
-        if (id == null || id == 0L) {
+        if (id == null || id == VideoConstants.NO_CATEGORY_ID) {
             throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
         }
         Category category = categoryMapper.selectById(id);
@@ -142,7 +143,7 @@ public class CategoryService {
      * 按 ID 查询任意状态分类（含已删除），不存在返回 null。
      */
     public Category getByIdIncludingDeleted(Long id) {
-        if (id == null || id == 0L) {
+        if (id == null || id == VideoConstants.NO_CATEGORY_ID) {
             return null;
         }
         return categoryMapper.selectByIdIncludingDeleted(id);
@@ -157,7 +158,7 @@ public class CategoryService {
         }
         LinkedHashSet<Long> distinctIds = new LinkedHashSet<>();
         for (Long id : ids) {
-            if (id != null && id != 0L) {
+            if (id != null && id != VideoConstants.NO_CATEGORY_ID) {
                 distinctIds.add(id);
             }
         }

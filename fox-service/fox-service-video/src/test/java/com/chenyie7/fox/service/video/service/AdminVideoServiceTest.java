@@ -353,7 +353,8 @@ class AdminVideoServiceTest {
         adminVideoService.reject(ADMIN_ID, VIDEO_ID, 3, "  内容不符合规范  ");
 
         verify(videoMapper).updateForReview(eq(VIDEO_ID), eq(3), eq(VideoStatus.PENDING_REVIEW),
-                eq(VideoStatus.REJECTED), eq(ADMIN_ID), any(LocalDateTime.class), eq("内容不符合规范"), eq(null));
+                eq(VideoStatus.REJECTED), eq(ADMIN_ID), any(LocalDateTime.class),
+                eq("内容不符合规范"), eq(null));
         ArgumentCaptor<VideoReviewLog> logCaptor = ArgumentCaptor.forClass(VideoReviewLog.class);
         verify(reviewLogMapper).insert(logCaptor.capture());
         assertEquals(VideoReviewAction.REJECT, logCaptor.getValue().getAction());

@@ -12,6 +12,7 @@ import com.chenyie7.fox.framework.storage.StorageService;
 import com.chenyie7.fox.service.user.api.UserApi;
 import com.chenyie7.fox.service.user.api.UserBriefVO;
 import com.chenyie7.fox.service.video.config.VideoProperties;
+import com.chenyie7.fox.service.video.constant.VideoConstants;
 import com.chenyie7.fox.service.video.constant.VideoOperatorType;
 import com.chenyie7.fox.service.video.constant.VideoReviewAction;
 import com.chenyie7.fox.service.video.constant.VideoStatus;
@@ -107,13 +108,14 @@ public class AdminVideoService {
             item.setTitle(normalizeText(video.getTitle()));
             item.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
             item.setAuthor(authorMap.get(video.getUserId()));
-            item.setCategoryId(video.getCategoryId() == null ? 0L : video.getCategoryId());
+            item.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
             item.setCategoryName(categoryNames.getOrDefault(video.getCategoryId(), ""));
             item.setStatus(statusOf(video));
             item.setViewCount(viewCountOf(video));
             item.setPublishTime(normalizeTime(video.getPublishTime()));
             item.setRejectReason(normalizeText(video.getRejectReason()));
-            item.setReviewAdminId(video.getReviewAdminId() == null ? 0L : video.getReviewAdminId());
+            item.setReviewAdminId(video.getReviewAdminId() == null
+                    ? VideoConstants.NO_ADMIN_ID : video.getReviewAdminId());
             item.setReviewTime(normalizeTime(video.getReviewTime()));
             item.setCreateTime(video.getCreateTime());
             item.setUpdateTime(video.getUpdateTime());
@@ -138,7 +140,7 @@ public class AdminVideoService {
         vo.setVideoId(video.getId());
         vo.setTitle(normalizeText(video.getTitle()));
         vo.setIntro(normalizeText(video.getIntro()));
-        vo.setCategoryId(video.getCategoryId() == null ? 0L : video.getCategoryId());
+        vo.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
         vo.setCategoryName(resolveCategoryName(video.getCategoryId()));
         vo.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
         vo.setTags(loadTagNames(video.getId()));
@@ -147,7 +149,7 @@ public class AdminVideoService {
         vo.setViewCount(viewCountOf(video));
         vo.setPublishTime(normalizeTime(video.getPublishTime()));
         vo.setRejectReason(normalizeText(video.getRejectReason()));
-        vo.setReviewAdminId(video.getReviewAdminId() == null ? 0L : video.getReviewAdminId());
+        vo.setReviewAdminId(video.getReviewAdminId() == null ? VideoConstants.NO_ADMIN_ID : video.getReviewAdminId());
         vo.setReviewTime(normalizeTime(video.getReviewTime()));
         vo.setVersion(versionOf(video));
         vo.setReviewLogs(loadReviewLogs(video.getId()));
@@ -214,7 +216,8 @@ public class AdminVideoService {
      */
     @Transactional
     public void takedown(Long adminId, Long videoId, Integer version, String reason) {
-        String normalizedReason = normalizeReason(reason, VideoErrorCode.VIDEO_TAKEDOWN_REASON_REQUIRED, "下架原因");
+        String normalizedReason = normalizeReason(reason,
+                VideoErrorCode.VIDEO_TAKEDOWN_REASON_REQUIRED, "下架原因");
         executeReview(adminId, videoId, version, VideoStatus.APPROVED, VideoStatus.TAKEN_DOWN,
                 normalizedReason, false, VideoReviewAction.TAKEDOWN);
     }
@@ -355,7 +358,8 @@ public class AdminVideoService {
     private Map<Long, String> resolveCategoryNames(List<Video> videos) {
         Set<Long> categoryIds = new LinkedHashSet<>();
         for (Video video : videos) {
-            if (video != null && video.getCategoryId() != null && video.getCategoryId() != 0L) {
+            if (video != null && video.getCategoryId() != null
+                    && video.getCategoryId() != VideoConstants.NO_CATEGORY_ID) {
                 categoryIds.add(video.getCategoryId());
             }
         }
@@ -366,7 +370,7 @@ public class AdminVideoService {
     }
 
     private String resolveCategoryName(Long categoryId) {
-        if (categoryId == null || categoryId == 0L) {
+        if (categoryId == null || categoryId == VideoConstants.NO_CATEGORY_ID) {
             return "";
         }
         Map<Long, String> names = categoryService.getNameMapIncludingDeleted(Collections.singletonList(categoryId));

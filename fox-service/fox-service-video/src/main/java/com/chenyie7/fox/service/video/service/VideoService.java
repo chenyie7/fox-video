@@ -15,6 +15,7 @@ import com.chenyie7.fox.service.file.api.FileApi;
 import com.chenyie7.fox.service.user.api.UserApi;
 import com.chenyie7.fox.service.user.api.UserBriefVO;
 import com.chenyie7.fox.service.video.config.VideoProperties;
+import com.chenyie7.fox.service.video.constant.VideoConstants;
 import com.chenyie7.fox.service.video.constant.VideoOperatorType;
 import com.chenyie7.fox.service.video.constant.VideoReviewAction;
 import com.chenyie7.fox.service.video.constant.VideoStatus;
@@ -106,8 +107,8 @@ public class VideoService {
         validateTitleLength(title);
         String intro = normalizeText(actual.getIntro());
         validateIntroLength(intro);
-        Long categoryId = actual.getCategoryId() == null ? 0L : actual.getCategoryId();
-        if (categoryId != 0L) {
+        Long categoryId = actual.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : actual.getCategoryId();
+        if (categoryId != VideoConstants.NO_CATEGORY_ID) {
             categoryService.requireActive(categoryId);
         }
         String coverPath = "";
@@ -128,12 +129,12 @@ public class VideoService {
         video.setSourcePath(sourcePath);
         video.setCategoryId(categoryId);
         video.setStatus(VideoStatus.DRAFT);
-        video.setReviewAdminId(0L);
+        video.setReviewAdminId(VideoConstants.NO_ADMIN_ID);
         video.setReviewTime(SENTINEL_TIME);
         video.setRejectReason("");
-        video.setViewCount(0L);
+        video.setViewCount(VideoConstants.INITIAL_VIEW_COUNT);
         video.setPublishTime(SENTINEL_TIME);
-        video.setVersion(0);
+        video.setVersion(VideoConstants.INITIAL_VERSION);
         videoMapper.insert(video);
         if (tags != null && !tags.isEmpty()) {
             insertTags(video.getId(), tags);
@@ -160,8 +161,8 @@ public class VideoService {
         validateTitleLength(title);
         String intro = normalizeText(request.getIntro());
         validateIntroLength(intro);
-        Long categoryId = request.getCategoryId() == null ? 0L : request.getCategoryId();
-        if (categoryId != 0L) {
+        Long categoryId = request.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : request.getCategoryId();
+        if (categoryId != VideoConstants.NO_CATEGORY_ID) {
             categoryService.requireActive(categoryId);
         }
         String coverPath = normalizeText(video.getCoverPath());
@@ -226,7 +227,7 @@ public class VideoService {
             throw new BizException(VideoErrorCode.VIDEO_COVER_REQUIRED);
         }
         Long categoryId = video.getCategoryId();
-        if (categoryId == null || categoryId == 0L) {
+        if (categoryId == null || categoryId == VideoConstants.NO_CATEGORY_ID) {
             throw new BizException(VideoErrorCode.VIDEO_CATEGORY_INVALID);
         }
         categoryService.requireActive(categoryId);
@@ -277,7 +278,7 @@ public class VideoService {
         vo.setVideoId(video.getId());
         vo.setTitle(normalizeText(video.getTitle()));
         vo.setIntro(normalizeText(video.getIntro()));
-        vo.setCategoryId(video.getCategoryId() == null ? 0L : video.getCategoryId());
+        vo.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
         vo.setCategoryName(resolveCategoryName(video.getCategoryId()));
         vo.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
         vo.setTags(loadTagNames(video.getId()));
@@ -312,7 +313,7 @@ public class VideoService {
             item.setTitle(normalizeText(video.getTitle()));
             item.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
             item.setStatus(statusOf(video));
-            item.setCategoryId(video.getCategoryId() == null ? 0L : video.getCategoryId());
+            item.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
             item.setViewCount(viewCountOf(video));
             item.setPublishTime(normalizeTime(video.getPublishTime()));
             item.setRejectReason(normalizeText(video.getRejectReason()));
@@ -341,7 +342,7 @@ public class VideoService {
         vo.setVideoId(video.getId());
         vo.setTitle(normalizeText(video.getTitle()));
         vo.setIntro(normalizeText(video.getIntro()));
-        vo.setCategoryId(video.getCategoryId() == null ? 0L : video.getCategoryId());
+        vo.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
         vo.setCategoryName(resolveCategoryName(video.getCategoryId()));
         vo.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
         vo.setTags(loadTagNames(video.getId()));
@@ -375,7 +376,7 @@ public class VideoService {
             item.setVideoId(video.getId());
             item.setTitle(normalizeText(video.getTitle()));
             item.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
-            item.setCategoryId(video.getCategoryId() == null ? 0L : video.getCategoryId());
+            item.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
             item.setCategoryName(categoryNames.getOrDefault(video.getCategoryId(), ""));
             item.setViewCount(viewCountOf(video));
             item.setPublishTime(normalizeTime(video.getPublishTime()));
@@ -540,7 +541,8 @@ public class VideoService {
     private Map<Long, String> resolveCategoryNames(List<Video> videos) {
         Set<Long> categoryIds = new LinkedHashSet<>();
         for (Video video : videos) {
-            if (video != null && video.getCategoryId() != null && video.getCategoryId() != 0L) {
+            if (video != null && video.getCategoryId() != null
+                    && video.getCategoryId() != VideoConstants.NO_CATEGORY_ID) {
                 categoryIds.add(video.getCategoryId());
             }
         }
@@ -551,7 +553,7 @@ public class VideoService {
     }
 
     private String resolveCategoryName(Long categoryId) {
-        if (categoryId == null || categoryId == 0L) {
+        if (categoryId == null || categoryId == VideoConstants.NO_CATEGORY_ID) {
             return "";
         }
         Map<Long, String> names = categoryService.getNameMapIncludingDeleted(Collections.singletonList(categoryId));

@@ -29,7 +29,8 @@ public final class VideoTagRules {
     }
 
     /**
-     * 清洗并校验标签：trim 后为空忽略；1~20 字；去重后最多 5 个；除首尾空白外按原样保留。
+     * 清洗并校验标签：trim 后为空忽略；1~20 字；去重后最多 5 个；
+     * 除首尾空白外按原样保留。
      */
     public static List<String> normalize(List<String> tags) {
         if (tags == null) {
