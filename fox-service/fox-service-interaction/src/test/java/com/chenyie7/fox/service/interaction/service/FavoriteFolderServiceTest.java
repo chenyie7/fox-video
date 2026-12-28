@@ -647,6 +647,20 @@ class FavoriteFolderServiceTest {
     }
 
     @Test
+    void shouldRejectSortWhenListSizeExceedsFolderLimit() {
+        List<Long> ids = new ArrayList<>();
+        for (long id = 1; id <= FavoriteFolderService.MAX_FOLDER_COUNT + 1; id++) {
+            ids.add(id);
+        }
+
+        BizException ex = assertThrows(BizException.class,
+                () -> folderService.sortFolders(USER_ID, sortRequest(ids)));
+
+        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), ex.getCode());
+        verifyNoInteractions(folderMapper, itemMapper, countService);
+    }
+
+    @Test
     void shouldRejectSortWhenListNullOrEmpty() {
         BizException nullRequest = assertThrows(BizException.class, () -> folderService.sortFolders(USER_ID, null));
         BizException empty = assertThrows(BizException.class,
@@ -716,7 +730,7 @@ class FavoriteFolderServiceTest {
     void shouldListPublicFoldersWithCountsAndEnsureCurrentUserDefault() {
         when(folderMapper.selectDefaultByUserId(USER_ID)).thenReturn(defaultFolder());
         FavoriteFolder publicFolder = folder(30L, OTHER_USER_ID, "公开夹", 1, false, 0);
-        when(folderMapper.selectPublicByUserId(OTHER_USER_ID))
+        when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibility.PUBLIC.getCode()))
                 .thenReturn(Collections.singletonList(publicFolder));
         when(itemMapper.countByFolderIds(Collections.singletonList(30L)))
                 .thenReturn(Collections.singletonList(idCount(30L, 6L)));
@@ -733,7 +747,7 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldListPublicFoldersWithoutEnsuringDefaultWhenCurrentUserNull() {
-        when(folderMapper.selectPublicByUserId(OTHER_USER_ID)).thenReturn(null);
+        when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibility.PUBLIC.getCode())).thenReturn(null);
 
         List<FavoriteFolderVO> result = folderService.listPublicFolders(null, OTHER_USER_ID);
 

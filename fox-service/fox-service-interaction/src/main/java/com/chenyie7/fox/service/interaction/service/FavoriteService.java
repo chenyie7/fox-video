@@ -157,6 +157,9 @@ public class FavoriteService {
             }
             sorted.add(folderId);
         }
+        if (sorted.size() > FavoriteFolderService.MAX_FOLDER_COUNT) {
+            throw new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND);
+        }
         return new ArrayList<>(sorted);
     }
 

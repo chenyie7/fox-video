@@ -89,7 +89,7 @@
         SELECT <include refid="FavoriteFolderColumns"/>
         FROM fox_favorite_folder
         WHERE user_id = #{userId}
-          AND visibility = 1
+          AND visibility = #{visibility}
           AND is_deleted = false
         ORDER BY sort_order ASC, id ASC
     </select>

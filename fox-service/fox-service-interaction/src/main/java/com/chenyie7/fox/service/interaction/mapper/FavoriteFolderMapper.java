@@ -51,9 +51,10 @@ public interface FavoriteFolderMapper extends BaseMapper<FavoriteFolder> {
     List<FavoriteFolder> selectByIdsForUpdate(@Param("ids") List<Long> ids);
 
     /**
-     * 查询用户公开的未删除收藏夹，按排序值升序。
+     * 查询用户指定可见性的未删除收藏夹，按排序值升序。
      */
-    List<FavoriteFolder> selectPublicByUserId(@Param("userId") Long userId);
+    List<FavoriteFolder> selectPublicByUserId(@Param("userId") Long userId,
+                                              @Param("visibility") Integer visibility);
 
     /**
      * 插入默认收藏夹，冲突时忽略（并发创建只保留一条）。

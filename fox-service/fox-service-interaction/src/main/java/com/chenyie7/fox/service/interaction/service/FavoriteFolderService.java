@@ -49,7 +49,12 @@ public class FavoriteFolderService {
 
     private static final int DEFAULT_FOLDER_SORT_ORDER = 0;
 
-    private static final int MAX_FOLDER_COUNT = 20;
+    private static final int EMPTY_MAX_SORT_ORDER = -1;
+
+    /**
+     * 每个用户收藏夹数量上限（含默认收藏夹）。
+     */
+    public static final int MAX_FOLDER_COUNT = 20;
 
     private static final int MAX_FOLDER_NAME_LENGTH = 30;
 
@@ -127,7 +132,7 @@ public class FavoriteFolderService {
         if (folders.size() >= MAX_FOLDER_COUNT) {
             throw new BizException(FavoriteErrorCode.FOLDER_LIMIT_EXCEEDED);
         }
-        int maxSortOrder = -1;
+        int maxSortOrder = EMPTY_MAX_SORT_ORDER;
         for (FavoriteFolder existing : folders) {
             if (name.equals(existing.getName())) {
                 throw new BizException(FavoriteErrorCode.FOLDER_NAME_DUPLICATE);
@@ -236,7 +241,7 @@ public class FavoriteFolderService {
     @Transactional
     public List<FavoriteFolderVO> sortFolders(Long userId, FolderSortRequest request) {
         List<Long> folderIds = request == null ? null : request.getFolderIds();
-        if (folderIds == null || folderIds.isEmpty()) {
+        if (folderIds == null || folderIds.isEmpty() || folderIds.size() > MAX_FOLDER_COUNT) {
             throw new BizException(FavoriteErrorCode.INVALID_FOLDER_SORT);
         }
         Set<Long> requestedIds = new HashSet<>();
@@ -280,7 +285,8 @@ public class FavoriteFolderService {
         if (currentUserId != null) {
             ensureDefaultFolder(currentUserId);
         }
-        List<FavoriteFolder> folders = nullSafeFolders(folderMapper.selectPublicByUserId(targetUserId));
+        List<FavoriteFolder> folders = nullSafeFolders(
+                folderMapper.selectPublicByUserId(targetUserId, FavoriteVisibility.PUBLIC.getCode()));
         Map<Long, Long> counts = loadFolderItemCounts(folders);
         List<FavoriteFolderVO> result = new ArrayList<>(folders.size());
         for (FavoriteFolder folder : folders) {

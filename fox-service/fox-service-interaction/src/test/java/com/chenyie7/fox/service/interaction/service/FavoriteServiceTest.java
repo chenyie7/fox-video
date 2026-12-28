@@ -20,6 +20,7 @@ import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCode;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteFolderMapper;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.vo.FavoriteStatusVO;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -277,6 +278,19 @@ class FavoriteServiceTest {
     }
 
     @Test
+    void shouldRejectAddWhenFolderIdsExceedFolderLimit() {
+        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
+
+        BizException ex = assertThrows(BizException.class,
+                () -> favoriteService.addFavorite(USER_ID,
+                        addRequest(TARGET_ID, folderIds(FavoriteFolderService.MAX_FOLDER_COUNT + 1))));
+
+        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        verifyNoInteractions(folderMapper, itemMapper, countService, snowflakeId);
+    }
+
+    @Test
     void shouldRejectAddWhenFolderIdsContainsNull() {
         when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
@@ -393,6 +407,18 @@ class FavoriteServiceTest {
     }
 
     @Test
+    void shouldRejectRemoveWhenFolderIdsExceedFolderLimit() {
+        when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
+
+        BizException ex = assertThrows(BizException.class,
+                () -> favoriteService.removeFavorite(USER_ID,
+                        removeRequest(TARGET_ID, folderIds(FavoriteFolderService.MAX_FOLDER_COUNT + 1))));
+
+        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        verifyNoInteractions(folderMapper, itemMapper, countService, validatorRegistry);
+    }
+
+    @Test
     void shouldRejectRemoveWhenFolderIdsContainsNull() {
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
 
@@ -466,6 +492,14 @@ class FavoriteServiceTest {
         request.setTargetId(targetId);
         request.setFolderIds(folderIds);
         return request;
+    }
+
+    private static List<Long> folderIds(int count) {
+        List<Long> ids = new ArrayList<>();
+        for (long id = 1; id <= count; id++) {
+            ids.add(id);
+        }
+        return ids;
     }
 
     private static FavoriteFolder folder(Long id, Long userId) {
