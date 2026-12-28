@@ -26,7 +26,7 @@ import com.chenyie7.fox.service.admin.security.AdminAccessGuard;
 import com.chenyie7.fox.service.admin.security.AdminSessionManager;
 import com.chenyie7.fox.service.admin.security.AfterCommitExecutor;
 import com.chenyie7.fox.service.admin.vo.AccountVO;
-import com.chenyie7.fox.service.admin.vo.PageVO;
+import com.chenyie7.fox.framework.query.PageVO;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;

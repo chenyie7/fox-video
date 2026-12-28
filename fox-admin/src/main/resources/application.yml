@@ -29,11 +29,15 @@ cosid:
   snowflake:
     enabled: true
 
-# 管理端不使用对象存储能力，关闭存储组件避免无意义的连接与桶初始化
-# 数据源、Redis、Sa-Token 密钥按 dev/prod 区分，分别见 application-dev.yml 与 application-prod.yml
+# 管理端视频审核复用对象存储生成播放预签名地址
+# 通用配置：对象存储连接凭据按 dev/prod 区分，分别见 application-dev.yml 与 application-prod.yml
 fox:
   storage:
-    enabled: false
+    region: ${STORAGE_REGION:}
+    connect-timeout: 10s
+    write-timeout: 30s
+    read-timeout: 60s
+    abort-incomplete-multipart-upload-days: 1
   avatar:
     base-url: ${FOX_AVATAR_BASE_URL:https://cdn.example.com}
     default-path: ${FOX_DEFAULT_AVATAR_PATH:/static/avatar/default.png}
@@ -59,6 +63,7 @@ fox:
         - /api/auth/login/code
         - /api/auth/login/password
         - /api/auth/password/reset
+        - /api/category/list
     admin:
       token-name: fox-admin-token
       timeout: 2h

@@ -40,7 +40,7 @@ import com.chenyie7.fox.service.admin.security.AdminAccessGuard;
 import com.chenyie7.fox.service.admin.security.AdminSessionManager;
 import com.chenyie7.fox.service.admin.security.CurrentAdminProvider;
 import com.chenyie7.fox.service.admin.vo.AccountVO;
-import com.chenyie7.fox.service.admin.vo.PageVO;
+import com.chenyie7.fox.framework.query.PageVO;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
