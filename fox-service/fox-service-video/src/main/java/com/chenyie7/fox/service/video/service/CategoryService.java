@@ -17,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Service;
  * @author chenyie7
  * @since 2026-12-28
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CategoryService {
@@ -72,6 +74,7 @@ public class CategoryService {
         try {
             categoryMapper.insert(category);
         } catch (DuplicateKeyException ex) {
+            log.warn("创建分类触发名称唯一约束冲突, name={}", name, ex);
             throw new BizException(VideoErrorCode.CATEGORY_NAME_DUPLICATE);
         }
         return CategoryVO.from(category);
@@ -104,6 +107,7 @@ public class CategoryService {
         try {
             categoryMapper.updateById(update);
         } catch (DuplicateKeyException ex) {
+            log.warn("更新分类触发名称唯一约束冲突, id={}, name={}", existing.getId(), name, ex);
             throw new BizException(VideoErrorCode.CATEGORY_NAME_DUPLICATE);
         }
         existing.setName(name);

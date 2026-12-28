@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -125,8 +126,11 @@ class VideoServiceTest {
         AvatarProperties avatarProperties = new AvatarProperties();
         avatarProperties.setBaseUrl(AVATAR_BASE_URL + "/");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
+        AvatarUrlResolver avatarUrlResolver = new AvatarUrlResolver(avatarProperties);
+        VideoViewSupport videoViewSupport = new VideoViewSupport(videoMapper, categoryService, userApi,
+                storageService, avatarUrlResolver, videoProperties);
         videoService = new VideoService(videoMapper, videoTagMapper, reviewLogMapper, categoryService,
-                fileApi, userApi, storageService, new AvatarUrlResolver(avatarProperties), videoProperties);
+                fileApi, avatarUrlResolver, videoViewSupport);
     }
 
     // ---------- create ----------
@@ -874,7 +878,7 @@ class VideoServiceTest {
 
         assertEquals("https://storage/play", vo.getPlayUrl());
         assertEquals(Duration.ofHours(2).getSeconds(), vo.getExpiresInSeconds());
-        verify(videoMapper).incrementViewCount(VIDEO_ID);
+        verify(videoMapper).incrementViewCount(VIDEO_ID, VideoStatus.APPROVED);
     }
 
     @Test
@@ -886,7 +890,7 @@ class VideoServiceTest {
 
         videoService.getPlayUrl(OTHER_USER_ID, VIDEO_ID);
 
-        verify(videoMapper).incrementViewCount(VIDEO_ID);
+        verify(videoMapper).incrementViewCount(VIDEO_ID, VideoStatus.APPROVED);
     }
 
     @Test
@@ -900,7 +904,7 @@ class VideoServiceTest {
         PlayUrlVO vo = videoService.getPlayUrl(USER_ID, VIDEO_ID);
 
         assertEquals(Duration.ofMinutes(30).getSeconds(), vo.getExpiresInSeconds());
-        verify(videoMapper, never()).incrementViewCount(anyLong());
+        verify(videoMapper, never()).incrementViewCount(anyLong(), anyInt());
     }
 
     @Test
@@ -917,7 +921,7 @@ class VideoServiceTest {
             verify(storageService).presignGetUrl(eq("VIDEO_SOURCE/a.mp4"), any());
             org.mockito.Mockito.clearInvocations(storageService);
         }
-        verify(videoMapper, never()).incrementViewCount(anyLong());
+        verify(videoMapper, never()).incrementViewCount(anyLong(), anyInt());
     }
 
     @Test
@@ -933,7 +937,7 @@ class VideoServiceTest {
             assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(),
                     assertThrows(BizException.class, () -> videoService.getPlayUrl(OTHER_USER_ID, VIDEO_ID)).getCode());
         }
-        verify(videoMapper, never()).incrementViewCount(anyLong());
+        verify(videoMapper, never()).incrementViewCount(anyLong(), anyInt());
         verifyNoInteractions(storageService);
     }
 

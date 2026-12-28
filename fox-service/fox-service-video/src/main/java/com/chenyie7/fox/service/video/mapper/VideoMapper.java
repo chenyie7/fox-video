@@ -56,7 +56,7 @@ public interface VideoMapper extends BaseMapper<Video> {
                         @Param("publishTime") LocalDateTime publishTime);
 
     /**
-     * 原子增加播放次数，仅对已通过且未删除稿件生效，不修改版本号与更新时间。
+     * 原子增加播放次数，仅对指定状态且未删除稿件生效，不修改版本号与更新时间。
      */
-    int incrementViewCount(@Param("id") Long id);
+    int incrementViewCount(@Param("id") Long id, @Param("expectedStatus") int expectedStatus);
 }

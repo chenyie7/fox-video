@@ -7,14 +7,9 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
-import com.chenyie7.fox.framework.storage.StorageException;
-import com.chenyie7.fox.framework.storage.StorageService;
 import com.chenyie7.fox.framework.validation.ResourcePathValidator;
 import com.chenyie7.fox.service.file.api.CompletedFileVO;
 import com.chenyie7.fox.service.file.api.FileApi;
-import com.chenyie7.fox.service.user.api.UserApi;
-import com.chenyie7.fox.service.user.api.UserBriefVO;
-import com.chenyie7.fox.service.video.config.VideoProperties;
 import com.chenyie7.fox.service.video.constant.VideoConstants;
 import com.chenyie7.fox.service.video.constant.VideoOperatorType;
 import com.chenyie7.fox.service.video.constant.VideoReviewAction;
@@ -37,19 +32,13 @@ import com.chenyie7.fox.service.video.vo.VideoAuthorVO;
 import com.chenyie7.fox.service.video.vo.VideoCardVO;
 import com.chenyie7.fox.service.video.vo.VideoCreateVO;
 import com.chenyie7.fox.service.video.vo.VideoDetailVO;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -60,7 +49,6 @@ import org.springframework.util.StringUtils;
  * @author chenyie7
  * @since 2026-12-28
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class VideoService {
@@ -69,15 +57,11 @@ public class VideoService {
 
     private static final String FILE_SCENE_SOURCE = "VIDEO_SOURCE";
 
-    private static final String DELETED_USER_NICKNAME = "用户已注销";
-
     private static final int MAX_TITLE_LENGTH = 100;
 
     private static final int MAX_INTRO_LENGTH = 2000;
 
     private static final LocalDateTime SENTINEL_TIME = LocalDateTime.of(1970, 1, 1, 0, 0);
-
-    private static final Duration DEFAULT_PLAY_URL_EXPIRE = Duration.ofHours(2);
 
     private final VideoMapper videoMapper;
 
@@ -89,13 +73,9 @@ public class VideoService {
 
     private final FileApi fileApi;
 
-    private final UserApi userApi;
-
-    private final StorageService storageService;
-
     private final AvatarUrlResolver avatarUrlResolver;
 
-    private final VideoProperties videoProperties;
+    private final VideoViewSupport videoViewSupport;
 
     /**
      * 创建视频草稿。
@@ -279,7 +259,7 @@ public class VideoService {
         vo.setTitle(normalizeText(video.getTitle()));
         vo.setIntro(normalizeText(video.getIntro()));
         vo.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
-        vo.setCategoryName(resolveCategoryName(video.getCategoryId()));
+        vo.setCategoryName(videoViewSupport.resolveCategoryName(video.getCategoryId()));
         vo.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
         vo.setTags(loadTagNames(video.getId()));
         vo.setStatus(statusOf(video));
@@ -305,7 +285,7 @@ public class VideoService {
         }
         wrapper.orderByDesc(Video::getCreateTime).orderByDesc(Video::getId);
         Page<Video> result = videoMapper.selectPage(page, wrapper);
-        List<Video> records = pageRecords(result);
+        List<Video> records = videoViewSupport.pageRecords(result);
         List<MyVideoItemVO> items = new ArrayList<>(records.size());
         for (Video video : records) {
             MyVideoItemVO item = new MyVideoItemVO();
@@ -343,10 +323,11 @@ public class VideoService {
         vo.setTitle(normalizeText(video.getTitle()));
         vo.setIntro(normalizeText(video.getIntro()));
         vo.setCategoryId(video.getCategoryId() == null ? VideoConstants.NO_CATEGORY_ID : video.getCategoryId());
-        vo.setCategoryName(resolveCategoryName(video.getCategoryId()));
+        vo.setCategoryName(videoViewSupport.resolveCategoryName(video.getCategoryId()));
         vo.setCoverUrl(avatarUrlResolver.resolve(video.getCoverPath()));
         vo.setTags(loadTagNames(video.getId()));
-        vo.setAuthor(buildAuthors(Collections.singletonList(video.getUserId())).get(video.getUserId()));
+        vo.setAuthor(videoViewSupport.buildPublicAuthors(Collections.singletonList(video.getUserId()))
+                .get(video.getUserId()));
         vo.setViewCount(viewCountOf(video));
         vo.setPublishTime(normalizeTime(video.getPublishTime()));
         return vo;
@@ -367,9 +348,10 @@ public class VideoService {
                 .orderByDesc(Video::getPublishTime)
                 .orderByDesc(Video::getId);
         Page<Video> result = videoMapper.selectPage(page, wrapper);
-        List<Video> records = pageRecords(result);
-        Map<Long, VideoAuthorVO> authorMap = buildAuthors(collectUserIds(records));
-        Map<Long, String> categoryNames = resolveCategoryNames(records);
+        List<Video> records = videoViewSupport.pageRecords(result);
+        Map<Long, VideoAuthorVO> authorMap = videoViewSupport.buildPublicAuthors(
+                videoViewSupport.collectUserIds(records));
+        Map<Long, String> categoryNames = videoViewSupport.resolveCategoryNames(records);
         List<VideoCardVO> items = new ArrayList<>(records.size());
         for (Video video : records) {
             VideoCardVO item = new VideoCardVO();
@@ -391,43 +373,7 @@ public class VideoService {
      * 获取预签名播放地址：已通过稿件对非作者增加播放次数；未通过稿件仅作者可预览。
      */
     public PlayUrlVO getPlayUrl(Long currentUserId, Long videoId) {
-        if (videoId == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
-        }
-        Video video = videoMapper.selectById(videoId);
-        if (video == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
-        }
-        boolean isAuthor = currentUserId != null && Objects.equals(currentUserId, video.getUserId());
-        int status = statusOf(video);
-        if (status == VideoStatus.APPROVED) {
-            if (!isAuthor) {
-                videoMapper.incrementViewCount(video.getId());
-            }
-        } else if (!isAuthor) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
-        }
-        String sourcePath = normalizeText(video.getSourcePath());
-        if (!StringUtils.hasText(sourcePath)) {
-            throw new BizException(VideoErrorCode.VIDEO_SOURCE_REQUIRED);
-        }
-        String objectKey = sourcePath.startsWith("/") ? sourcePath.substring(1) : sourcePath;
-        if (objectKey.isEmpty()) {
-            throw new BizException(VideoErrorCode.VIDEO_SOURCE_REQUIRED);
-        }
-        Duration expire = videoProperties.getPlayUrlExpire() == null
-                ? DEFAULT_PLAY_URL_EXPIRE : videoProperties.getPlayUrlExpire();
-        String playUrl;
-        try {
-            playUrl = storageService.presignGetUrl(objectKey, expire);
-        } catch (StorageException ex) {
-            log.warn("生成播放地址失败, videoId={}", videoId, ex);
-            throw new BizException(VideoErrorCode.VIDEO_STORAGE_ERROR);
-        }
-        PlayUrlVO vo = new PlayUrlVO();
-        vo.setPlayUrl(playUrl);
-        vo.setExpiresInSeconds(expire.getSeconds());
-        return vo;
+        return videoViewSupport.getUserPlayUrl(currentUserId, videoId);
     }
 
     private Video loadOwnedVideo(Long userId, Long videoId) {
@@ -486,85 +432,13 @@ public class VideoService {
     }
 
     private void insertReviewLog(Long videoId, int action, int operatorType, Long operatorId, String reason) {
-        VideoReviewLog log = new VideoReviewLog();
-        log.setVideoId(videoId);
-        log.setAction(action);
-        log.setOperatorType(operatorType);
-        log.setOperatorId(operatorId);
-        log.setReason(reason == null ? "" : reason);
-        reviewLogMapper.insert(log);
-    }
-
-    private Map<Long, VideoAuthorVO> buildAuthors(Collection<Long> userIds) {
-        if (userIds == null || userIds.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        List<UserBriefVO> users = userApi.getUserBriefList(userIds);
-        Map<Long, UserBriefVO> userMap = new HashMap<>();
-        if (users != null) {
-            for (UserBriefVO user : users) {
-                if (user != null && user.getUserId() != null) {
-                    userMap.put(user.getUserId(), user);
-                }
-            }
-        }
-        Map<Long, VideoAuthorVO> result = new HashMap<>();
-        for (Long userId : userIds) {
-            if (userId == null) {
-                continue;
-            }
-            UserBriefVO user = userMap.get(userId);
-            VideoAuthorVO author = new VideoAuthorVO();
-            author.setUserId(userId);
-            if (user == null) {
-                author.setNickname(DELETED_USER_NICKNAME);
-                author.setAvatarUrl("");
-            } else {
-                author.setNickname(user.getNickname() == null ? "" : user.getNickname());
-                author.setAvatarUrl(avatarUrlResolver.resolve(user.getAvatarUrl()));
-            }
-            result.put(userId, author);
-        }
-        return result;
-    }
-
-    private Set<Long> collectUserIds(List<Video> videos) {
-        Set<Long> ids = new LinkedHashSet<>();
-        for (Video video : videos) {
-            if (video != null && video.getUserId() != null) {
-                ids.add(video.getUserId());
-            }
-        }
-        return ids;
-    }
-
-    private Map<Long, String> resolveCategoryNames(List<Video> videos) {
-        Set<Long> categoryIds = new LinkedHashSet<>();
-        for (Video video : videos) {
-            if (video != null && video.getCategoryId() != null
-                    && video.getCategoryId() != VideoConstants.NO_CATEGORY_ID) {
-                categoryIds.add(video.getCategoryId());
-            }
-        }
-        if (categoryIds.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        return categoryService.getNameMapIncludingDeleted(categoryIds);
-    }
-
-    private String resolveCategoryName(Long categoryId) {
-        if (categoryId == null || categoryId == VideoConstants.NO_CATEGORY_ID) {
-            return "";
-        }
-        Map<Long, String> names = categoryService.getNameMapIncludingDeleted(Collections.singletonList(categoryId));
-        return names.getOrDefault(categoryId, "");
-    }
-
-    private List<Video> pageRecords(Page<Video> result) {
-        if (result == null || result.getRecords() == null) {
-            return Collections.emptyList();
-        }
-        return result.getRecords();
+        VideoReviewLog reviewLog = new VideoReviewLog();
+        reviewLog.setVideoId(videoId);
+        reviewLog.setAction(action);
+        reviewLog.setOperatorType(operatorType);
+        reviewLog.setOperatorId(operatorId);
+        reviewLog.setReason(reason == null ? "" : reason);
+        reviewLogMapper.insert(reviewLog);
     }
 
     private String normalizeText(String value) {

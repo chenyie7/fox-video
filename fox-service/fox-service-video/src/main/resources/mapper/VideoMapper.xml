@@ -52,7 +52,7 @@
         UPDATE fox_video
         SET view_count = view_count + 1
         WHERE id = #{id}
-          AND status = 2
+          AND status = #{expectedStatus}
           AND is_deleted = false
     </update>
 </mapper>

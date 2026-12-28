@@ -114,9 +114,11 @@ class AdminVideoServiceTest {
         AvatarProperties avatarProperties = new AvatarProperties();
         avatarProperties.setBaseUrl(AVATAR_BASE_URL + "/");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
+        AvatarUrlResolver avatarUrlResolver = new AvatarUrlResolver(avatarProperties);
+        VideoViewSupport videoViewSupport = new VideoViewSupport(videoMapper, categoryService, userApi,
+                storageService, avatarUrlResolver, videoProperties);
         adminVideoService = new AdminVideoService(videoMapper, videoTagMapper, reviewLogMapper,
-                categoryService, userApi, storageService, new AvatarUrlResolver(avatarProperties),
-                videoProperties);
+                avatarUrlResolver, videoViewSupport);
     }
 
     @Test
@@ -282,7 +284,7 @@ class AdminVideoServiceTest {
             assertEquals(Duration.ofHours(2).getSeconds(), vo.getExpiresInSeconds());
             org.mockito.Mockito.clearInvocations(storageService);
         }
-        verify(videoMapper, never()).incrementViewCount(anyLong());
+        verify(videoMapper, never()).incrementViewCount(anyLong(), anyInt());
         verifyNoInteractions(reviewLogMapper);
     }
 
@@ -322,7 +324,6 @@ class AdminVideoServiceTest {
 
     @Test
     void shouldApprovePendingVideoAndWriteApproveLog() {
-        when(videoMapper.selectById(VIDEO_ID)).thenReturn(video(USER_ID, VideoStatus.PENDING_REVIEW, 3));
         when(videoMapper.updateForReview(anyLong(), anyInt(), anyInt(), anyInt(), anyLong(), any(), anyString(),
                 any())).thenReturn(1);
 
@@ -346,7 +347,6 @@ class AdminVideoServiceTest {
 
     @Test
     void shouldRejectPendingVideoWithTrimmedReasonAndKeepPublishTime() {
-        when(videoMapper.selectById(VIDEO_ID)).thenReturn(video(USER_ID, VideoStatus.PENDING_REVIEW, 3));
         when(videoMapper.updateForReview(anyLong(), anyInt(), anyInt(), anyInt(), anyLong(), any(), anyString(),
                 any())).thenReturn(1);
 
@@ -380,7 +380,6 @@ class AdminVideoServiceTest {
 
     @Test
     void shouldTakedownApprovedVideoWithReasonAndKeepPublishTime() {
-        when(videoMapper.selectById(VIDEO_ID)).thenReturn(video(USER_ID, VideoStatus.APPROVED, 4));
         when(videoMapper.updateForReview(anyLong(), anyInt(), anyInt(), anyInt(), anyLong(), any(), anyString(),
                 any())).thenReturn(1);
 
@@ -408,7 +407,6 @@ class AdminVideoServiceTest {
 
     @Test
     void shouldRelistTakenDownVideoClearingReasonAndKeepingPublishTime() {
-        when(videoMapper.selectById(VIDEO_ID)).thenReturn(video(USER_ID, VideoStatus.TAKEN_DOWN, 5));
         when(videoMapper.updateForReview(anyLong(), anyInt(), anyInt(), anyInt(), anyLong(), any(), anyString(),
                 any())).thenReturn(1);
 
@@ -439,8 +437,7 @@ class AdminVideoServiceTest {
 
     @Test
     void shouldReturnNotFoundWhenVideoDisappearsDuringReviewUpdate() {
-        when(videoMapper.selectById(VIDEO_ID)).thenReturn(video(USER_ID, VideoStatus.PENDING_REVIEW, 1))
-                .thenReturn(null);
+        when(videoMapper.selectById(VIDEO_ID)).thenReturn(null);
         when(videoMapper.updateForReview(anyLong(), anyInt(), anyInt(), anyInt(), anyLong(), any(), anyString(),
                 any())).thenReturn(0);
 
@@ -452,13 +449,13 @@ class AdminVideoServiceTest {
 
     @Test
     void shouldReturnNotFoundWhenReviewingMissingVideo() {
+        when(videoMapper.updateForReview(anyLong(), anyInt(), anyInt(), anyInt(), anyLong(), any(), anyString(),
+                any())).thenReturn(0);
         when(videoMapper.selectById(VIDEO_ID)).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.approve(ADMIN_ID, VIDEO_ID, 1));
 
         assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
-        verify(videoMapper, never()).updateForReview(anyLong(), anyInt(), anyInt(), anyInt(), anyLong(), any(),
-                anyString(), any());
         verifyNoInteractions(reviewLogMapper);
     }
 

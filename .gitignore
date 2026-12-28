@@ -8,3 +8,4 @@ logs/
 .DS_Store
 .env
 docs/superpowers/
+api-tests/
