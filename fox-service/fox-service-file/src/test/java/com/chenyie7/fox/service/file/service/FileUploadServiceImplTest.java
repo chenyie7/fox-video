@@ -278,20 +278,30 @@ class FileUploadServiceImplTest {
 
     @Test
     void shouldNormalizeUppercaseExtensionAndUseCanonicalContentType() {
-        String movPath = "VIDEO_SOURCE/2026/12/" + FILE_NO + ".mov";
+        String webmPath = "VIDEO_SOURCE/2026/12/" + FILE_NO + ".webm";
         when(snowflakeId.generate()).thenReturn(FILE_ID);
-        when(storageService.createMultipartUpload(movPath, "video/quicktime")).thenReturn(UPLOAD_ID);
-        InitUploadRequest request = initRequest("VIDEO_SOURCE", "CLIP.MOV", 10 * MB);
+        when(storageService.createMultipartUpload(webmPath, "video/webm")).thenReturn(UPLOAD_ID);
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "CLIP.WEBM", 10 * MB);
 
         InitUploadVO vo = fileUploadService.initUpload(USER_ID, request);
 
         assertEquals(FILE_NO, vo.getFileNo());
         ArgumentCaptor<FileUploadTask> captor = ArgumentCaptor.forClass(FileUploadTask.class);
         verify(taskMapper).insert(captor.capture());
-        assertEquals("CLIP.MOV", captor.getValue().getFileName());
-        assertEquals("video/quicktime", captor.getValue().getContentType());
-        assertEquals(movPath, captor.getValue().getStoragePath());
-        verify(storageService).createMultipartUpload(movPath, "video/quicktime");
+        assertEquals("CLIP.WEBM", captor.getValue().getFileName());
+        assertEquals("video/webm", captor.getValue().getContentType());
+        assertEquals(webmPath, captor.getValue().getStoragePath());
+        verify(storageService).createMultipartUpload(webmPath, "video/webm");
+    }
+
+    @Test
+    void shouldRejectMovVideoSourceExtension() {
+        InitUploadRequest request = initRequest("VIDEO_SOURCE", "CLIP.MOV", 10 * MB);
+
+        BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
+
+        assertEquals(FileErrorCode.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
+        verifyNoInteractions(storageService, taskMapper);
     }
 
     @Test

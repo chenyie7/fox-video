@@ -17,7 +17,7 @@ import com.chenyie7.fox.service.admin.dto.AdminResetPasswordRequest;
 import com.chenyie7.fox.service.admin.dto.AdminUpdateRequest;
 import com.chenyie7.fox.service.admin.service.AdminAccountService;
 import com.chenyie7.fox.service.admin.vo.AccountVO;
-import com.chenyie7.fox.service.admin.vo.PageVO;
+import com.chenyie7.fox.framework.query.PageVO;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

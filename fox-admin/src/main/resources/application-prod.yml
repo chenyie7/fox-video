@@ -16,3 +16,12 @@ spring:
 
 sa-token:
   jwt-secret-key: ${SA_TOKEN_JWT_SECRET}
+
+fox:
+  storage:
+    enabled: true
+    endpoint: ${STORAGE_ENDPOINT}
+    access-key: ${STORAGE_ACCESS_KEY}
+    secret-key: ${STORAGE_SECRET_KEY}
+    bucket: ${STORAGE_BUCKET:fox-video}
+    initialize-bucket: ${STORAGE_INITIALIZE_BUCKET:false}

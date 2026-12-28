@@ -76,7 +76,7 @@ public class FileUploadProperties {
      */
     public static Map<String, ScenePolicy> defaultScenes() {
         Map<String, ScenePolicy> scenes = new LinkedHashMap<>(8);
-        scenes.put("VIDEO_SOURCE", createScene(DataSize.ofGigabytes(50), "mp4", "mov", "webm"));
+        scenes.put("VIDEO_SOURCE", createScene(DataSize.ofGigabytes(50), "mp4", "webm"));
         scenes.put("VIDEO_COVER", createScene(DataSize.ofMegabytes(5), "jpg", "jpeg", "png", "webp"));
         scenes.put("AVATAR", createScene(DataSize.ofMegabytes(5), "jpg", "jpeg", "png", "webp"));
         return scenes;

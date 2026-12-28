@@ -1,4 +1,4 @@
-package com.chenyie7.fox.service.admin.vo;
+package com.chenyie7.fox.framework.query;
 
 import java.util.List;
 import lombok.AccessLevel;
@@ -7,10 +7,10 @@ import lombok.Getter;
 import lombok.ToString;
 
 /**
- * 分页返回结果。
+ * 通用分页返回结果。
  *
  * @author chenyie7
- * @since 2026-12-25
+ * @since 2026-12-28
  */
 @Getter
 @ToString

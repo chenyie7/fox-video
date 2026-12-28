@@ -9,7 +9,7 @@ import com.chenyie7.fox.service.admin.dto.AdminUpdateRequest;
 import com.chenyie7.fox.service.admin.dto.IdRequest;
 import com.chenyie7.fox.service.admin.service.AdminAccountService;
 import com.chenyie7.fox.service.admin.vo.AccountVO;
-import com.chenyie7.fox.service.admin.vo.PageVO;
+import com.chenyie7.fox.framework.query.PageVO;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
