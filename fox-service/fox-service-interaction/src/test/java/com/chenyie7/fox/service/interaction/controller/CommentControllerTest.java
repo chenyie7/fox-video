@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.config.JacksonConfig;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
@@ -32,8 +33,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import tools.jackson.databind.json.JsonMapper;
 
 class CommentControllerTest {
 
@@ -51,8 +54,11 @@ class CommentControllerTest {
     void setUp() {
         commentService = mock(CommentService.class);
         currentUserProvider = mock(CurrentUserProvider.class);
+        JsonMapper.Builder builder = JsonMapper.builder();
+        JacksonConfig.configureLongToString(builder);
         mockMvc = MockMvcBuilders.standaloneSetup(new CommentController(commentService, currentUserProvider))
                 .setControllerAdvice(new GlobalExceptionHandler())
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(builder))
                 .build();
     }
 
@@ -72,6 +78,7 @@ class CommentControllerTest {
                 .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn/avatar.png"))
                 .andExpect(jsonPath("$.data.content").value("hello"))
                 .andExpect(jsonPath("$.data.createTime").value("2026-12-25T10:00:00"))
+                .andExpect(jsonPath("$.data.replyCount").isNumber())
                 .andExpect(jsonPath("$.data.replyCount").value(0))
                 .andExpect(jsonPath("$.data.previewReplies").isArray())
                 .andExpect(jsonPath("$.data.videoId").doesNotExist());
@@ -277,6 +284,7 @@ class CommentControllerTest {
                 .andExpect(jsonPath("$.data.records[0].commentId").isString())
                 .andExpect(jsonPath("$.data.records[0].commentId").value("456"))
                 .andExpect(jsonPath("$.data.records[0].userId").isString())
+                .andExpect(jsonPath("$.data.records[0].replyCount").isNumber())
                 .andExpect(jsonPath("$.data.records[0].replyCount").value(3))
                 .andExpect(jsonPath("$.data.records[0].previewReplies[0].commentId").isString())
                 .andExpect(jsonPath("$.data.records[0].previewReplies[0].commentId").value("789"))
