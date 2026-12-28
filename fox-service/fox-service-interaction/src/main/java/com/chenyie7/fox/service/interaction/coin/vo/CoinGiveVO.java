@@ -24,15 +24,15 @@ public class CoinGiveVO {
     /**
      * 本次投币数量
      */
-    private int coinAmount;
+    private Integer coinAmount;
 
     /**
-     * 当前用户对该目标累计已投硬币数
+     * 当前用户对该目标累计已投硬币数（统计数值使用基本类型，保证 JSON 序列化为数字而非字符串）
      */
     private long myCoins;
 
     /**
-     * 该目标累计总投币数
+     * 该目标累计总投币数（统计数值使用基本类型，保证 JSON 序列化为数字而非字符串）
      */
     private long totalCoins;
 }

@@ -70,6 +70,11 @@ public final class CoinConstants {
      */
     public static final int COIN_SCALE = 1;
 
+    /**
+     * 投币目标类型最大长度（与 fox_coin_ledger.target_type 列定义一致）
+     */
+    public static final int MAX_TARGET_TYPE_LENGTH = 32;
+
     private CoinConstants() {
     }
 }

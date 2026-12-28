@@ -50,7 +50,7 @@ public class CoinService implements CoinAccountApi {
 
     private final CoinDateProvider coinDateProvider;
 
-    private final ObjectProvider<CoinTargetResolver> coinTargetResolvers;
+    private final ObjectProvider<CoinTargetResolver> coinTargetResolverProvider;
 
     /**
      * 注册赠送：建账户余额 10.0、置当日已领每日登录币并写 REGISTER_BONUS 流水；按 user_id 唯一索引幂等。
@@ -161,7 +161,8 @@ public class CoinService implements CoinAccountApi {
      */
     public CoinTargetVO getTargetCoins(Long userId, String targetType, Long targetId) {
         String normalizedTargetType = StringUtils.trimToNull(targetType);
-        if (normalizedTargetType == null || targetId == null) {
+        if (normalizedTargetType == null || normalizedTargetType.length() > CoinConstants.MAX_TARGET_TYPE_LENGTH
+                || targetId == null || targetId <= 0) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "投币目标参数不合法");
         }
         CoinTargetVO vo = new CoinTargetVO();
@@ -196,11 +197,12 @@ public class CoinService implements CoinAccountApi {
         if (request == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "投币请求不能为空");
         }
-        if (StringUtils.trimToNull(request.getTargetType()) == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "目标类型不能为空");
+        String targetType = StringUtils.trimToNull(request.getTargetType());
+        if (targetType == null || targetType.length() > CoinConstants.MAX_TARGET_TYPE_LENGTH) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "目标类型不合法");
         }
-        if (request.getTargetId() == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "目标ID不能为空");
+        if (request.getTargetId() == null || request.getTargetId() <= 0) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "目标ID不合法");
         }
         Integer coinAmount = request.getCoinAmount();
         if (coinAmount == null
@@ -223,7 +225,7 @@ public class CoinService implements CoinAccountApi {
     }
 
     private CoinTargetResolver findResolver(String targetType) {
-        Iterator<CoinTargetResolver> iterator = coinTargetResolvers.orderedStream().iterator();
+        Iterator<CoinTargetResolver> iterator = coinTargetResolverProvider.orderedStream().iterator();
         while (iterator.hasNext()) {
             CoinTargetResolver resolver = iterator.next();
             if (targetType.equals(resolver.targetType())) {

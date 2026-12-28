@@ -1,6 +1,7 @@
 package com.chenyie7.fox.service.interaction.coin.controller;
 
 import com.chenyie7.fox.common.result.Result;
+import com.chenyie7.fox.service.interaction.coin.constant.CoinConstants;
 import com.chenyie7.fox.service.interaction.coin.dto.CoinGiveRequest;
 import com.chenyie7.fox.service.interaction.coin.dto.CoinLedgerQuery;
 import com.chenyie7.fox.service.interaction.coin.service.CoinService;
@@ -12,6 +13,8 @@ import com.chenyie7.fox.service.user.security.CurrentUserProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,8 +61,11 @@ public class CoinController {
      */
     @GetMapping("/target")
     public Result<CoinTargetVO> target(
-            @RequestParam("targetType") @NotBlank(message = "目标类型不能为空") String targetType,
-            @RequestParam("targetId") @NotNull(message = "目标ID不能为空") Long targetId) {
+            @RequestParam("targetType") @NotBlank(message = "目标类型不能为空")
+            @Size(max = CoinConstants.MAX_TARGET_TYPE_LENGTH, message = "目标类型长度不能超过 32 位")
+            String targetType,
+            @RequestParam("targetId") @NotNull(message = "目标ID不能为空")
+            @Positive(message = "目标ID必须为正数") Long targetId) {
         Long userId = currentUserProvider.getUserId();
         return Result.ok(coinService.getTargetCoins(userId, targetType, targetId));
     }

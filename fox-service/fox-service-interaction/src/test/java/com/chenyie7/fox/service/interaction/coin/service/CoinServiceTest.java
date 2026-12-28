@@ -201,7 +201,7 @@ class CoinServiceTest {
         CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(1));
 
         assertEquals(new BigDecimal("9.0"), vo.getCoinBalance());
-        assertEquals(1, vo.getCoinAmount());
+        assertEquals(Integer.valueOf(1), vo.getCoinAmount());
         assertEquals(1L, vo.getMyCoins());
         assertEquals(1L, vo.getTotalCoins());
 
@@ -245,7 +245,7 @@ class CoinServiceTest {
         CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(2));
 
         assertEquals(new BigDecimal("8.0"), vo.getCoinBalance());
-        assertEquals(2, vo.getCoinAmount());
+        assertEquals(Integer.valueOf(2), vo.getCoinAmount());
         assertEquals(2L, vo.getMyCoins());
         verify(coinAccountMapper).updateBalance(11L, new BigDecimal("8.0"));
         verify(coinAccountMapper).updateBalance(21L, new BigDecimal("0.2"));
@@ -383,22 +383,80 @@ class CoinServiceTest {
     }
 
     @Test
-    void shouldRejectBlankTargetTypeAndMissingTargetIdAndNullRequest() {
-        CoinGiveRequest blankType = giveRequest(1);
-        blankType.setTargetType("  ");
-        BizException typeEx = assertThrows(BizException.class,
-                () -> coinService.giveCoin(USER_ID, blankType));
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), typeEx.getCode());
+    void shouldRejectZeroCoinAmountBeforeResolvingTarget() {
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, giveRequest(0)));
 
-        CoinGiveRequest missingTarget = giveRequest(1);
-        missingTarget.setTargetId(null);
-        BizException targetEx = assertThrows(BizException.class,
-                () -> coinService.giveCoin(USER_ID, missingTarget));
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), targetEx.getCode());
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
 
-        BizException nullEx = assertThrows(BizException.class,
+    @Test
+    void shouldRejectNullCoinAmountBeforeResolvingTarget() {
+        CoinGiveRequest request = giveRequest(1);
+        request.setCoinAmount(null);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, request));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectBlankTargetTypeWhenGivingCoin() {
+        CoinGiveRequest request = giveRequest(1);
+        request.setTargetType("  ");
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, request));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectTooLongTargetTypeWhenGivingCoin() {
+        CoinGiveRequest request = giveRequest(1);
+        request.setTargetType("A".repeat(CoinConstants.MAX_TARGET_TYPE_LENGTH + 1));
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, request));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectMissingTargetIdWhenGivingCoin() {
+        CoinGiveRequest request = giveRequest(1);
+        request.setTargetId(null);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, request));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectNonPositiveTargetIdWhenGivingCoin() {
+        CoinGiveRequest request = giveRequest(1);
+        request.setTargetId(0L);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, request));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectNullRequestWhenGivingCoin() {
+        BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, null));
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), nullEx.getCode());
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -451,14 +509,39 @@ class CoinServiceTest {
     }
 
     @Test
-    void shouldRejectTargetQueryWhenParametersInvalid() {
-        BizException typeEx = assertThrows(BizException.class,
+    void shouldRejectBlankTargetTypeWhenQueryingTargetCoins() {
+        BizException ex = assertThrows(BizException.class,
                 () -> coinService.getTargetCoins(USER_ID, " ", TARGET_ID));
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), typeEx.getCode());
 
-        BizException idEx = assertThrows(BizException.class,
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectTooLongTargetTypeWhenQueryingTargetCoins() {
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.getTargetCoins(USER_ID,
+                        "A".repeat(CoinConstants.MAX_TARGET_TYPE_LENGTH + 1), TARGET_ID));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectMissingTargetIdWhenQueryingTargetCoins() {
+        BizException ex = assertThrows(BizException.class,
                 () -> coinService.getTargetCoins(USER_ID, VIDEO, null));
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), idEx.getCode());
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectNonPositiveTargetIdWhenQueryingTargetCoins() {
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.getTargetCoins(USER_ID, VIDEO, -1L));
+
+        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(coinLedgerMapper);
     }
 
@@ -503,10 +586,22 @@ class CoinServiceTest {
     }
 
     @Test
-    void shouldThrowNpeWhenUserIdOrQueryNull() {
+    void shouldThrowNpeWhenInitOnRegisterUserIdNull() {
         assertThrows(NullPointerException.class, () -> coinService.initOnRegister(null));
+    }
+
+    @Test
+    void shouldThrowNpeWhenGrantDailyLoginCoinUserIdNull() {
         assertThrows(NullPointerException.class, () -> coinService.grantDailyLoginCoin(null));
+    }
+
+    @Test
+    void shouldThrowNpeWhenGiveCoinUserIdNull() {
         assertThrows(NullPointerException.class, () -> coinService.giveCoin(null, giveRequest(1)));
+    }
+
+    @Test
+    void shouldThrowNpeWhenListLedgerQueryNull() {
         assertThrows(NullPointerException.class, () -> coinService.listLedger(USER_ID, null));
     }
 

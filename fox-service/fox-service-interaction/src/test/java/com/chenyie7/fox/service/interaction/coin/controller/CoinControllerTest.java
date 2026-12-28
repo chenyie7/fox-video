@@ -100,6 +100,25 @@ class CoinControllerTest {
     }
 
     @Test
+    void shouldReturnBadRequestWhenGiveTargetTypeTooLong() throws Exception {
+        mockMvc.perform(post("/api/coin/give").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"VIDEO_VIDEO_VIDEO_VIDEO_VIDEO_VIDEO_VIDEO\","
+                                + "\"targetId\":100,\"coinAmount\":1}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(coinService, currentUserProvider);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenGiveTargetIdNotPositive() throws Exception {
+        mockMvc.perform(post("/api/coin/give").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"VIDEO\",\"targetId\":0,\"coinAmount\":1}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(coinService, currentUserProvider);
+    }
+
+    @Test
     void shouldReturnBizErrorCodeWhenGiveCoinFails() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(coinService.giveCoin(eq(USER_ID), any(CoinGiveRequest.class)))
@@ -145,6 +164,16 @@ class CoinControllerTest {
     @Test
     void shouldReturnBadRequestWhenTargetQueryMissingParam() throws Exception {
         mockMvc.perform(get("/api/coin/target").param("targetType", "VIDEO"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(coinService, currentUserProvider);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTargetQueryTargetIdNotPositive() throws Exception {
+        mockMvc.perform(get("/api/coin/target")
+                        .param("targetType", "VIDEO")
+                        .param("targetId", "-1"))
                 .andExpect(jsonPath("$.code").value("A10000"));
 
         verifyNoInteractions(coinService, currentUserProvider);
