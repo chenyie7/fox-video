@@ -1,13 +1,13 @@
 package com.chenyie7.fox.service.interaction.controller;
 
 import com.chenyie7.fox.common.result.Result;
+import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.dto.DeleteCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.RootCommentQuery;
 import com.chenyie7.fox.service.interaction.service.CommentService;
-import com.chenyie7.fox.service.interaction.vo.PageVO;
 import com.chenyie7.fox.service.interaction.vo.ReplyCommentVO;
 import com.chenyie7.fox.service.interaction.vo.RootCommentVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;

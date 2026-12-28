@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.interaction.dto;
 
+import com.chenyie7.fox.service.interaction.constant.CommentConstants;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -22,6 +23,6 @@ public class ReplyCommentRequest {
     private Long replyToId;
 
     @NotBlank(message = "评论内容不能为空")
-    @Size(max = 1000, message = "评论内容不能超过 1000 字")
+    @Size(max = CommentConstants.MAX_CONTENT_LENGTH, message = CommentConstants.CONTENT_TOO_LONG_MESSAGE)
     private String content;
 }

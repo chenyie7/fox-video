@@ -38,7 +38,7 @@ public class UserQueryApiImpl implements UserQueryApi {
         if (distinctIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        List<User> users = userMapper.selectBatchIds(distinctIds);
+        List<User> users = userMapper.selectByIds(distinctIds);
         if (users == null || users.isEmpty()) {
             return Collections.emptyMap();
         }

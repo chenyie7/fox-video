@@ -8,7 +8,7 @@ CREATE TABLE fox_comment (
     reply_to_id      bigint,
     reply_to_user_id bigint,
     content          varchar(1000) NOT NULL,
-    reply_count      integer       NOT NULL DEFAULT 0,
+    reply_count      bigint        NOT NULL DEFAULT 0,
     is_deleted       boolean       NOT NULL DEFAULT false,
     create_time      timestamp     NOT NULL DEFAULT now(),
     update_time      timestamp     NOT NULL DEFAULT now(),

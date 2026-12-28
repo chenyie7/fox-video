@@ -45,7 +45,7 @@ class UserQueryApiTest {
     void shouldReturnBriefsWithResolvedAvatarAndKeepDisabledUserWhenBatchGetByIds() {
         User normal = user(1L, 9001L, "小明", "/avatar/a.png", UserStatus.NORMAL);
         User disabled = user(2L, 9002L, "封禁用户", "/avatar/b.png", UserStatus.DISABLED);
-        when(userMapper.selectBatchIds(any())).thenReturn(List.of(normal, disabled));
+        when(userMapper.selectByIds(any())).thenReturn(List.of(normal, disabled));
 
         Map<Long, UserBrief> result = userQueryApi.batchGetByIds(Arrays.asList(1L, 2L));
 
@@ -78,7 +78,7 @@ class UserQueryApiTest {
 
     @Test
     void shouldDeduplicateIdsAndOmitMissingUsersWhenBatchGetByIds() {
-        when(userMapper.selectBatchIds(any())).thenReturn(List.of(user(1L, 9001L, "小明", "/avatar/a.png",
+        when(userMapper.selectByIds(any())).thenReturn(List.of(user(1L, 9001L, "小明", "/avatar/a.png",
                 UserStatus.NORMAL)));
 
         Map<Long, UserBrief> result = userQueryApi.batchGetByIds(Arrays.asList(1L, 1L, 2L));
@@ -87,27 +87,27 @@ class UserQueryApiTest {
         assertTrue(result.containsKey(1L));
         assertFalse(result.containsKey(2L));
         ArgumentCaptor<Collection<Long>> captor = ArgumentCaptor.forClass(Collection.class);
-        verify(userMapper).selectBatchIds(captor.capture());
+        verify(userMapper).selectByIds(captor.capture());
         assertEquals(List.of(1L, 2L), List.copyOf(captor.getValue()));
     }
 
     @Test
     void shouldReturnEmptyMapWhenMapperReturnsNoUsers() {
-        when(userMapper.selectBatchIds(any())).thenReturn(Collections.emptyList());
+        when(userMapper.selectByIds(any())).thenReturn(Collections.emptyList());
 
         assertTrue(userQueryApi.batchGetByIds(List.of(1L)).isEmpty());
     }
 
     @Test
     void shouldReturnEmptyMapWhenMapperReturnsNull() {
-        when(userMapper.selectBatchIds(any())).thenReturn(null);
+        when(userMapper.selectByIds(any())).thenReturn(null);
 
         assertTrue(userQueryApi.batchGetByIds(List.of(1L)).isEmpty());
     }
 
     @Test
     void shouldSkipNullEntitiesWhenBuildingBriefs() {
-        when(userMapper.selectBatchIds(any())).thenReturn(Arrays.asList(null,
+        when(userMapper.selectByIds(any())).thenReturn(Arrays.asList(null,
                 user(3L, 9003L, "小红", "/avatar/c.png", UserStatus.NORMAL)));
 
         Map<Long, UserBrief> result = userQueryApi.batchGetByIds(List.of(3L));

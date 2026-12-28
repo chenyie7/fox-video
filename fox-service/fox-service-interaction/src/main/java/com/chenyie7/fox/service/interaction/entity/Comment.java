@@ -46,5 +46,5 @@ public class Comment extends BaseEntity {
     /**
      * 一级评论所属未删除回复数（不含已删除占位）
      */
-    private Integer replyCount;
+    private Long replyCount;
 }

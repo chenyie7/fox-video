@@ -16,13 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
+import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.RootCommentQuery;
 import com.chenyie7.fox.service.interaction.exception.CommentErrorCode;
 import com.chenyie7.fox.service.interaction.service.CommentService;
-import com.chenyie7.fox.service.interaction.vo.PageVO;
 import com.chenyie7.fox.service.interaction.vo.ReplyCommentVO;
 import com.chenyie7.fox.service.interaction.vo.RootCommentVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -261,7 +261,7 @@ class CommentControllerTest {
         preview.setContent("preview");
         preview.setDeleted(false);
         RootCommentVO root = rootCommentVO();
-        root.setReplyCount(3);
+        root.setReplyCount(3L);
         root.setPreviewReplies(List.of(preview));
         when(commentService.listRoots(any(RootCommentQuery.class)))
                 .thenReturn(PageVO.of(List.of(root), 1L, 2L, 10L));
@@ -388,7 +388,7 @@ class CommentControllerTest {
         vo.setAvatarUrl("https://cdn/avatar.png");
         vo.setContent("hello");
         vo.setCreateTime(CREATE_TIME);
-        vo.setReplyCount(0);
+        vo.setReplyCount(0L);
         vo.setPreviewReplies(List.of());
         return vo;
     }

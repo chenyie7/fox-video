@@ -3,7 +3,9 @@ package com.chenyie7.fox.service.interaction.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.api.CommentTargetResolver;
+import com.chenyie7.fox.service.interaction.constant.CommentConstants;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentRequest;
@@ -11,7 +13,6 @@ import com.chenyie7.fox.service.interaction.dto.RootCommentQuery;
 import com.chenyie7.fox.service.interaction.entity.Comment;
 import com.chenyie7.fox.service.interaction.exception.CommentErrorCode;
 import com.chenyie7.fox.service.interaction.mapper.CommentMapper;
-import com.chenyie7.fox.service.interaction.vo.PageVO;
 import com.chenyie7.fox.service.interaction.vo.ReplyCommentVO;
 import com.chenyie7.fox.service.interaction.vo.RootCommentVO;
 import com.chenyie7.fox.service.user.api.UserBrief;
@@ -36,8 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CommentService {
 
-    private static final int MAX_CONTENT_LENGTH = 1000;
-
     private static final int PREVIEW_REPLY_LIMIT = 2;
 
     private static final String DELETED_USER_NICKNAME = "已注销用户";
@@ -53,6 +52,7 @@ public class CommentService {
     /**
      * 发表一级评论。
      */
+    @Transactional
     public RootCommentVO publish(Long currentUserId, PublishCommentRequest request) {
         if (request == null || request.getVideoId() == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "视频ID不能为空");
@@ -66,7 +66,7 @@ public class CommentService {
         comment.setVideoId(request.getVideoId());
         comment.setUserId(currentUserId);
         comment.setContent(content);
-        comment.setReplyCount(0);
+        comment.setReplyCount(0L);
         comment.setDeleted(false);
         commentMapper.insert(comment);
         Map<Long, UserBrief> users = loadUsers(Collections.singletonList(currentUserId));
@@ -83,26 +83,22 @@ public class CommentService {
         }
         String content = normalizeContent(request.getContent());
         Long rootId = request.getRootId();
-        Comment root = commentMapper.selectLiveRootById(rootId);
-        if (root == null) {
+        Comment lockedRoot = commentMapper.selectRootForUpdate(rootId);
+        if (lockedRoot == null || Boolean.TRUE.equals(lockedRoot.getDeleted())) {
             throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
         }
-        Long ownerId = resolveCommentableOwnerId(root.getVideoId());
+        Long ownerId = resolveCommentableOwnerId(lockedRoot.getVideoId());
         if (ownerId == null) {
             throw new BizException(CommentErrorCode.TARGET_NOT_FOUND);
         }
         Comment target = null;
         Long replyToId = request.getReplyToId();
         if (replyToId != null) {
-            target = commentMapper.selectByIdIncludingDeleted(replyToId);
+            target = commentMapper.selectReplyForUpdate(replyToId);
             if (target == null || Boolean.TRUE.equals(target.getDeleted())
                     || target.getRootId() == null || !rootId.equals(target.getRootId())) {
                 throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
             }
-        }
-        Comment lockedRoot = commentMapper.selectRootForUpdate(rootId);
-        if (lockedRoot == null || Boolean.TRUE.equals(lockedRoot.getDeleted())) {
-            throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
         }
         Comment reply = new Comment();
         reply.setVideoId(lockedRoot.getVideoId());
@@ -113,7 +109,7 @@ public class CommentService {
             reply.setReplyToUserId(target.getUserId());
         }
         reply.setContent(content);
-        reply.setReplyCount(0);
+        reply.setReplyCount(0L);
         reply.setDeleted(false);
         commentMapper.insert(reply);
         commentMapper.incrementRootReplyCount(rootId);
@@ -291,8 +287,8 @@ public class CommentService {
         if (trimmed.isEmpty()) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "评论内容不能为空");
         }
-        if (trimmed.length() > MAX_CONTENT_LENGTH) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "评论内容不能超过 1000 字");
+        if (trimmed.length() > CommentConstants.MAX_CONTENT_LENGTH) {
+            throw new BizException(CommonErrorCode.BAD_REQUEST, CommentConstants.CONTENT_TOO_LONG_MESSAGE);
         }
         return trimmed;
     }
@@ -331,7 +327,7 @@ public class CommentService {
         vo.setAvatarUrl(displayAvatarUrl(comment.getUserId(), users));
         vo.setContent(comment.getContent());
         vo.setCreateTime(comment.getCreateTime());
-        vo.setReplyCount(comment.getReplyCount() == null ? 0 : comment.getReplyCount());
+        vo.setReplyCount(comment.getReplyCount() == null ? 0L : comment.getReplyCount());
         List<ReplyCommentVO> previewVOs = new ArrayList<>(previews.size());
         for (Comment preview : previews) {
             if (preview != null) {

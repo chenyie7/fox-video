@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -18,6 +19,7 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.api.CommentTargetResolver;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
@@ -26,7 +28,6 @@ import com.chenyie7.fox.service.interaction.dto.RootCommentQuery;
 import com.chenyie7.fox.service.interaction.entity.Comment;
 import com.chenyie7.fox.service.interaction.exception.CommentErrorCode;
 import com.chenyie7.fox.service.interaction.mapper.CommentMapper;
-import com.chenyie7.fox.service.interaction.vo.PageVO;
 import com.chenyie7.fox.service.interaction.vo.ReplyCommentVO;
 import com.chenyie7.fox.service.interaction.vo.RootCommentVO;
 import com.chenyie7.fox.service.user.api.UserBrief;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
@@ -98,7 +100,7 @@ class CommentServiceTest {
         assertEquals("https://cdn/a.png", result.getAvatarUrl());
         assertEquals("hello", result.getContent());
         assertEquals(NOW, result.getCreateTime());
-        assertEquals(0, result.getReplyCount());
+        assertEquals(0L, result.getReplyCount());
         assertTrue(result.getPreviewReplies().isEmpty());
         ArgumentCaptor<Comment> captor = ArgumentCaptor.forClass(Comment.class);
         verify(commentMapper).insert(captor.capture());
@@ -109,7 +111,7 @@ class CommentServiceTest {
         assertNull(inserted.getReplyToId());
         assertNull(inserted.getReplyToUserId());
         assertEquals("hello", inserted.getContent());
-        assertEquals(0, inserted.getReplyCount());
+        assertEquals(0L, inserted.getReplyCount());
         assertFalse(inserted.getDeleted());
     }
 
@@ -202,7 +204,6 @@ class CommentServiceTest {
     void shouldReplyDirectlyToRootAndIncrementReplyCount() {
         stubRootForReply();
         Comment root = root(ROOT_ID, VIDEO_ID, 2L, 2, false);
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(root);
         when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
         when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(root);
         doAnswer(invocation -> {
@@ -236,7 +237,7 @@ class CommentServiceTest {
         assertNull(inserted.getReplyToId());
         assertNull(inserted.getReplyToUserId());
         assertEquals("hi", inserted.getContent());
-        assertEquals(0, inserted.getReplyCount());
+        assertEquals(0L, inserted.getReplyCount());
         assertFalse(inserted.getDeleted());
         verify(commentMapper).incrementRootReplyCount(ROOT_ID);
     }
@@ -245,11 +246,10 @@ class CommentServiceTest {
     void shouldReplyToReplyWithinRootAndRecordReplyTarget() {
         Comment root = root(ROOT_ID, VIDEO_ID, 2L, 2, false);
         Comment target = reply(150L, VIDEO_ID, 3L, ROOT_ID, null, null, "target", false);
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(root);
         when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
-        when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
-        when(commentMapper.selectByIdIncludingDeleted(150L)).thenReturn(target);
         when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(root);
+        when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
+        when(commentMapper.selectReplyForUpdate(150L)).thenReturn(target);
         doAnswer(invocation -> {
             Comment inserted = invocation.getArgument(0);
             inserted.setId(REPLY_ID);
@@ -275,14 +275,38 @@ class CommentServiceTest {
     }
 
     @Test
+    void shouldLockRootBeforeTargetReplyWhenReplyingToReply() {
+        Comment root = root(ROOT_ID, VIDEO_ID, 2L, 2, false);
+        Comment target = reply(150L, VIDEO_ID, 3L, ROOT_ID, null, null, "target", false);
+        when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
+        when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(root);
+        when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
+        when(commentMapper.selectReplyForUpdate(150L)).thenReturn(target);
+        doAnswer(invocation -> {
+            Comment inserted = invocation.getArgument(0);
+            inserted.setId(REPLY_ID);
+            inserted.setCreateTime(NOW);
+            return 1;
+        }).when(commentMapper).insert(any(Comment.class));
+        when(userQueryApi.batchGetByIds(anyCollection())).thenReturn(Collections.emptyMap());
+
+        commentService.reply(5L, replyRequest(ROOT_ID, 150L, "hi"));
+
+        InOrder order = inOrder(commentMapper);
+        order.verify(commentMapper).selectRootForUpdate(ROOT_ID);
+        order.verify(commentMapper).selectReplyForUpdate(150L);
+        order.verify(commentMapper).insert(any(Comment.class));
+        order.verify(commentMapper).incrementRootReplyCount(ROOT_ID);
+    }
+
+    @Test
     void shouldFallbackToDeletedUserWhenReplyTargetUserMissing() {
         Comment root = root(ROOT_ID, VIDEO_ID, 2L, 1, false);
         Comment target = reply(150L, VIDEO_ID, 3L, ROOT_ID, null, null, "target", false);
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(root);
         when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
-        when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
-        when(commentMapper.selectByIdIncludingDeleted(150L)).thenReturn(target);
         when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(root);
+        when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
+        when(commentMapper.selectReplyForUpdate(150L)).thenReturn(target);
         doAnswer(invocation -> {
             Comment inserted = invocation.getArgument(0);
             inserted.setId(REPLY_ID);
@@ -301,7 +325,7 @@ class CommentServiceTest {
 
     @Test
     void shouldThrowCommentNotFoundWhenReplyRootMissing() {
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(null);
+        when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "hi")));
@@ -313,7 +337,7 @@ class CommentServiceTest {
 
     @Test
     void shouldThrowTargetNotFoundWhenReplyTargetVideoNotCommentable() {
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
+        when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
         when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
         when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(null);
 
@@ -326,7 +350,7 @@ class CommentServiceTest {
 
     @Test
     void shouldThrowTargetNotFoundWhenReplyWithoutResolverImplementation() {
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
+        when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
 
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "hi")));
@@ -338,7 +362,7 @@ class CommentServiceTest {
     @Test
     void shouldThrowCommentNotFoundWhenReplyTargetMissing() {
         stubReplyPreconditions();
-        when(commentMapper.selectByIdIncludingDeleted(150L)).thenReturn(null);
+        when(commentMapper.selectReplyForUpdate(150L)).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, 150L, "hi")));
@@ -350,7 +374,7 @@ class CommentServiceTest {
     @Test
     void shouldThrowCommentNotFoundWhenReplyTargetDeleted() {
         stubReplyPreconditions();
-        when(commentMapper.selectByIdIncludingDeleted(150L))
+        when(commentMapper.selectReplyForUpdate(150L))
                 .thenReturn(reply(150L, VIDEO_ID, 3L, ROOT_ID, null, null, "", true));
 
         BizException ex = assertThrows(BizException.class,
@@ -363,7 +387,7 @@ class CommentServiceTest {
     @Test
     void shouldThrowCommentNotFoundWhenReplyTargetIsRootComment() {
         stubReplyPreconditions();
-        when(commentMapper.selectByIdIncludingDeleted(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
+        when(commentMapper.selectReplyForUpdate(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
 
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, ROOT_ID, "hi")));
@@ -375,7 +399,7 @@ class CommentServiceTest {
     @Test
     void shouldThrowCommentNotFoundWhenReplyTargetInAnotherRoot() {
         stubReplyPreconditions();
-        when(commentMapper.selectByIdIncludingDeleted(150L))
+        when(commentMapper.selectReplyForUpdate(150L))
                 .thenReturn(reply(150L, VIDEO_ID, 3L, 999L, null, null, "other", false));
 
         BizException ex = assertThrows(BizException.class,
@@ -386,12 +410,8 @@ class CommentServiceTest {
     }
 
     @Test
-    void shouldThrowCommentNotFoundWhenReplyRootDeletedBeforeLock() {
-        Comment root = root(ROOT_ID, VIDEO_ID, 2L, 0, false);
+    void shouldThrowCommentNotFoundWhenReplyRootDeletedUnderLock() {
         Comment deletedRoot = root(ROOT_ID, VIDEO_ID, 2L, 0, true);
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(root);
-        when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
-        when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
         when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(deletedRoot);
 
         BizException ex = assertThrows(BizException.class,
@@ -400,6 +420,7 @@ class CommentServiceTest {
         assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
         verify(commentMapper, never()).incrementRootReplyCount(any());
+        verifyNoInteractions(targetResolverProvider, userQueryApi);
     }
 
     @Test
@@ -654,7 +675,7 @@ class CommentServiceTest {
         assertEquals("作者一", first.getNickname());
         assertEquals("https://cdn/1.png", first.getAvatarUrl());
         assertEquals("root-one", first.getContent());
-        assertEquals(3, first.getReplyCount());
+        assertEquals(3L, first.getReplyCount());
         assertEquals(NOW, first.getCreateTime());
         assertEquals(2, first.getPreviewReplies().size());
         ReplyCommentVO firstPreview = first.getPreviewReplies().get(0);
@@ -680,7 +701,7 @@ class CommentServiceTest {
         RootCommentVO second = result.getRecords().get(1);
         assertEquals("101", second.getCommentId());
         assertEquals("9002", second.getUserId());
-        assertEquals(0, second.getReplyCount());
+        assertEquals(0L, second.getReplyCount());
         assertTrue(second.getPreviewReplies().isEmpty());
         verify(userQueryApi).batchGetByIds(anyCollection());
     }
@@ -842,7 +863,7 @@ class CommentServiceTest {
     }
 
     private void stubReplyPreconditions() {
-        when(commentMapper.selectLiveRootById(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
+        when(commentMapper.selectRootForUpdate(ROOT_ID)).thenReturn(root(ROOT_ID, VIDEO_ID, 2L, 0, false));
         when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
         when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
     }
@@ -853,7 +874,7 @@ class CommentServiceTest {
         comment.setVideoId(videoId);
         comment.setUserId(userId);
         comment.setContent("root-content");
-        comment.setReplyCount(replyCount);
+        comment.setReplyCount((long) replyCount);
         comment.setDeleted(deleted);
         comment.setCreateTime(NOW);
         return comment;
@@ -869,7 +890,7 @@ class CommentServiceTest {
         comment.setReplyToId(replyToId);
         comment.setReplyToUserId(replyToUserId);
         comment.setContent(content);
-        comment.setReplyCount(0);
+        comment.setReplyCount(0L);
         comment.setDeleted(deleted);
         comment.setCreateTime(NOW);
         return comment;
