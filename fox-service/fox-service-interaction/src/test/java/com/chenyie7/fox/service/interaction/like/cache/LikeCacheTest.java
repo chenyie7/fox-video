@@ -101,6 +101,15 @@ class LikeCacheTest {
     }
 
     @Test
+    void shouldDeleteKeyAndReturnNullWhenCachedCountNegative() {
+        when(valueOperations.get(COUNT_KEY)).thenReturn("-1");
+
+        assertNull(cache.getCount(TYPE, TARGET_ID));
+
+        verify(redisTemplate).delete(COUNT_KEY);
+    }
+
+    @Test
     void shouldDeleteKeyAndReturnNullWhenReadingCountFails() {
         when(valueOperations.get(COUNT_KEY)).thenThrow(new RuntimeException("redis down"));
 

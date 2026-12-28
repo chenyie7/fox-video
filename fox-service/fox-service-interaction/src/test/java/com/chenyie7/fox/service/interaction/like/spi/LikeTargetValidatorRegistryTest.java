@@ -104,7 +104,8 @@ class LikeTargetValidatorRegistryTest {
         }
     }
 
-    private LikeTargetValidator validator(LikeTargetType targetType) {        return new LikeTargetValidator() {
+    private LikeTargetValidator validator(LikeTargetType targetType) {
+        return new LikeTargetValidator() {
             @Override
             public LikeTargetType targetType() {
                 return targetType;

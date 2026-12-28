@@ -86,7 +86,13 @@ public class LikeCache {
             return null;
         }
         try {
-            return Long.parseLong(value);
+            long count = Long.parseLong(value);
+            if (count < 0L) {
+                log.warn("点赞数缓存内容为负数，删除缓存, key={}, value={}", key, value);
+                deleteQuietly(key);
+                return null;
+            }
+            return count;
         } catch (NumberFormatException ex) {
             log.warn("点赞数缓存内容非法，删除缓存, key={}, value={}", key, value);
             deleteQuietly(key);
