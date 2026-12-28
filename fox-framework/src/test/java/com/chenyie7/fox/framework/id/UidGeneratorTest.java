@@ -9,6 +9,7 @@ import me.ahoo.cosid.machine.ClockBackwardsSynchronizer;
 import me.ahoo.cosid.machine.MachineId;
 import me.ahoo.cosid.snowflake.MillisecondSnowflakeId;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 /**
  * {@link UidGenerator} 单元测试。
@@ -70,6 +71,22 @@ class UidGeneratorTest {
         assertEquals(12, (int) ((uid >>> UidGenerator.SEQUENCE_BITS) & 0x3FFL));
         long timestampDelta = uid >>> (UidGenerator.MACHINE_BITS + UidGenerator.SEQUENCE_BITS);
         assertTrue(timestampDelta >= 0L);
+    }
+
+    @Test
+    void shouldCreateBeanThroughSpringConstructorInjection() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(UidGenerator.class)
+                .withBean(MachineId.class, () -> new MachineId(MACHINE_ID))
+                .withBean(ClockBackwardsSynchronizer.class, () -> ClockBackwardsSynchronizer.DEFAULT)
+                .run(context -> {
+                    assertTrue(context.getStartupFailure() == null,
+                            () -> "启动失败: " + context.getStartupFailure());
+                    assertEquals(1, context.getBeansOfType(UidGenerator.class).size());
+                    long uid = context.getBean(UidGenerator.class).generate();
+                    assertTrue(uid > 0L);
+                    assertEquals(MACHINE_ID, (int) ((uid >>> UidGenerator.SEQUENCE_BITS) & 0x3FFL));
+                });
     }
 
     private UidGenerator newControllableClockGenerator(AtomicLong clock) {
