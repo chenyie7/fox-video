@@ -31,6 +31,23 @@
           AND is_deleted = false
     </update>
 
+    <update id="updateForReview">
+        UPDATE fox_video
+        SET status = #{targetStatus},
+            review_admin_id = #{reviewAdminId},
+            review_time = #{reviewTime},
+            reject_reason = #{rejectReason},
+            version = version + 1,
+            update_time = #{reviewTime}
+            <if test="publishTime != null">
+                , publish_time = #{publishTime}
+            </if>
+        WHERE id = #{id}
+          AND version = #{expectedVersion}
+          AND status = #{expectedStatus}
+          AND is_deleted = false
+    </update>
+
     <update id="incrementViewCount">
         UPDATE fox_video
         SET view_count = view_count + 1
