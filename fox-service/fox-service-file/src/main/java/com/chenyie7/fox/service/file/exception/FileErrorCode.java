@@ -98,7 +98,22 @@ public enum FileErrorCode implements ErrorCode {
     /**
      * 当前任务状态不允许该操作
      */
-    TASK_STATUS_INVALID("A17018", "当前任务状态不允许该操作");
+    TASK_STATUS_INVALID("A17018", "当前任务状态不允许该操作"),
+
+    /**
+     * 文件不存在（不存在、已删除或不属于当前用户）
+     */
+    FILE_NOT_FOUND("A17019", "文件不存在"),
+
+    /**
+     * 文件场景不匹配
+     */
+    SCENE_MISMATCH("A17020", "文件场景不匹配"),
+
+    /**
+     * 文件尚未上传完成
+     */
+    FILE_NOT_COMPLETED("A17021", "文件尚未上传完成");
 
     private final String code;
 

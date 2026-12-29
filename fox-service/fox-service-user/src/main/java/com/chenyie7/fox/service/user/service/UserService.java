@@ -2,6 +2,7 @@ package com.chenyie7.fox.service.user.service;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarProperties;
+import com.chenyie7.fox.framework.id.UidGenerator;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
@@ -24,6 +25,8 @@ public class UserService {
 
     private final AvatarProperties avatarProperties;
 
+    private final UidGenerator uidGenerator;
+
     /**
      * 创建默认用户：昵称取手机号后四位，状态正常。
      */
@@ -42,6 +45,7 @@ public class UserService {
         } else {
             user.setNickname(nickname.trim());
         }
+        user.setUid(uidGenerator.generate());
         user.setAvatarUrl(avatarProperties.getDefaultPath());
         user.setStatus(UserStatus.NORMAL);
         userMapper.insert(user);
