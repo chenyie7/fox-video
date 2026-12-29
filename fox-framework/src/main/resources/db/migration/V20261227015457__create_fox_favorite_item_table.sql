@@ -16,13 +16,13 @@ CREATE UNIQUE INDEX uk_fox_favorite_item_folder_target
     ON fox_favorite_item (folder_id, target_type, target_id) WHERE NOT is_deleted;
 
 CREATE INDEX idx_fox_favorite_item_target_user
-    ON fox_favorite_item (target_type, target_id, user_id);
+    ON fox_favorite_item (target_type, target_id, is_deleted, user_id);
 
 CREATE INDEX idx_fox_favorite_item_user_target
     ON fox_favorite_item (user_id, target_type, target_id);
 
 CREATE INDEX idx_fox_favorite_item_folder_time
-    ON fox_favorite_item (folder_id, create_time DESC, id DESC);
+    ON fox_favorite_item (folder_id, is_deleted, create_time DESC, id DESC);
 
 COMMENT ON TABLE fox_favorite_item IS '收藏明细：同一收藏夹内同一目标仅一条未删除记录';
 COMMENT ON COLUMN fox_favorite_item.id IS '主键，CosId 雪花 ID';

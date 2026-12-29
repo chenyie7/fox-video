@@ -143,6 +143,26 @@ class FavoriteControllerTest {
     }
 
     @Test
+    void shouldReturnBadRequestWhenAddFolderIdsExceedLimit() throws Exception {
+        mockMvc.perform(post("/api/favorite/add").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"VIDEO\",\"targetId\":100,\"folderIds\":["
+                                + "1,".repeat(20) + "1]}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(favoriteService, currentUserProvider);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenRemoveFolderIdsExceedLimit() throws Exception {
+        mockMvc.perform(post("/api/favorite/remove").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"VIDEO\",\"targetId\":100,\"folderIds\":["
+                                + "1,".repeat(20) + "1]}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(favoriteService, currentUserProvider);
+    }
+
+    @Test
     void shouldGetFavoriteStatus() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(favoriteService.getStatus(USER_ID, "VIDEO", 100L))

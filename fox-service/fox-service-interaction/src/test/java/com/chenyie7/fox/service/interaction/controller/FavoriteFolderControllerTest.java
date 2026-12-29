@@ -230,6 +230,15 @@ class FavoriteFolderControllerTest {
     }
 
     @Test
+    void shouldReturnBadRequestWhenSortFolderIdsExceedLimit() throws Exception {
+        mockMvc.perform(post("/api/favorite/folder/sort").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"folderIds\":[" + "1,".repeat(20) + "1]}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(folderService, currentUserProvider);
+    }
+
+    @Test
     void shouldReturnInvalidFolderSortWhenSortRejectedByService() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(folderService.sortFolders(eq(USER_ID), any(FolderSortRequest.class)))
@@ -242,14 +251,14 @@ class FavoriteFolderControllerTest {
 
     @Test
     void shouldListPublicFolders() throws Exception {
-        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(folderService.listPublicFolders(USER_ID, 2L)).thenReturn(Collections.singletonList(
+        when(folderService.listPublicFolders(2L)).thenReturn(Collections.singletonList(
                 folderVO(FOLDER_ID, "公开夹", FavoriteVisibility.PUBLIC, false, 0, 3L, null)));
 
         mockMvc.perform(get("/api/favorite/folder/public/list").param("userId", "2"))
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data[0].folderId").value(String.valueOf(FOLDER_ID)))
                 .andExpect(jsonPath("$.data[0].visibility").value("PUBLIC"));
+        verifyNoInteractions(currentUserProvider);
     }
 
     @Test
@@ -268,7 +277,7 @@ class FavoriteFolderControllerTest {
                 .name(name)
                 .description("简介")
                 .visibility(visibility)
-                .isDefault(isDefault)
+                .defaultFlag(isDefault)
                 .sortOrder(sortOrder)
                 .itemCount(itemCount)
                 .containsTarget(containsTarget)

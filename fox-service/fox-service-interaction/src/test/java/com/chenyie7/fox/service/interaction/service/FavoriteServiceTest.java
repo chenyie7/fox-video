@@ -286,7 +286,7 @@ class FavoriteServiceTest {
                 () -> favoriteService.addFavorite(USER_ID,
                         addRequest(TARGET_ID, folderIds(FavoriteFolderService.MAX_FOLDER_COUNT + 1))));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals("A10000", ex.getCode());
         verifyNoInteractions(folderMapper, itemMapper, countService, snowflakeId);
     }
 
@@ -414,7 +414,7 @@ class FavoriteServiceTest {
                 () -> favoriteService.removeFavorite(USER_ID,
                         removeRequest(TARGET_ID, folderIds(FavoriteFolderService.MAX_FOLDER_COUNT + 1))));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals("A10000", ex.getCode());
         verifyNoInteractions(folderMapper, itemMapper, countService, validatorRegistry);
     }
 
@@ -508,7 +508,7 @@ class FavoriteServiceTest {
         folder.setUserId(userId);
         folder.setName("收藏夹" + id);
         folder.setVisibility(2);
-        folder.setIsDefault(DEFAULT_FOLDER_ID.equals(id));
+        folder.setDefaultFlag(DEFAULT_FOLDER_ID.equals(id));
         folder.setSortOrder(0);
         return folder;
     }

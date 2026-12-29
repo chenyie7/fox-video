@@ -27,7 +27,11 @@ public class FavoriteTargetValidatorRegistry {
                 if (validator == null || validator.targetType() == null) {
                     continue;
                 }
-                registered.putIfAbsent(validator.targetType(), validator);
+                FavoriteTargetValidator previous = registered.putIfAbsent(validator.targetType(), validator);
+                if (previous != null) {
+                    log.warn("收藏目标校验器重复注册, targetType={}, existing={}, duplicate={}",
+                            validator.targetType(), previous.getClass().getName(), validator.getClass().getName());
+                }
             }
         }
         this.validators = registered;

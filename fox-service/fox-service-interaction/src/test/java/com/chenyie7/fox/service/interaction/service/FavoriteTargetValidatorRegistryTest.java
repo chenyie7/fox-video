@@ -3,6 +3,7 @@ package com.chenyie7.fox.service.interaction.service;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,6 +71,21 @@ class FavoriteTargetValidatorRegistryTest {
 
         assertFalse(registry.isFavoritable(null, 100L));
         assertFalse(registry.isFavoritable(FavoriteTargetType.VIDEO, null));
+    }
+
+    @Test
+    void shouldKeepFirstValidatorAndContinueWhenDuplicateTargetTypeRegistered() {
+        FavoriteTargetValidator first = mock(FavoriteTargetValidator.class);
+        when(first.targetType()).thenReturn(FavoriteTargetType.VIDEO);
+        when(first.isFavoritable(100L)).thenReturn(true);
+        FavoriteTargetValidator duplicate = mock(FavoriteTargetValidator.class);
+        when(duplicate.targetType()).thenReturn(FavoriteTargetType.VIDEO);
+        FavoriteTargetValidatorRegistry registry = new FavoriteTargetValidatorRegistry(
+                Arrays.asList(first, duplicate));
+
+        assertTrue(registry.isFavoritable(FavoriteTargetType.VIDEO, 100L));
+        verify(first).isFavoritable(100L);
+        verify(duplicate, never()).isFavoritable(100L);
     }
 
     @Test

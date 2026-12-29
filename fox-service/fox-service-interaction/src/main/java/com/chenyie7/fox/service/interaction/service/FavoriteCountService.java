@@ -14,23 +14,26 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
-import lombok.RequiredArgsConstructor;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Component;
 
 /**
  * 收藏数缓存：Redis String，key 为 fox:favorite:count:{targetType}:{targetId}，
- * TTL 为 30 分钟加随机抖动，0 也缓存；写操作事务提交后删除缓存，Redis 异常只记 warn 不阻断主流程。
+ * TTL 为 30 分钟加随机抖动，0 也缓存；写操作事务提交后延迟二次删除缓存，减少并发回填旧值窗口，
+ * Redis 异常只记 warn 不阻断主流程。
  *
  * @author chenyie7
  * @since 2026-12-27
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class FavoriteCountService {
 
     public static final String KEY_PREFIX = "fox:favorite:count:";
@@ -39,9 +42,26 @@ public class FavoriteCountService {
 
     public static final int JITTER_MAX_SECONDS = 300;
 
+    public static final long DEFAULT_EVICT_RETRY_DELAY_MILLIS = 500L;
+
     private final StringRedisTemplate redisTemplate;
 
     private final FavoriteItemMapper itemMapper;
+
+    private final long evictRetryDelayMillis;
+
+    public FavoriteCountService(StringRedisTemplate redisTemplate, FavoriteItemMapper itemMapper) {
+        this(redisTemplate, itemMapper, DEFAULT_EVICT_RETRY_DELAY_MILLIS);
+    }
+
+    @Autowired
+    public FavoriteCountService(StringRedisTemplate redisTemplate, FavoriteItemMapper itemMapper,
+                                @Value("${fox.favorite.count.evict-retry-delay-millis:500}")
+                                long evictRetryDelayMillis) {
+        this.redisTemplate = redisTemplate;
+        this.itemMapper = itemMapper;
+        this.evictRetryDelayMillis = evictRetryDelayMillis;
+    }
 
     /**
      * 读取收藏数；缓存未命中时查库回填，Redis 异常降级为直接查库。
@@ -128,17 +148,20 @@ public class FavoriteCountService {
     }
 
     /**
-     * 事务提交后删除单个目标的收藏数缓存；无事务时立即执行。
+     * 事务提交后删除单个目标的收藏数缓存并延迟二次删除；无事务时立即执行。
      */
     public void evictAfterCommit(FavoriteTargetType type, Long targetId) {
         if (type == null || targetId == null) {
             return;
         }
-        AfterCommitExecutor.execute(() -> evict(type, targetId));
+        AfterCommitExecutor.execute(() -> {
+            evict(type, targetId);
+            scheduleDelayedEvict(type, targetId);
+        });
     }
 
     /**
-     * 事务提交后删除多个目标的收藏数缓存；无事务时立即执行。
+     * 事务提交后删除多个目标的收藏数缓存并延迟二次删除；无事务时立即执行。
      */
     public void evictAfterCommit(FavoriteTargetType type, Collection<Long> targetIds) {
         if (type == null || targetIds == null || targetIds.isEmpty()) {
@@ -152,6 +175,7 @@ public class FavoriteCountService {
         AfterCommitExecutor.execute(() -> {
             for (Long targetId : ids) {
                 evict(type, targetId);
+                scheduleDelayedEvict(type, targetId);
             }
         });
     }
@@ -161,6 +185,18 @@ public class FavoriteCountService {
      */
     public static String key(FavoriteTargetType type, Long targetId) {
         return KEY_PREFIX + type.name() + ":" + targetId;
+    }
+
+    private void scheduleDelayedEvict(FavoriteTargetType type, Long targetId) {
+        if (evictRetryDelayMillis <= 0L) {
+            return;
+        }
+        try {
+            CompletableFuture.delayedExecutor(evictRetryDelayMillis, TimeUnit.MILLISECONDS)
+                    .execute(() -> evict(type, targetId));
+        } catch (RuntimeException ex) {
+            log.warn("调度收藏数缓存延迟删除失败, targetType={}, targetId={}", type, targetId, ex);
+        }
     }
 
     private String readCache(String cacheKey) {

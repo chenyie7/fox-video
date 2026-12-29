@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -57,7 +58,7 @@ class FavoriteCountServiceTest {
 
     @BeforeEach
     void setUp() {
-        countService = new FavoriteCountService(redisTemplate, itemMapper);
+        countService = new FavoriteCountService(redisTemplate, itemMapper, 0L);
     }
 
     @Test
@@ -194,6 +195,15 @@ class FavoriteCountServiceTest {
         countService.evictAfterCommit(FavoriteTargetType.VIDEO, 10L);
 
         verify(redisTemplate).delete(KEY_10);
+    }
+
+    @Test
+    void shouldEvictAgainAfterDelayedRetryWhenDelayConfigured() {
+        FavoriteCountService delayedService = new FavoriteCountService(redisTemplate, itemMapper, 20L);
+
+        delayedService.evictAfterCommit(FavoriteTargetType.VIDEO, 10L);
+
+        verify(redisTemplate, timeout(1000).times(2)).delete(KEY_10);
     }
 
     @Test

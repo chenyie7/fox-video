@@ -81,6 +81,9 @@ public class FavoriteFolderService {
                 FavoriteVisibility.PRIVATE.getCode(), DEFAULT_FOLDER_SORT_ORDER);
         FavoriteFolder created = folderMapper.selectDefaultByUserId(userId);
         if (created == null) {
+            created = folderMapper.selectDefaultByUserId(userId);
+        }
+        if (created == null) {
             throw new BizException(CommonErrorCode.BUSINESS_ERROR, "默认收藏夹创建失败");
         }
         return created;
@@ -148,7 +151,7 @@ public class FavoriteFolderService {
         folder.setName(name);
         folder.setDescription(description);
         folder.setVisibility(visibility.getCode());
-        folder.setIsDefault(false);
+        folder.setDefaultFlag(false);
         folder.setSortOrder(maxSortOrder + 1);
         try {
             folderMapper.insert(folder);
@@ -168,7 +171,7 @@ public class FavoriteFolderService {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏夹ID不能为空");
         }
         ensureDefaultFolder(userId);
-        FavoriteFolder folder = folderMapper.selectById(folderId);
+        FavoriteFolder folder = folderMapper.selectByIdForUpdate(folderId);
         if (folder == null || !userId.equals(folder.getUserId())) {
             throw new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND);
         }
@@ -221,7 +224,7 @@ public class FavoriteFolderService {
         if (folder == null || !userId.equals(folder.getUserId())) {
             throw new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND);
         }
-        if (Boolean.TRUE.equals(folder.getIsDefault())) {
+        if (Boolean.TRUE.equals(folder.getDefaultFlag())) {
             throw new BizException(FavoriteErrorCode.DEFAULT_FOLDER_CANNOT_DELETE);
         }
         List<FavoriteItem> targets = nullSafeItems(itemMapper.selectDistinctTargetsByFolderId(folderId));
@@ -280,11 +283,8 @@ public class FavoriteFolderService {
     /**
      * 查询指定用户的公开收藏夹列表（不含私密收藏夹），按排序值升序。
      */
-    @Transactional
-    public List<FavoriteFolderVO> listPublicFolders(Long currentUserId, Long targetUserId) {
-        if (currentUserId != null) {
-            ensureDefaultFolder(currentUserId);
-        }
+    @Transactional(readOnly = true)
+    public List<FavoriteFolderVO> listPublicFolders(Long targetUserId) {
         List<FavoriteFolder> folders = nullSafeFolders(
                 folderMapper.selectPublicByUserId(targetUserId, FavoriteVisibility.PUBLIC.getCode()));
         Map<Long, Long> counts = loadFolderItemCounts(folders);
@@ -298,13 +298,12 @@ public class FavoriteFolderService {
     /**
      * 收藏夹内容分页，按收藏时间倒序；本人可看任意自己的收藏夹，他人仅可看公开收藏夹。
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public FavoriteItemPageVO listFolderItems(Long currentUserId, FavoriteItemQuery query) {
         if (query == null || query.getFolderId() == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏夹ID不能为空");
         }
         Long folderId = query.getFolderId();
-        ensureDefaultFolder(currentUserId);
         FavoriteFolder folder = folderMapper.selectById(folderId);
         if (folder == null) {
             throw new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND);
@@ -345,7 +344,7 @@ public class FavoriteFolderService {
                 .name(folder.getName())
                 .description(folder.getDescription())
                 .visibility(FavoriteVisibility.fromCode(folder.getVisibility()))
-                .isDefault(Boolean.TRUE.equals(folder.getIsDefault()))
+                .defaultFlag(Boolean.TRUE.equals(folder.getDefaultFlag()))
                 .sortOrder(folder.getSortOrder() == null ? 0 : folder.getSortOrder())
                 .itemCount(itemCount)
                 .containsTarget(containsTarget)

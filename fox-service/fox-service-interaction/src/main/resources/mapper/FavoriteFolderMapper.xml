@@ -9,7 +9,7 @@
         <result property="name" column="name"/>
         <result property="description" column="description"/>
         <result property="visibility" column="visibility"/>
-        <result property="isDefault" column="is_default"/>
+        <result property="defaultFlag" column="is_default"/>
         <result property="sortOrder" column="sort_order"/>
         <result property="deleted" column="is_deleted"/>
         <result property="createTime" column="create_time"/>

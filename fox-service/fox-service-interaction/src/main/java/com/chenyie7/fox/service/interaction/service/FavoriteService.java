@@ -158,7 +158,7 @@ public class FavoriteService {
             sorted.add(folderId);
         }
         if (sorted.size() > FavoriteFolderService.MAX_FOLDER_COUNT) {
-            throw new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND);
+            throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏夹ID数量不能超过 20 个");
         }
         return new ArrayList<>(sorted);
     }

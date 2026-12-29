@@ -2,6 +2,7 @@ package com.chenyie7.fox.service.interaction.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
@@ -31,5 +32,6 @@ public class FavoriteRemoveRequest {
     /**
      * 收藏夹 ID 列表，缺省或为空时从全部收藏夹移除
      */
+    @Size(max = 20, message = "收藏夹ID数量不能超过 20 个")
     private List<Long> folderIds;
 }

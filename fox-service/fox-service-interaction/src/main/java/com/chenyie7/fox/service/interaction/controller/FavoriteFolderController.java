@@ -76,7 +76,7 @@ public class FavoriteFolderController {
      * 收藏夹排序，传入全部收藏夹 ID 的完整顺序。
      */
     @PostMapping("/sort")
-    public Result<List<FavoriteFolderVO>> sort(@RequestBody FolderSortRequest request) {
+    public Result<List<FavoriteFolderVO>> sort(@Valid @RequestBody FolderSortRequest request) {
         Long userId = currentUserProvider.getUserId();
         return Result.ok(favoriteFolderService.sortFolders(userId, request));
     }
@@ -87,7 +87,6 @@ public class FavoriteFolderController {
     @GetMapping("/public/list")
     public Result<List<FavoriteFolderVO>> publicList(
             @RequestParam @NotNull(message = "用户ID不能为空") Long userId) {
-        Long currentUserId = currentUserProvider.getUserId();
-        return Result.ok(favoriteFolderService.listPublicFolders(currentUserId, userId));
+        return Result.ok(favoriteFolderService.listPublicFolders(userId));
     }
 }

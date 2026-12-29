@@ -2,6 +2,7 @@ package com.chenyie7.fox.service.interaction.vo;
 
 import com.chenyie7.fox.service.interaction.enums.FavoriteVisibility;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,9 +41,17 @@ public class FavoriteFolderVO {
     private FavoriteVisibility visibility;
 
     /**
-     * 是否默认收藏夹
+     * 是否默认收藏夹（对外 JSON 字段名保持 isDefault）
      */
-    private Boolean isDefault;
+    private Boolean defaultFlag;
+
+    /**
+     * 对外输出 isDefault 字段名。
+     */
+    @JsonProperty("isDefault")
+    public Boolean getDefaultFlag() {
+        return defaultFlag;
+    }
 
     /**
      * 排序值

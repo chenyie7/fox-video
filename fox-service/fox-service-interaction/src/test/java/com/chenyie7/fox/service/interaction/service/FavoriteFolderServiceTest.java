@@ -116,6 +116,19 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class, () -> folderService.ensureDefaultFolder(USER_ID));
 
         assertEquals("A10005", ex.getCode());
+        verify(folderMapper, times(3)).selectDefaultByUserId(USER_ID);
+    }
+
+    @Test
+    void shouldRetrySelectOnceWhenDefaultFolderMissingAfterInsert() {
+        FavoriteFolder created = defaultFolder();
+        when(folderMapper.selectDefaultByUserId(USER_ID)).thenReturn(null, null, created);
+        when(snowflakeId.generate()).thenReturn(503L);
+
+        FavoriteFolder result = folderService.ensureDefaultFolder(USER_ID);
+
+        assertSame(created, result);
+        verify(folderMapper, times(3)).selectDefaultByUserId(USER_ID);
     }
 
     // ---------- listFolders ----------
@@ -138,14 +151,14 @@ class FavoriteFolderServiceTest {
         assertEquals(10L, first.getFolderId());
         assertEquals("默认收藏夹", first.getName());
         assertEquals(FavoriteVisibility.PUBLIC, first.getVisibility());
-        assertTrue(first.getIsDefault());
+        assertTrue(first.getDefaultFlag());
         assertEquals(0, first.getSortOrder());
         assertEquals(2L, first.getItemCount());
         assertTrue(first.getContainsTarget());
         FavoriteFolderVO second = result.get(1);
         assertEquals(20L, second.getFolderId());
         assertEquals(FavoriteVisibility.PRIVATE, second.getVisibility());
-        assertFalse(second.getIsDefault());
+        assertFalse(second.getDefaultFlag());
         assertEquals(1, second.getSortOrder());
         assertEquals(5L, second.getItemCount());
         assertFalse(second.getContainsTarget());
@@ -227,7 +240,7 @@ class FavoriteFolderServiceTest {
         assertEquals("新收藏夹", result.getName());
         assertEquals("简介", result.getDescription());
         assertEquals(FavoriteVisibility.PRIVATE, result.getVisibility());
-        assertFalse(result.getIsDefault());
+        assertFalse(result.getDefaultFlag());
         assertEquals(1, result.getSortOrder());
         assertEquals(0L, result.getItemCount());
         assertNull(result.getContainsTarget());
@@ -239,7 +252,7 @@ class FavoriteFolderServiceTest {
         assertEquals("新收藏夹", inserted.getName());
         assertEquals("简介", inserted.getDescription());
         assertEquals(2, inserted.getVisibility());
-        assertFalse(inserted.getIsDefault());
+        assertFalse(inserted.getDefaultFlag());
         assertEquals(1, inserted.getSortOrder());
         verify(folderMapper).selectDefaultForUpdate(USER_ID);
     }
@@ -377,7 +390,7 @@ class FavoriteFolderServiceTest {
         FavoriteFolder existing = folder(20L, USER_ID, "旧名", 2, false, 3);
         existing.setDescription("旧简介");
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(folderMapper.selectByUserIdAndName(USER_ID, "新名")).thenReturn(null);
         when(itemMapper.countByFolder(20L)).thenReturn(7L);
         FolderUpdateRequest request = updateRequest(20L, " 新名 ", "新简介", FavoriteVisibility.PUBLIC);
@@ -401,7 +414,7 @@ class FavoriteFolderServiceTest {
     void shouldUpdateOnlyDescriptionAndVisibilityWhenNameNull() {
         FavoriteFolder existing = folder(20L, USER_ID, "旧名", 2, false, 3);
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(itemMapper.countByFolder(20L)).thenReturn(0L);
 
         FolderUpdateRequest request = updateRequest(20L, null, "新简介", FavoriteVisibility.PUBLIC);
@@ -418,7 +431,7 @@ class FavoriteFolderServiceTest {
     void shouldReturnExistingFolderWithoutUpdateWhenNoFieldsProvided() {
         FavoriteFolder existing = folder(20L, USER_ID, "旧名", 2, false, 3);
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(itemMapper.countByFolder(20L)).thenReturn(4L);
 
         FavoriteFolderVO result = folderService.updateFolder(USER_ID, updateRequest(20L, null, null, null));
@@ -433,7 +446,7 @@ class FavoriteFolderServiceTest {
     void shouldSkipDuplicateCheckAndUpdateWhenNameUnchanged() {
         FavoriteFolder existing = folder(20L, USER_ID, "同名", 2, false, 3);
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(itemMapper.countByFolder(20L)).thenReturn(0L);
 
         folderService.updateFolder(USER_ID, updateRequest(20L, " 同名 ", null, null));
@@ -446,7 +459,7 @@ class FavoriteFolderServiceTest {
     void shouldAllowUpdateWhenSameNameBelongsToSelf() {
         FavoriteFolder existing = folder(20L, USER_ID, "旧名", 2, false, 3);
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(folderMapper.selectByUserIdAndName(USER_ID, "新名")).thenReturn(existing);
         when(itemMapper.countByFolder(20L)).thenReturn(0L);
 
@@ -460,8 +473,8 @@ class FavoriteFolderServiceTest {
     @Test
     void shouldRejectUpdateWhenFolderNotFoundOrOwnedByOtherUser() {
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(null);
-        when(folderMapper.selectById(21L)).thenReturn(folder(21L, OTHER_USER_ID, "他人", 2, false, 0));
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(null);
+        when(folderMapper.selectByIdForUpdate(21L)).thenReturn(folder(21L, OTHER_USER_ID, "他人", 2, false, 0));
 
         BizException notFound = assertThrows(BizException.class,
                 () -> folderService.updateFolder(USER_ID, updateRequest(20L, "新名", null, null)));
@@ -477,7 +490,7 @@ class FavoriteFolderServiceTest {
     void shouldRejectUpdateWhenNameDuplicateForAnotherFolder() {
         FavoriteFolder existing = folder(20L, USER_ID, "旧名", 2, false, 3);
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(folderMapper.selectByUserIdAndName(USER_ID, "重复")).thenReturn(folder(99L, USER_ID, "重复", 2, false, 1));
 
         BizException ex = assertThrows(BizException.class,
@@ -491,7 +504,7 @@ class FavoriteFolderServiceTest {
     void shouldMapUpdateDuplicateKeyToFolderNameDuplicate() {
         FavoriteFolder existing = folder(20L, USER_ID, "旧名", 2, false, 3);
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(folderMapper.selectByUserIdAndName(USER_ID, "新名")).thenReturn(null);
         when(folderMapper.updateById(any(FavoriteFolder.class))).thenThrow(new DuplicateKeyException("dup"));
 
@@ -514,7 +527,7 @@ class FavoriteFolderServiceTest {
     void shouldRejectUpdateWhenNameBlankOrDescriptionTooLong() {
         FavoriteFolder existing = folder(20L, USER_ID, "旧名", 2, false, 3);
         stubExistingDefault();
-        when(folderMapper.selectById(20L)).thenReturn(existing);
+        when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
 
         BizException blankName = assertThrows(BizException.class,
                 () -> folderService.updateFolder(USER_ID, updateRequest(20L, "  ", null, null)));
@@ -727,29 +740,28 @@ class FavoriteFolderServiceTest {
     // ---------- listPublicFolders ----------
 
     @Test
-    void shouldListPublicFoldersWithCountsAndEnsureCurrentUserDefault() {
-        when(folderMapper.selectDefaultByUserId(USER_ID)).thenReturn(defaultFolder());
+    void shouldListPublicFoldersWithCountsWithoutEnsuringDefault() {
         FavoriteFolder publicFolder = folder(30L, OTHER_USER_ID, "公开夹", 1, false, 0);
         when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibility.PUBLIC.getCode()))
                 .thenReturn(Collections.singletonList(publicFolder));
         when(itemMapper.countByFolderIds(Collections.singletonList(30L)))
                 .thenReturn(Collections.singletonList(idCount(30L, 6L)));
 
-        List<FavoriteFolderVO> result = folderService.listPublicFolders(USER_ID, OTHER_USER_ID);
+        List<FavoriteFolderVO> result = folderService.listPublicFolders(OTHER_USER_ID);
 
         assertEquals(1, result.size());
         assertEquals(30L, result.get(0).getFolderId());
         assertEquals(FavoriteVisibility.PUBLIC, result.get(0).getVisibility());
         assertEquals(6L, result.get(0).getItemCount());
         assertNull(result.get(0).getContainsTarget());
-        verify(folderMapper).selectDefaultByUserId(USER_ID);
+        verify(folderMapper, never()).selectDefaultByUserId(any());
     }
 
     @Test
-    void shouldListPublicFoldersWithoutEnsuringDefaultWhenCurrentUserNull() {
+    void shouldListPublicFoldersReturnEmptyWhenMapperReturnsNull() {
         when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibility.PUBLIC.getCode())).thenReturn(null);
 
-        List<FavoriteFolderVO> result = folderService.listPublicFolders(null, OTHER_USER_ID);
+        List<FavoriteFolderVO> result = folderService.listPublicFolders(OTHER_USER_ID);
 
         assertTrue(result.isEmpty());
         verify(folderMapper, never()).selectDefaultByUserId(any());
@@ -760,7 +772,6 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldReturnPageForOwnerPrivateFolder() {
-        stubExistingDefault();
         FavoriteFolder folder = folder(20L, USER_ID, "私密", 2, false, 1);
         when(folderMapper.selectById(20L)).thenReturn(folder);
         LocalDateTime favoriteTime = LocalDateTime.of(2026, 12, 27, 10, 0, 0);
@@ -791,7 +802,6 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldAllowOtherUserViewPublicFolder() {
-        stubExistingDefault();
         when(folderMapper.selectById(30L)).thenReturn(folder(30L, OTHER_USER_ID, "公开", 1, false, 0));
         Page<FavoriteItem> page = new Page<>(2, 10);
         page.setRecords(Collections.emptyList());
@@ -805,11 +815,11 @@ class FavoriteFolderServiceTest {
         assertEquals(2L, result.getPageNum());
         assertEquals(10L, result.getPageSize());
         assertTrue(result.getRecords().isEmpty());
+        verify(folderMapper, never()).selectDefaultByUserId(any());
     }
 
     @Test
     void shouldRejectOtherUserPrivateFolder() {
-        stubExistingDefault();
         when(folderMapper.selectById(20L)).thenReturn(folder(20L, OTHER_USER_ID, "私密", 2, false, 0));
 
         BizException ex = assertThrows(BizException.class,
@@ -821,7 +831,6 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldRejectFolderItemsWhenFolderNotFound() {
-        stubExistingDefault();
         when(folderMapper.selectById(20L)).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class,
@@ -844,7 +853,6 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldReturnEmptyPageWithQueryDefaultsWhenMapperReturnsNullPage() {
-        stubExistingDefault();
         when(folderMapper.selectById(20L)).thenReturn(folder(20L, USER_ID, "我的", 2, false, 0));
         when(itemMapper.selectPageByFolderId(any(Page.class), eq(20L))).thenReturn(null);
         when(itemMapper.countByFolder(20L)).thenReturn(0L);
@@ -860,7 +868,6 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldHandleNullRecordsAndUnknownTargetTypeInPage() {
-        stubExistingDefault();
         when(folderMapper.selectById(20L)).thenReturn(folder(20L, USER_ID, "我的", 2, false, 0));
         @SuppressWarnings("unchecked")
         Page<FavoriteItem> page = mock(Page.class);
@@ -878,7 +885,6 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldMapUnknownTargetTypeCodeToNullNameInRecords() {
-        stubExistingDefault();
         when(folderMapper.selectById(20L)).thenReturn(folder(20L, USER_ID, "我的", 2, false, 0));
         Page<FavoriteItem> page = new Page<>(1, 20);
         page.setRecords(Collections.singletonList(item(100L, 20L, USER_ID, 99, 1000L, null)));
@@ -905,7 +911,7 @@ class FavoriteFolderServiceTest {
         folder.setUserId(userId);
         folder.setName(name);
         folder.setVisibility(visibility);
-        folder.setIsDefault(isDefault);
+        folder.setDefaultFlag(isDefault);
         folder.setSortOrder(sortOrder);
         return folder;
     }

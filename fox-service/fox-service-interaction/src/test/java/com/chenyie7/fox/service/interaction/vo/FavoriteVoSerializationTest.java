@@ -25,7 +25,7 @@ class FavoriteVoSerializationTest {
                 .folderId(927309179838791681L)
                 .name("默认收藏夹")
                 .visibility(FavoriteVisibility.PRIVATE)
-                .isDefault(true)
+                .defaultFlag(true)
                 .sortOrder(0)
                 .itemCount(3L)
                 .containsTarget(null)
@@ -37,6 +37,7 @@ class FavoriteVoSerializationTest {
         assertTrue(json.contains("\"itemCount\":3"));
         assertFalse(json.contains("\"itemCount\":\"3\""));
         assertTrue(json.contains("\"isDefault\":true"));
+        assertFalse(json.contains("defaultFlag"));
         assertTrue(json.contains("\"visibility\":\"PRIVATE\""));
         assertFalse(json.contains("containsTarget"));
     }

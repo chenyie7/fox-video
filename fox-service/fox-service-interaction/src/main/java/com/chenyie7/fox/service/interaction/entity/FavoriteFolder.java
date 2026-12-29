@@ -43,7 +43,7 @@ public class FavoriteFolder extends BaseEntity {
      * 是否默认收藏夹
      */
     @TableField("is_default")
-    private Boolean isDefault;
+    private Boolean defaultFlag;
 
     /**
      * 排序值，升序展示
