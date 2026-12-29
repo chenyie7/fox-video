@@ -1,6 +1,7 @@
 package com.chenyie7.fox.service.auth.vo;
 
 import com.chenyie7.fox.service.admin.entity.Admin;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -11,26 +12,34 @@ import lombok.ToString;
 @Getter
 @ToString
 @Setter
+@Schema(description = "登录返回的管理员信息")
 public class AdminVO {
 
     /**
      * 管理员主键 ID（字符串形式）
      */
+    @Schema(description = "管理员主键 ID（字符串形式，避免前端精度丢失）", example = "10001",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private String id;
 
     /**
      * 用户名
      */
+    @Schema(description = "登录用户名", example = "admin", requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
 
     /**
      * 昵称
      */
+    @Schema(description = "管理员昵称", example = "超级管理员", requiredMode = Schema.RequiredMode.REQUIRED)
     private String nickname;
 
     /**
      * 头像地址
      */
+    @Schema(description = "头像完整访问地址，由 base-url 与头像相对路径拼接；无有效头像时为空串",
+            example = "https://cdn.example.com/static/avatar/default.png",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private String avatarUrl;
 
     /**

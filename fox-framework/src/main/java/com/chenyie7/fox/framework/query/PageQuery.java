@@ -1,6 +1,7 @@
 package com.chenyie7.fox.framework.query;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Setter;
@@ -14,6 +15,7 @@ import lombok.ToString;
  */
 @Setter
 @ToString
+@Schema(description = "分页查询参数")
 public class PageQuery {
 
     /**
@@ -35,6 +37,7 @@ public class PageQuery {
      * 页码，从 1 开始
      */
     @Min(value = 1, message = "页码最小为 1")
+    @Schema(description = "页码，从 1 开始，默认 1", example = "1", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer pageNum;
 
     /**
@@ -42,6 +45,7 @@ public class PageQuery {
      */
     @Min(value = 1, message = "每页条数最小为 1")
     @Max(value = MAX_PAGE_SIZE, message = "每页条数最大为 100")
+    @Schema(description = "每页条数，默认 20，最大 100", example = "20", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer pageSize;
 
     /**

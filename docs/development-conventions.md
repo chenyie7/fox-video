@@ -15,3 +15,7 @@
 - 禁止使用 `@Select` 等 SQL 注解，所有 SQL 统一写在 Mapper XML 文件中。
 - 开发桩 / 本地默认实现必须 fail-closed：禁止 `matchIfMissing = true`，禁止未配置时默认落到 dev 实现；只能在 `application-dev.yml`（显式 `SPRING_PROFILES_ACTIVE=dev`）或显式配置下注册。生产漏配应在启动时失败（fail-fast），不得静默降级为日志 / 内存 / 空实现。开发桩同样禁止打印密码、验证码、token 等敏感信息。
 - 资源路径统一走白名单校验：新增头像、封面、视频等资源字段复用 `ResourcePathValidator` 的相对路径规则（`/` 开头、字符集 `[A-Za-z0-9._~/-]`、拒绝 `..` / `//` / 反斜杠 / 百分号编码 / 查询串），入库只存相对路径，展示统一由 base-url 拼接；上传完成接口必须直接返回可入库的相对路径，不得让前端用临时签名 URL 回填。
+- 接口文档统一使用 OpenAPI3 注解（`io.swagger.v3.oas.annotations.*`），禁用 Swagger2 旧注解（`io.swagger.annotations.*`）及 springfox。
+- Controller 加 `@Tag` 标注模块，接口方法加 `@Operation`：summary 以动词开头简短描述，description 写特殊规则（状态前置、幂等性、权限码等）。
+- 参数与 DTO/VO 字段用 `@Schema` / `@Parameter` 补充说明、示例与是否必填；必填与 `jakarta.validation` 约束保持一致，GET 查询 DTO 参数加 `@ParameterObject`。
+- 统一返回体复用 `Result<T>` / `PageVO<T>` 的 Schema 定义，不重复声明包装结构；响应码按 HTTP 200 + 业务 `code` 约定，免登录接口用空 `@SecurityRequirements` 覆盖全局鉴权。
