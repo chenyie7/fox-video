@@ -1,4 +1,4 @@
-package com.chenyie7.fox.service.admin.security;
+package com.chenyie7.fox.framework.transaction;
 
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -7,7 +7,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * 事务提交后执行回调；无事务时立即执行。
  *
  * @author chenyie7
- * @since 2026-12-25
+ * @since 2026-12-27
  */
 public final class AfterCommitExecutor {
 

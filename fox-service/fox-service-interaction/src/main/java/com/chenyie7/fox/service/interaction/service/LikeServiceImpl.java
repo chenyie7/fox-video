@@ -12,7 +12,7 @@ import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
 import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
-import com.chenyie7.fox.service.interaction.support.AfterCommitExecutor;
+import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.time.LocalDateTime;
 import java.util.ArrayList;

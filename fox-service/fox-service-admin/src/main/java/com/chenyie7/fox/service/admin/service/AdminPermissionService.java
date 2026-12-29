@@ -12,7 +12,7 @@ import com.chenyie7.fox.service.admin.mapper.RoleMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMenuMapper;
 import com.chenyie7.fox.service.admin.security.AdminAuthCache;
 import com.chenyie7.fox.service.admin.security.AdminAuthSnapshot;
-import com.chenyie7.fox.service.admin.security.AfterCommitExecutor;
+import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
