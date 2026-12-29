@@ -5,6 +5,9 @@ import com.chenyie7.fox.service.interaction.like.dto.LikeRequest;
 import com.chenyie7.fox.service.interaction.like.service.LikeService;
 import com.chenyie7.fox.service.interaction.like.vo.LikeStatusVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @author chenyie7
  * @since 2026-12-27
  */
+@Tag(name = "点赞", description = "目标点赞、取消点赞与点赞状态查询，均需用户登录态")
 @RestController
 @RequestMapping("/api/like")
 @RequiredArgsConstructor
@@ -35,6 +39,9 @@ public class LikeController {
     /**
      * 点赞。
      */
+    @Operation(summary = "点赞",
+            description = "幂等：重复点赞不会重复计数；目标类型目前仅支持 VIDEO（忽略首尾空白与大小写，不支持时返回 A14001）；"
+                    + "目标须存在且可点赞，否则返回 A14002。")
     @PostMapping("/like")
     public Result<LikeStatusVO> like(@Valid @RequestBody LikeRequest request) {
         Long userId = currentUserProvider.getUserId();
@@ -44,6 +51,9 @@ public class LikeController {
     /**
      * 取消点赞。
      */
+    @Operation(summary = "取消点赞",
+            description = "幂等：未点赞时重复取消仍返回成功；不校验目标是否存在或可点赞，下架后仍可取消；"
+                    + "目标类型目前仅支持 VIDEO（忽略首尾空白与大小写），不支持时返回 A14001。")
     @PostMapping("/unlike")
     public Result<LikeStatusVO> unlike(@Valid @RequestBody LikeRequest request) {
         Long userId = currentUserProvider.getUserId();
@@ -53,9 +63,15 @@ public class LikeController {
     /**
      * 查询当前用户对目标的点赞状态与点赞数。
      */
+    @Operation(summary = "查询点赞状态",
+            description = "返回当前用户是否已点赞及目标点赞数（最小为 0）；目标类型目前仅支持 VIDEO（忽略首尾空白与大小写），"
+                    + "不支持时返回 A14001；目标 ID 须为正数。")
     @GetMapping("/status")
     public Result<LikeStatusVO> status(
+            @Parameter(description = "目标类型枚举名，目前仅支持 VIDEO（视频），忽略首尾空白与大小写",
+                    example = "VIDEO", required = true)
             @RequestParam("targetType") @NotBlank(message = "目标类型不能为空") String targetType,
+            @Parameter(description = "目标 ID，须为正数", example = "10001", required = true)
             @RequestParam("targetId") @NotNull(message = "目标 ID 不能为空")
             @Positive(message = "目标 ID 必须为正数") Long targetId) {
         Long userId = currentUserProvider.getUserId();
