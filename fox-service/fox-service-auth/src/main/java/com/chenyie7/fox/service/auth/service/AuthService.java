@@ -16,7 +16,7 @@ import com.chenyie7.fox.service.auth.mapper.UserAuthMapper;
 import com.chenyie7.fox.service.auth.security.UserSessionManager;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
 import com.chenyie7.fox.service.auth.vo.UserVO;
-import com.chenyie7.fox.service.interaction.coin.api.CoinAccountApi;
+import com.chenyie7.fox.service.interaction.api.CoinAccountApi;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.service.UserService;
 import java.util.UUID;

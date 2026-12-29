@@ -1,5 +1,7 @@
 # 开发规范
 
+- 包结构统一采用 **Package by Layer（按层分包）**：`controller / service / mapper / entity / dto / vo`（以及 `api / constant / cache / exception / enums / model / support` 等层），所有业务类平铺在同一模块的对应层包下，用类名前缀区分功能，不再按功能拆分子包（如 `interaction/coin/**`、`interaction/like/**`）。本项目 `auth`、`user`、`video`、`admin`、`interaction` 的评论/收藏夹均为这种方式。跨模块契约（如 `*QueryApi`、`*TargetResolver`、`*TargetValidator`）统一放在模块的 `api` 包下。
+- 分支命名根据 Issue 内容命名，格式 `<type>/<简短描述>`（`type` 与 Issue 标题的 Conventional Commits 类型一致，如 `feature`、`fix`、`refactor`、`chore`），描述用全小写 kebab-case，例如 Issue「refactor(interaction): 统一包结构为 Package by Layer」对应分支 `refactor/interaction-package-by-layer`。
 - 接口只用 GET 和 POST：查询用 GET，写操作和动作一律用 POST + JSON body，不使用 PUT/DELETE/PATCH；查询参数超过 3 个时，改用 POST + `@RequestBody` 传递查询 DTO。
 - `@RequestParam` 参数不超过 3 个；超过 3 个时必须封装为查询 DTO，并使用 `@RequestBody`（配合 `@Valid`），不得继续堆叠 `@RequestParam`。
 - 分页查询参数类统一继承分页基类 `com.chenyie7.fox.framework.query.PageQuery`（`pageNum` 默认 1、`pageSize` 默认 20 且最大 100），通过 `toPage()` 构造 MyBatis-Plus 分页对象，禁止在查询参数类中重复定义分页字段。
