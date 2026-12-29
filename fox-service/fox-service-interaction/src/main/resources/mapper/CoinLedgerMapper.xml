@@ -27,7 +27,7 @@
         WHERE user_id = #{userId}
           AND target_type = #{targetType}
           AND target_id = #{targetId}
-          AND biz_type = 'COIN_SPEND'
+          AND biz_type = #{bizType}
           AND is_deleted = false
     </select>
 
@@ -36,7 +36,7 @@
         FROM fox_coin_ledger
         WHERE target_type = #{targetType}
           AND target_id = #{targetId}
-          AND biz_type = 'COIN_SPEND'
+          AND biz_type = #{bizType}
           AND is_deleted = false
     </select>
 

@@ -11,6 +11,11 @@ import java.math.BigDecimal;
 public final class CoinConstants {
 
     /**
+     * 投币目标类型：视频
+     */
+    public static final String TARGET_TYPE_VIDEO = "VIDEO";
+
+    /**
      * 流水业务类型：注册赠送
      */
     public static final String BIZ_REGISTER_BONUS = "REGISTER_BONUS";

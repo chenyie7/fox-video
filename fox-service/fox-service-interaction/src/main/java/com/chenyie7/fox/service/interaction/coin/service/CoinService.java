@@ -116,7 +116,8 @@ public class CoinService implements CoinAccountApi {
             throw new BizException(CommonErrorCode.BUSINESS_ERROR, "硬币账户不存在");
         }
 
-        long alreadyCoins = coinLedgerMapper.sumUserTargetCoins(userId, targetType, targetId);
+        long alreadyCoins = coinLedgerMapper.sumUserTargetCoins(userId, targetType, targetId,
+                CoinConstants.BIZ_COIN_SPEND);
         if (alreadyCoins + coinAmount > CoinConstants.MAX_COINS_PER_TARGET) {
             throw new BizException(CoinErrorCode.COIN_LIMIT_EXCEEDED);
         }
@@ -137,7 +138,8 @@ public class CoinService implements CoinAccountApi {
         coinAccountMapper.updateBalance(authorAccount.getId(), newAuthorBalance);
         insertLedger(authorId, CoinConstants.BIZ_AUTHOR_EARN, earn, targetType, targetId, userId);
 
-        long totalCoins = coinLedgerMapper.sumTargetCoins(targetType, targetId);
+        long totalCoins = coinLedgerMapper.sumTargetCoins(targetType, targetId,
+                CoinConstants.BIZ_COIN_SPEND);
         CoinGiveVO vo = new CoinGiveVO();
         vo.setCoinBalance(newGiverBalance);
         vo.setCoinAmount(coinAmount);
@@ -150,6 +152,7 @@ public class CoinService implements CoinAccountApi {
      * 查询当前用户硬币余额，账户不存在时返回 0.0。
      */
     public CoinAccountVO getAccount(Long userId) {
+        Objects.requireNonNull(userId, "userId 不能为空");
         CoinAccount account = coinAccountMapper.selectByUserId(userId);
         CoinAccountVO vo = new CoinAccountVO();
         vo.setCoinBalance(account == null ? CoinConstants.ZERO_COIN : account.getCoinBalance());
@@ -160,14 +163,17 @@ public class CoinService implements CoinAccountApi {
      * 查询目标累计总投币数与当前用户已投数。
      */
     public CoinTargetVO getTargetCoins(Long userId, String targetType, Long targetId) {
+        Objects.requireNonNull(userId, "userId 不能为空");
         String normalizedTargetType = StringUtils.trimToNull(targetType);
         if (normalizedTargetType == null || normalizedTargetType.length() > CoinConstants.MAX_TARGET_TYPE_LENGTH
                 || targetId == null || targetId <= 0) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "投币目标参数不合法");
         }
         CoinTargetVO vo = new CoinTargetVO();
-        vo.setTotalCoins(coinLedgerMapper.sumTargetCoins(normalizedTargetType, targetId));
-        vo.setMyCoins(coinLedgerMapper.sumUserTargetCoins(userId, normalizedTargetType, targetId));
+        vo.setTotalCoins(coinLedgerMapper.sumTargetCoins(normalizedTargetType, targetId,
+                CoinConstants.BIZ_COIN_SPEND));
+        vo.setMyCoins(coinLedgerMapper.sumUserTargetCoins(userId, normalizedTargetType, targetId,
+                CoinConstants.BIZ_COIN_SPEND));
         return vo;
     }
 
@@ -175,6 +181,7 @@ public class CoinService implements CoinAccountApi {
      * 分页查询当前用户流水，按时间倒序。
      */
     public CoinLedgerPageVO listLedger(Long userId, CoinLedgerQuery query) {
+        Objects.requireNonNull(userId, "userId 不能为空");
         Objects.requireNonNull(query, "query 不能为空");
         Page<CoinLedger> page = query.toPage();
         Page<CoinLedger> result = coinLedgerMapper.selectLedgerPage(page, userId);

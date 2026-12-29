@@ -194,8 +194,8 @@ class CoinServiceTest {
                 .thenReturn(account(11L, USER_ID, new BigDecimal("10.0")));
         when(coinAccountMapper.selectForUpdate(AUTHOR_ID))
                 .thenReturn(account(21L, AUTHOR_ID, new BigDecimal("0.5")));
-        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID)).thenReturn(0L);
-        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID)).thenReturn(1L);
+        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(0L);
+        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(1L);
         when(targetResolver.resolveAuthorId(TARGET_ID)).thenReturn(AUTHOR_ID);
 
         CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(1));
@@ -238,8 +238,8 @@ class CoinServiceTest {
                 .thenReturn(account(11L, USER_ID, new BigDecimal("10.0")));
         when(coinAccountMapper.selectForUpdate(AUTHOR_ID))
                 .thenReturn(account(21L, AUTHOR_ID, new BigDecimal("0.0")));
-        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID)).thenReturn(0L);
-        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID)).thenReturn(2L);
+        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(0L);
+        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(2L);
         when(targetResolver.resolveAuthorId(TARGET_ID)).thenReturn(AUTHOR_ID);
 
         CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(2));
@@ -263,8 +263,8 @@ class CoinServiceTest {
                 .thenReturn(account(11L, USER_ID, new BigDecimal("1.5")));
         when(coinAccountMapper.selectForUpdate(AUTHOR_ID))
                 .thenReturn(account(21L, AUTHOR_ID, new BigDecimal("1.0")));
-        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID)).thenReturn(1L);
-        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID)).thenReturn(2L);
+        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(1L);
+        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(2L);
         when(targetResolver.resolveAuthorId(TARGET_ID)).thenReturn(AUTHOR_ID);
 
         CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(1));
@@ -284,8 +284,8 @@ class CoinServiceTest {
                 .thenReturn(account(21L, AUTHOR_ID, new BigDecimal("5.0")));
         when(coinAccountMapper.selectForUpdate(giverId))
                 .thenReturn(account(31L, giverId, new BigDecimal("3.0")));
-        when(coinLedgerMapper.sumUserTargetCoins(giverId, VIDEO, TARGET_ID)).thenReturn(0L);
-        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID)).thenReturn(1L);
+        when(coinLedgerMapper.sumUserTargetCoins(giverId, VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(0L);
+        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(1L);
         when(targetResolver.resolveAuthorId(TARGET_ID)).thenReturn(AUTHOR_ID);
 
         CoinGiveVO vo = coinService.giveCoin(giverId, giveRequest(1));
@@ -497,15 +497,15 @@ class CoinServiceTest {
 
     @Test
     void shouldReturnTargetTotalsWhenQueryingTargetCoins() {
-        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID)).thenReturn(5L);
-        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID)).thenReturn(2L);
+        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(5L);
+        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(2L);
 
         CoinTargetVO vo = coinService.getTargetCoins(USER_ID, VIDEO, TARGET_ID);
 
         assertEquals(5L, vo.getTotalCoins());
         assertEquals(2L, vo.getMyCoins());
-        verify(coinLedgerMapper).sumTargetCoins(VIDEO, TARGET_ID);
-        verify(coinLedgerMapper).sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID);
+        verify(coinLedgerMapper).sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND);
+        verify(coinLedgerMapper).sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND);
     }
 
     @Test
@@ -605,6 +605,26 @@ class CoinServiceTest {
         assertThrows(NullPointerException.class, () -> coinService.listLedger(USER_ID, null));
     }
 
+    @Test
+    void shouldThrowNpeWhenGetAccountUserIdNull() {
+        assertThrows(NullPointerException.class, () -> coinService.getAccount(null));
+        verifyNoInteractions(coinAccountMapper);
+    }
+
+    @Test
+    void shouldThrowNpeWhenGetTargetCoinsUserIdNull() {
+        assertThrows(NullPointerException.class,
+                () -> coinService.getTargetCoins(null, VIDEO, TARGET_ID));
+        verifyNoInteractions(coinLedgerMapper);
+    }
+
+    @Test
+    void shouldThrowNpeWhenListLedgerUserIdNull() {
+        assertThrows(NullPointerException.class,
+                () -> coinService.listLedger(null, new CoinLedgerQuery()));
+        verifyNoInteractions(coinLedgerMapper);
+    }
+
     private void prepareGiveAccounts(BigDecimal giverBalance, BigDecimal authorBalance, long alreadyCoins) {
         when(snowflakeId.generate()).thenReturn(1001L, 1002L);
         when(coinAccountMapper.insertIfAbsent(any(CoinAccount.class))).thenReturn(0);
@@ -612,7 +632,7 @@ class CoinServiceTest {
                 .thenReturn(account(11L, USER_ID, giverBalance));
         when(coinAccountMapper.selectForUpdate(AUTHOR_ID))
                 .thenReturn(account(21L, AUTHOR_ID, authorBalance));
-        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID)).thenReturn(alreadyCoins);
+        when(coinLedgerMapper.sumUserTargetCoins(USER_ID, VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(alreadyCoins);
         when(targetResolver.resolveAuthorId(TARGET_ID)).thenReturn(AUTHOR_ID);
     }
 

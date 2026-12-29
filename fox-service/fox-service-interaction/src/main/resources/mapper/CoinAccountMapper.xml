@@ -22,7 +22,7 @@
                                       is_deleted, create_time, update_time)
         VALUES (#{id}, #{userId}, #{coinBalance}, #{lastDailyRewardDate},
                 false, now(), now())
-        ON CONFLICT DO NOTHING
+        ON CONFLICT (user_id) WHERE NOT is_deleted DO NOTHING
     </insert>
 
     <select id="selectByUserId" resultMap="CoinAccountResultMap">

@@ -25,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 用户端认证服务：验证码登录/自动注册、密码登录、重置密码、退出登录。
@@ -48,6 +49,8 @@ public class AuthService {
 
     private final CoinAccountApi coinAccountApi;
 
+    private final TransactionTemplate transactionTemplate;
+
     /**
      * 发送短信验证码。
      */
@@ -56,8 +59,8 @@ public class AuthService {
     }
 
     /**
-     * 注册：校验注册场景验证码，创建用户和带密码的登录凭证，并直接登录。
-     * 并发注册触发唯一键冲突时清理新建用户并返回手机号已注册。
+     * 注册：校验注册场景验证码，在单个事务内创建用户、登录凭证并发放注册硬币，随后直接登录。
+     * 事务保证用户、凭证与注册送币要么同时成功，要么同时回滚，避免产生已注册但未发放硬币的脏账号。
      */
     public LoginVO register(RegisterRequest request, String clientIp) {
         String areaCode = request.getAreaCode();
@@ -66,22 +69,14 @@ public class AuthService {
         if (findAuth(areaCode, phone) != null) {
             throw new BizException(AuthErrorCode.PHONE_ALREADY_REGISTERED);
         }
-        User user = userService.createDefaultUser(phone, request.getNickname());
+        String passwordHash = BCrypt.hashpw(request.getPassword(), BCrypt.gensalt());
+        User user;
         try {
-            UserAuth auth = new UserAuth();
-            auth.setUserId(user.getId());
-            auth.setAreaCode(areaCode);
-            auth.setPhone(phone);
-            auth.setPassword(BCrypt.hashpw(request.getPassword(), BCrypt.gensalt()));
-            userAuthMapper.insert(auth);
+            user = transactionTemplate.execute(status -> createRegisteredUser(
+                    areaCode, phone, passwordHash, request.getNickname()));
         } catch (DuplicateKeyException ex) {
-            deleteCreatedUserQuietly(user.getId());
             throw new BizException(AuthErrorCode.PHONE_ALREADY_REGISTERED);
-        } catch (RuntimeException ex) {
-            deleteCreatedUserQuietly(user.getId());
-            throw ex;
         }
-        coinAccountApi.initOnRegister(user.getId());
         return doLogin(user);
     }
 
@@ -103,43 +98,44 @@ public class AuthService {
     }
 
     /**
-     * 注册新用户；若并发请求已抢先注册（唯一键冲突），清理新建用户后回查已有凭证并沿用其用户。
+     * 注册新用户并发放注册硬币：用户、凭证与硬币账户在同一事务内创建；
+     * 若并发请求已抢先注册（唯一键冲突），事务回滚后回查已有凭证并沿用其用户。
      */
     private User registerOrLoadExisting(String areaCode, String phone) {
-        User created = userService.createDefaultUser(phone);
+        // 验证码自动注册的账号没有用户设置的密码，写入随机密码密文，保证非空且无法用密码登录
+        String randomPasswordHash = BCrypt.hashpw(UUID.randomUUID().toString(), BCrypt.gensalt());
         try {
-            UserAuth newAuth = new UserAuth();
-            newAuth.setUserId(created.getId());
-            newAuth.setAreaCode(areaCode);
-            newAuth.setPhone(phone);
-            // 验证码自动注册的账号没有用户设置的密码，写入随机密码密文，保证非空且无法用密码登录
-            newAuth.setPassword(BCrypt.hashpw(UUID.randomUUID().toString(), BCrypt.gensalt()));
-            userAuthMapper.insert(newAuth);
+            return transactionTemplate.execute(status ->
+                    createAutoRegisteredUser(areaCode, phone, randomPasswordHash));
         } catch (DuplicateKeyException ex) {
-            deleteCreatedUserQuietly(created.getId());
             UserAuth existing = findAuth(areaCode, phone);
             if (existing == null) {
                 throw ex;
             }
             return userService.requireActive(existing.getUserId());
-        } catch (RuntimeException ex) {
-            deleteCreatedUserQuietly(created.getId());
-            throw ex;
         }
-        coinAccountApi.initOnRegister(created.getId());
-        return created;
     }
 
-    /**
-     * 清理并发冲突或写入失败时新建的用户：同步逻辑删除凭证与用户，失败仅记录日志不覆盖原始异常。
-     */
-    private void deleteCreatedUserQuietly(Long userId) {
-        try {
-            userAuthMapper.delete(Wrappers.<UserAuth>lambdaQuery().eq(UserAuth::getUserId, userId));
-            userService.deleteById(userId);
-        } catch (RuntimeException cleanupError) {
-            log.warn("注册失败后清理新建用户失败, userId={}", userId, cleanupError);
-        }
+    private User createRegisteredUser(String areaCode, String phone, String passwordHash, String nickname) {
+        User user = userService.createDefaultUser(phone, nickname);
+        insertAuthAndInitCoin(user.getId(), areaCode, phone, passwordHash);
+        return user;
+    }
+
+    private User createAutoRegisteredUser(String areaCode, String phone, String passwordHash) {
+        User user = userService.createDefaultUser(phone);
+        insertAuthAndInitCoin(user.getId(), areaCode, phone, passwordHash);
+        return user;
+    }
+
+    private void insertAuthAndInitCoin(Long userId, String areaCode, String phone, String passwordHash) {
+        UserAuth auth = new UserAuth();
+        auth.setUserId(userId);
+        auth.setAreaCode(areaCode);
+        auth.setPhone(phone);
+        auth.setPassword(passwordHash);
+        userAuthMapper.insert(auth);
+        coinAccountApi.initOnRegister(userId);
     }
 
     /**

@@ -12,12 +12,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
@@ -46,6 +46,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -69,17 +73,26 @@ class AuthServiceTest {
     @Mock
     private CoinAccountApi coinAccountApi;
 
+    @Mock
+    private PlatformTransactionManager transactionManager;
+
+    @Mock
+    private TransactionStatus transactionStatus;
+
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
+        lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(transactionStatus);
         SecurityProperties properties = new SecurityProperties();
         properties.getUser().setTokenName("fox-user-token");
         AvatarProperties avatarProperties = new AvatarProperties();
         avatarProperties.setBaseUrl("https://cdn.example.com");
         avatarProperties.setDefaultPath("/static/avatar/default.png");
         authService = new AuthService(userAuthMapper, userService, smsCodeService, userSessionManager, properties,
-                new AvatarUrlResolver(avatarProperties), coinAccountApi);
+                new AvatarUrlResolver(avatarProperties), coinAccountApi,
+                new TransactionTemplate(transactionManager));
     }
 
     @Test
@@ -116,6 +129,7 @@ class AuthServiceTest {
         assertEquals("fox-user-token", vo.getTokenName());
         assertEquals("用户8000", vo.getUser().getNickname());
         verify(userService).updateLastLoginTime(1L);
+        verify(transactionManager).commit(transactionStatus);
         verify(coinAccountApi).initOnRegister(1L);
         verify(coinAccountApi).grantDailyLoginCoin(1L);
     }
@@ -141,7 +155,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void shouldLoginExistingUserAndCleanUpCreatedUserWhenLoginByCodeRegisterConflicts() {
+    void shouldLoginExistingUserWhenLoginByCodeRegisterConflicts() {
         CodeLoginRequest req = codeLoginRequest();
         UserAuth existing = auth(1L);
         existing.setUserId(9L);
@@ -153,7 +167,9 @@ class AuthServiceTest {
 
         LoginVO vo = authService.loginByCode(req, IP);
 
-        verify(userService).deleteById(1L);
+        verify(transactionManager).rollback(transactionStatus);
+        verify(transactionManager, never()).commit(any(TransactionStatus.class));
+        verify(userService, never()).deleteById(anyLong());
         verify(userService).requireActive(9L);
         assertEquals("jwt-token", vo.getToken());
         assertEquals("用户8000", vo.getUser().getNickname());
@@ -174,13 +190,14 @@ class AuthServiceTest {
                 () -> authService.loginByCode(req, IP));
 
         assertSame(duplicate, ex);
-        verify(userService).deleteById(1L);
+        verify(transactionManager).rollback(transactionStatus);
+        verify(userService, never()).deleteById(anyLong());
         verify(userService, never()).requireActive(anyLong());
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void shouldCleanUpCreatedUserWhenLoginByCodeInsertFails() {
+    void shouldRollbackAndRethrowWhenLoginByCodeInsertFails() {
         CodeLoginRequest req = codeLoginRequest();
         RuntimeException insertError = new RuntimeException("db 异常");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
@@ -191,23 +208,25 @@ class AuthServiceTest {
                 () -> authService.loginByCode(req, IP));
 
         assertSame(insertError, ex);
-        verify(userService).deleteById(1L);
+        verify(transactionManager).rollback(transactionStatus);
+        verify(userService, never()).deleteById(anyLong());
         verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
-    void shouldRethrowInsertErrorWhenLoginByCodeCleanupAlsoFails() {
+    void shouldRollbackAndRethrowWhenLoginByCodeRegisterCoinInitFails() {
         CodeLoginRequest req = codeLoginRequest();
-        RuntimeException insertError = new RuntimeException("db 异常");
+        RuntimeException coinError = new RuntimeException("coin db 异常");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
         when(userService.createDefaultUser(PHONE)).thenReturn(activeUser(1L));
-        when(userAuthMapper.insert(any(UserAuth.class))).thenThrow(insertError);
-        doThrow(new RuntimeException("清理失败")).when(userService).deleteById(1L);
+        doThrow(coinError).when(coinAccountApi).initOnRegister(1L);
 
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> authService.loginByCode(req, IP));
 
-        assertSame(insertError, ex);
+        assertSame(coinError, ex);
+        verify(transactionManager).rollback(transactionStatus);
+        verify(userService, never()).deleteById(anyLong());
         verify(userSessionManager, never()).login(anyLong());
     }
 
@@ -348,6 +367,7 @@ class AuthServiceTest {
         assertEquals("小明", vo.getUser().getNickname());
         assertEquals("https://cdn.example.com/avatar/1.png", vo.getUser().getAvatarUrl());
         verify(userService).updateLastLoginTime(1L);
+        verify(transactionManager).commit(transactionStatus);
         verify(coinAccountApi).initOnRegister(1L);
         verify(coinAccountApi).grantDailyLoginCoin(1L);
     }
@@ -368,7 +388,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void shouldCleanUpCreatedUserAndThrowRegisteredWhenRegisterInsertConflicts() {
+    void shouldRollbackAndThrowRegisteredWhenRegisterInsertConflicts() {
         RegisterRequest req = registerRequest(null);
         when(userAuthMapper.selectOne(any())).thenReturn(null);
         when(userService.createDefaultUser(PHONE, null)).thenReturn(activeUser(1L));
@@ -377,14 +397,14 @@ class AuthServiceTest {
         BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
 
         assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
-        verify(userAuthMapper).delete(any(Wrapper.class));
-        verify(userService).deleteById(1L);
+        verify(transactionManager).rollback(transactionStatus);
+        verify(userService, never()).deleteById(anyLong());
         verify(userSessionManager, never()).login(anyLong());
         verifyNoInteractions(coinAccountApi);
     }
 
     @Test
-    void shouldCleanUpCreatedUserAndRethrowWhenRegisterInsertFails() {
+    void shouldRollbackAndRethrowWhenRegisterInsertFails() {
         RegisterRequest req = registerRequest(null);
         RuntimeException insertError = new RuntimeException("db 异常");
         when(userAuthMapper.selectOne(any())).thenReturn(null);
@@ -394,9 +414,26 @@ class AuthServiceTest {
         RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.register(req, IP));
 
         assertSame(insertError, ex);
-        verify(userService).deleteById(1L);
+        verify(transactionManager).rollback(transactionStatus);
+        verify(userService, never()).deleteById(anyLong());
         verify(userSessionManager, never()).login(anyLong());
         verifyNoInteractions(coinAccountApi);
+    }
+
+    @Test
+    void shouldRollbackAndRethrowWhenRegisterCoinInitFails() {
+        RegisterRequest req = registerRequest(null);
+        RuntimeException coinError = new RuntimeException("coin db 异常");
+        when(userAuthMapper.selectOne(any())).thenReturn(null);
+        when(userService.createDefaultUser(PHONE, null)).thenReturn(activeUser(1L));
+        doThrow(coinError).when(coinAccountApi).initOnRegister(1L);
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.register(req, IP));
+
+        assertSame(coinError, ex);
+        verify(transactionManager).rollback(transactionStatus);
+        verify(userService, never()).deleteById(anyLong());
+        verify(userSessionManager, never()).login(anyLong());
     }
 
     @Test
