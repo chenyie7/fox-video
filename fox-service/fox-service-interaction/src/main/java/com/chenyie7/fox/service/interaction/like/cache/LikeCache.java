@@ -2,9 +2,11 @@ package com.chenyie7.fox.service.interaction.like.cache;
 
 import com.chenyie7.fox.service.interaction.like.constant.LikeTargetType;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
@@ -65,6 +67,17 @@ public class LikeCache {
                     + "return redis.call('sadd', KEYS[1], ARGV[1]) "
                     + "end "
                     + "return 0",
+            Long.class);
+
+    /**
+     * 原子回填用户已赞集合：覆盖旧集合、写入全部成员并设置毫秒级过期时间，
+     * 避免 SADD 与 EXPIRE 分开执行时异常退出留下永不过期的 key。
+     * KEYS[1] 已赞集合 key，ARGV[1] 过期毫秒数，ARGV[2..] 成员（空集合时传哨兵 0）。
+     */
+    static final RedisScript<Long> PUT_LIKED_SCRIPT = new DefaultRedisScript<>(
+            "redis.call('del', KEYS[1]) "
+                    + "for i = 2, #ARGV do redis.call('sadd', KEYS[1], ARGV[i]) end "
+                    + "return redis.call('pexpire', KEYS[1], ARGV[1])",
             Long.class);
 
     private final StringRedisTemplate redisTemplate;
@@ -158,15 +171,15 @@ public class LikeCache {
         }
         String key = userKey(userId, type);
         try {
-            if (!Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
-                return Optional.empty();
-            }
             Object[] members = new Object[targetIds.size()];
             int index = 0;
             for (Long targetId : targetIds) {
                 members[index++] = String.valueOf(targetId);
             }
             Map<Object, Boolean> flags = redisTemplate.opsForSet().isMember(key, members);
+            if (!Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+                return Optional.empty();
+            }
             Map<Long, Boolean> result = new LinkedHashMap<>(targetIds.size());
             for (Long targetId : targetIds) {
                 Boolean flag = flags == null ? null : flags.get(String.valueOf(targetId));
@@ -181,22 +194,21 @@ public class LikeCache {
     }
 
     /**
-     * 回填用户已赞集合缓存：空集合写入哨兵成员 0，并设置带抖动的 TTL。
+     * 原子回填用户已赞集合缓存：覆盖旧集合、空集合写入哨兵成员 0，并设置带抖动的过期时间。
      */
     public void putLiked(Long userId, LikeTargetType type, Collection<Long> likedTargetIds) {
         String key = userKey(userId, type);
         try {
+            List<Object> args = new ArrayList<>();
+            args.add(String.valueOf(userTtl().toMillis()));
             if (likedTargetIds == null || likedTargetIds.isEmpty()) {
-                redisTemplate.opsForSet().add(key, EMPTY_SENTINEL);
+                args.add(EMPTY_SENTINEL);
             } else {
-                String[] members = new String[likedTargetIds.size()];
-                int index = 0;
                 for (Long targetId : likedTargetIds) {
-                    members[index++] = String.valueOf(targetId);
+                    args.add(String.valueOf(targetId));
                 }
-                redisTemplate.opsForSet().add(key, members);
             }
-            redisTemplate.expire(key, userTtl());
+            redisTemplate.execute(PUT_LIKED_SCRIPT, Collections.singletonList(key), args.toArray());
         } catch (RuntimeException ex) {
             log.warn("回填用户已赞集合缓存失败, key={}", key, ex);
             deleteQuietly(key);
