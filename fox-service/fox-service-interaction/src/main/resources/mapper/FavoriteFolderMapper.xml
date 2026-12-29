@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chenyie7.fox.service.interaction.mapper.FavoriteFolderMapper">
+
+    <resultMap id="FavoriteFolderResultMap"
+               type="com.chenyie7.fox.service.interaction.entity.FavoriteFolder">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="visibility" column="visibility"/>
+        <result property="defaultFlag" column="is_default"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="deleted" column="is_deleted"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="FavoriteFolderColumns">
+        id, user_id, name, description, visibility, is_default, sort_order, is_deleted, create_time, update_time
+    </sql>
+
+    <select id="selectDefaultByUserId" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE user_id = #{userId}
+          AND is_default = true
+          AND is_deleted = false
+        LIMIT 1
+    </select>
+
+    <select id="selectDefaultForUpdate" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE user_id = #{userId}
+          AND is_default = true
+          AND is_deleted = false
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE id = #{id}
+          AND is_deleted = false
+        FOR UPDATE
+    </select>
+
+    <select id="selectByUserIdAndName" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE user_id = #{userId}
+          AND name = #{name}
+          AND is_deleted = false
+        LIMIT 1
+    </select>
+
+    <select id="selectByUser" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectByUserForUpdate" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+        ORDER BY id ASC
+        FOR UPDATE
+    </select>
+
+    <select id="selectByIdsForUpdate" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE is_deleted = false
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY id ASC
+        FOR UPDATE
+    </select>
+
+    <select id="selectPublicByUserId" resultMap="FavoriteFolderResultMap">
+        SELECT <include refid="FavoriteFolderColumns"/>
+        FROM fox_favorite_folder
+        WHERE user_id = #{userId}
+          AND visibility = #{visibility}
+          AND is_deleted = false
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <insert id="insertDefaultFolder">
+        INSERT INTO fox_favorite_folder (id, user_id, name, description, visibility, is_default, sort_order)
+        VALUES (#{id}, #{userId}, #{name}, #{description}, #{visibility}, true, #{sortOrder})
+        ON CONFLICT DO NOTHING
+    </insert>
+</mapper>
