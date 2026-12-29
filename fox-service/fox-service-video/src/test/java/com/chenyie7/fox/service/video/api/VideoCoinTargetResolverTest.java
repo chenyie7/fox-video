@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.chenyie7.fox.service.interaction.coin.constant.CoinConstants;
+import com.chenyie7.fox.service.interaction.constant.CoinConstants;
 import com.chenyie7.fox.service.video.constant.VideoStatus;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;

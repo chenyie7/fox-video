@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.chenyie7.fox.service.interaction.coin.mapper.CoinAccountMapper">
+<mapper namespace="com.chenyie7.fox.service.interaction.mapper.CoinAccountMapper">
 
     <resultMap id="CoinAccountResultMap"
-               type="com.chenyie7.fox.service.interaction.coin.entity.CoinAccount">
+               type="com.chenyie7.fox.service.interaction.entity.CoinAccount">
         <id property="id" column="id"/>
         <result property="userId" column="user_id"/>
         <result property="coinBalance" column="coin_balance"/>
