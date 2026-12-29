@@ -1,0 +1,39 @@
+package com.chenyie7.fox.service.video.api;
+
+import com.chenyie7.fox.service.interaction.like.constant.LikeTargetType;
+import com.chenyie7.fox.service.interaction.like.spi.LikeTargetValidator;
+import com.chenyie7.fox.service.video.constant.VideoStatus;
+import com.chenyie7.fox.service.video.entity.Video;
+import com.chenyie7.fox.service.video.mapper.VideoMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/**
+ * 视频点赞目标校验实现：仅允许对存在、未删除且已过审（未下架）的视频点赞。
+ *
+ * @author chenyie7
+ * @since 2026-12-29
+ */
+@Service
+@RequiredArgsConstructor
+public class VideoLikeTargetValidator implements LikeTargetValidator {
+
+    private final VideoMapper videoMapper;
+
+    @Override
+    public LikeTargetType targetType() {
+        return LikeTargetType.VIDEO;
+    }
+
+    @Override
+    public boolean isLikeable(Long targetId) {
+        if (targetId == null) {
+            return false;
+        }
+        Video video = videoMapper.selectById(targetId);
+        if (video == null || Boolean.TRUE.equals(video.getDeleted())) {
+            return false;
+        }
+        return Integer.valueOf(VideoStatus.APPROVED).equals(video.getStatus());
+    }
+}

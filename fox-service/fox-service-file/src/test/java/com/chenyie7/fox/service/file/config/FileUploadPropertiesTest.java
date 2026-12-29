@@ -34,7 +34,7 @@ class FileUploadPropertiesTest {
 
         FileUploadProperties.ScenePolicy video = properties.getScenes().get("VIDEO_SOURCE");
         assertEquals(DataSize.ofGigabytes(50), video.getMaxSize());
-        assertEquals(Arrays.asList("mp4", "mov", "webm"), video.getExtensions());
+        assertEquals(Arrays.asList("mp4", "webm"), video.getExtensions());
 
         FileUploadProperties.ScenePolicy cover = properties.getScenes().get("VIDEO_COVER");
         assertEquals(DataSize.ofMegabytes(5), cover.getMaxSize());
