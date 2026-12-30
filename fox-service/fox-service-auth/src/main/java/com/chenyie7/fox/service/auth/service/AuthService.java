@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
+import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
 import com.chenyie7.fox.service.auth.dto.RegisterRequest;
@@ -25,7 +26,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 用户端认证服务：验证码登录/自动注册、密码登录、重置密码、退出登录。
@@ -49,7 +49,7 @@ public class AuthService {
 
     private final CoinAccountApi coinAccountApi;
 
-    private final TransactionTemplate transactionTemplate;
+    private final TransactionUtils transactionUtils;
 
     /**
      * 发送短信验证码。
@@ -72,7 +72,7 @@ public class AuthService {
         String passwordHash = BCrypt.hashpw(request.getPassword(), BCrypt.gensalt());
         User user;
         try {
-            user = transactionTemplate.execute(status -> createRegisteredUser(
+            user = transactionUtils.execute(() -> createRegisteredUser(
                     areaCode, phone, passwordHash, request.getNickname()));
         } catch (DuplicateKeyException ex) {
             throw new BizException(AuthErrorCode.PHONE_ALREADY_REGISTERED);
@@ -105,7 +105,7 @@ public class AuthService {
         // 验证码自动注册的账号没有用户设置的密码，写入随机密码密文，保证非空且无法用密码登录
         String randomPasswordHash = BCrypt.hashpw(UUID.randomUUID().toString(), BCrypt.gensalt());
         try {
-            return transactionTemplate.execute(status ->
+            return transactionUtils.execute(() ->
                     createAutoRegisteredUser(areaCode, phone, randomPasswordHash));
         } catch (DuplicateKeyException ex) {
             UserAuth existing = findAuth(areaCode, phone);

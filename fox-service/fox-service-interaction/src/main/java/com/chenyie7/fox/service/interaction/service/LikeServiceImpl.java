@@ -2,6 +2,7 @@ package com.chenyie7.fox.service.interaction.service;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.service.interaction.api.LikeQueryApi;
 import com.chenyie7.fox.service.interaction.cache.LikeCache;
 import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
@@ -12,7 +13,6 @@ import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
 import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
-import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -85,7 +85,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
             likeCountMapper.increment(count);
         }
         long likeCount = loadCountFromDatabase(type, id);
-        AfterCommitExecutor.execute(() -> {
+        TransactionUtils.afterCommit(() -> {
             if (inserted) {
                 likeCache.incrementCountIfPresent(type, id, LIKE_COUNT_DELTA);
             }
@@ -106,7 +106,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
             likeCountMapper.decrement(type.getCode(), id, now);
         }
         long likeCount = loadCountFromDatabase(type, id);
-        AfterCommitExecutor.execute(() -> {
+        TransactionUtils.afterCommit(() -> {
             likeCache.removeLiked(uid, type, id);
             if (removed) {
                 likeCache.incrementCountIfPresent(type, id, -LIKE_COUNT_DELTA);

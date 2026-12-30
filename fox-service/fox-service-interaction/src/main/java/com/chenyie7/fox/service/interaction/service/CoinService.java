@@ -3,7 +3,6 @@ package com.chenyie7.fox.service.interaction.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
-import com.chenyie7.fox.common.util.StringUtils;
 import com.chenyie7.fox.service.interaction.api.CoinAccountApi;
 import com.chenyie7.fox.service.interaction.api.CoinTargetResolver;
 import com.chenyie7.fox.service.interaction.constant.CoinConstants;
@@ -28,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import me.ahoo.cosid.snowflake.SnowflakeId;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +56,7 @@ public class CoinService implements CoinAccountApi {
      * 注册赠送：建账户余额 10.0、置当日已领每日登录币并写 REGISTER_BONUS 流水；按 user_id 唯一索引幂等。
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void initOnRegister(Long userId) {
         Objects.requireNonNull(userId, "userId 不能为空");
         LocalDate today = coinDateProvider.today();
@@ -73,7 +73,7 @@ public class CoinService implements CoinAccountApi {
      * 每日首次登录发放 1 个硬币：账户不存在先创建，对账户行加锁后校验当日是否已领。
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void grantDailyLoginCoin(Long userId) {
         Objects.requireNonNull(userId, "userId 不能为空");
         LocalDate today = coinDateProvider.today();
@@ -92,7 +92,7 @@ public class CoinService implements CoinAccountApi {
      * 投币事务：解析目标作者 → 禁止自投 → 确保双方账户存在 → 按 user_id 升序加锁 →
      * 校验单目标 2 币上限与余额 → 扣投币人余额并写 COIN_SPEND → 给作者加 10% 并写 AUTHOR_EARN。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public CoinGiveVO giveCoin(Long userId, CoinGiveRequest request) {
         Objects.requireNonNull(userId, "userId 不能为空");
         validateGiveRequest(request);

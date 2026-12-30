@@ -13,6 +13,8 @@
 - 依赖注入用构造器（`@RequiredArgsConstructor` + `final` 字段），不用字段 `@Autowired`。
 - 日志统一用 Lombok `@Slf4j`（底层为 SLF4J 的 `org.slf4j.Logger`），占位符用 `{}` 不做字符串拼接，禁止打印密码、验证码、token 等敏感信息。
 - 业务异常抛 `BizException` 并配合 `ErrorCode`，不直接返回错误。
+- 禁止为了测试在业务或工具代码中添加无意义的方法、开关或分支（例如仅供测试调用的 `reset` 方法、测试专用标记等）；测试隔离应通过测试代码自身解决（如 `@BeforeEach` 初始化），只有生产代码本身也需要的能力才可添加公共 API。
+- 推荐使用 `TransactionTemplate` 编程式事务（统一通过 `TransactionUtils` 封装）显式控制事务边界：`TransactionUtils` 支持事务开始前（`beforeTransaction`）、提交后（`afterCommit`）与事务结束后（`afterCompletion`，含提交/回滚状态）回调，提交后与结束后回调在 `TransactionTemplate.execute` 返回后执行，此时事务已结束且数据库连接已归还连接池；编程式事务禁止在已有活动事务中嵌套调用（会抛出 `IllegalStateException`）。使用 `@Transactional` 时必须显式声明 `rollbackFor = Exception.class`，禁止只写 `@Transactional` 或 `@Transactional(readOnly = true)`；只读事务同样写成 `@Transactional(readOnly = true, rollbackFor = Exception.class)`。`@Transactional` 内需要延迟回调时使用 `TransactionUtils.beforeCommit` / `TransactionUtils.afterCommit` / `TransactionUtils.afterCompletion` 注册同步回调，其基于 `TransactionSynchronization` 执行时连接可能尚未归还连接池，只应处理轻量非数据库操作；需要确保连接已归还后再执行时改用编程式事务回调。
 - 参数校验用 `jakarta.validation` 约束注解：`@RequestBody` 加 `@Valid`，`@RequestParam`/`@PathVariable` 直接把约束写在参数上，复杂业务校验放 Service 里抛 `BizException`。
 - 禁止使用 `@Select` 等 SQL 注解，所有 SQL 统一写在 Mapper XML 文件中。
 - 开发桩 / 本地默认实现必须 fail-closed：禁止 `matchIfMissing = true`，禁止未配置时默认落到 dev 实现；只能在 `application-dev.yml`（显式 `SPRING_PROFILES_ACTIVE=dev`）或显式配置下注册。生产漏配应在启动时失败（fail-fast），不得静默降级为日志 / 内存 / 空实现。开发桩同样禁止打印密码、验证码、token 等敏感信息。
@@ -21,3 +23,14 @@
 - Controller 加 `@Tag` 标注模块，接口方法加 `@Operation`：summary 以动词开头简短描述，description 写特殊规则（状态前置、幂等性、权限码等）。
 - 参数与 DTO/VO 字段用 `@Schema` / `@Parameter` 补充说明、示例与是否必填；必填与 `jakarta.validation` 约束保持一致，GET 查询 DTO 参数加 `@ParameterObject`。
 - 统一返回体复用 `Result<T>` / `PageVO<T>` 的 Schema 定义，不重复声明包装结构；响应码按 HTTP 200 + 业务 `code` 约定，免登录接口用空 `@SecurityRequirements` 覆盖全局鉴权。
+- 公共工具白名单：`commons-lang3`（如 `org.apache.commons.lang3.StringUtils`）、`JsonUtils`、`RedisUtils`、`TransactionUtils`、`ResourcePathValidator`、`PageQuery`、`Result`。禁止在业务模块自建 `*Utils` 工具类；确需新增公共工具时沉淀到 `fox-common` / `fox-framework` 并更新本白名单。
+- JSON 序列化与反序列化统一走 `JsonUtils`（复用 Spring Boot 自动配置的 Jackson 3 `JsonMapper`），禁止 `new ObjectMapper()` / `new JsonMapper()`。在构造器、`@PostConstruct` 或 `@Bean` 方法中调用 `JsonUtils` 时，必须加 `@DependsOn(JsonUtils.INITIALIZER_BEAN_NAME)` 保证初始化顺序。
+- 业务模块（`fox-service-*`）禁止直接注入 `RedisTemplate` / `StringRedisTemplate`，统一通过 `RedisUtils` 访问缓存、Hash、Set 与 Lua 脚本；需要 Redis 异常降级或失败语义时由调用方在 `RedisUtils` 调用处处理。
+- 互动模块（`A14`）错误码按功能划分子段，禁止跨功能复用编号，新增错误码需同步更新本表：
+
+| 号段 | 功能 | 错误码枚举 |
+| --- | --- | --- |
+| A140xx | 收藏 | `FavoriteErrorCode` |
+| A141xx | 投币 | `CoinErrorCode` |
+| A142xx | 评论 | `CommentErrorCode` |
+| A143xx | 点赞 | `LikeErrorCode` |

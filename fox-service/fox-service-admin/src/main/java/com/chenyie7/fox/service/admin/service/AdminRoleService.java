@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
-import com.chenyie7.fox.common.util.StringUtils;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.dto.RoleAssignMenuRequest;
 import com.chenyie7.fox.service.admin.dto.RoleCreateRequest;
@@ -31,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -98,7 +98,7 @@ public class AdminRoleService {
     /**
      * 创建角色，可选同时分配菜单。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public RoleVO create(RoleCreateRequest request) {
         String roleCode = request.getRoleCode().trim();
         if (roleCode.isEmpty()) {
@@ -141,7 +141,7 @@ public class AdminRoleService {
     /**
      * 更新角色基础信息，提供 menuIds 时同步更新角色菜单。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public RoleVO update(RoleUpdateRequest request) {
         Role role = requireRole(request.getId());
         requireNotBuiltin(role);
@@ -192,7 +192,7 @@ public class AdminRoleService {
     /**
      * 删除角色：内置角色不可删除，已分配给管理员的角色不可删除。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         Role role = requireRole(id);
         requireNotBuiltin(role);
@@ -210,7 +210,7 @@ public class AdminRoleService {
     /**
      * 给角色分配菜单，非超管只能授予自己已拥有的权限。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void assignMenu(RoleAssignMenuRequest request) {
         Role role = requireRole(request.getRoleId());
         requireNotBuiltin(role);

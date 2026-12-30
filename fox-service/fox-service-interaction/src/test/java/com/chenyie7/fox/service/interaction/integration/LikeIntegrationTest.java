@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.cache.LikeCache;
 import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
 import com.chenyie7.fox.service.interaction.entity.Like;
@@ -107,6 +108,9 @@ class LikeIntegrationTest {
     private StringRedisTemplate redisTemplate;
 
     @Autowired
+    private RedisUtils redisUtils;
+
+    @Autowired
     private DataSource dataSource;
 
     @Autowired
@@ -129,7 +133,7 @@ class LikeIntegrationTest {
             connection.serverCommands().flushDb();
             return null;
         });
-        likeCache = new LikeCache(redisTemplate);
+        likeCache = new LikeCache(redisUtils);
         transactionTemplate = new TransactionTemplate(transactionManager);
         likeService = new LikeServiceImpl(likeMapper, likeCountMapper, likeCache,
                 validatorRegistry(), snowflakeId());

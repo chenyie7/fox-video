@@ -126,7 +126,7 @@ class CoinControllerTest {
 
         mockMvc.perform(post("/api/coin/give").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"VIDEO\",\"targetId\":100,\"coinAmount\":1}"))
-                .andExpect(jsonPath("$.code").value("A14003"));
+                .andExpect(jsonPath("$.code").value("A14103"));
     }
 
     @Test

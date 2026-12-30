@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
-import com.chenyie7.fox.common.util.StringUtils;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.dto.MenuCreateRequest;
 import com.chenyie7.fox.service.admin.dto.MenuUpdateRequest;
@@ -26,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -203,7 +203,7 @@ public class AdminMenuService {
     /**
      * 删除菜单（仅超管）：有子节点不可删除，同时清理角色菜单关联并刷新缓存。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         adminAccessGuard.requireCurrentSuperAdmin();
         requireMenu(id);

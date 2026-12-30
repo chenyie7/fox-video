@@ -1,6 +1,7 @@
 package com.chenyie7.fox.service.admin.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.entity.AdminRole;
 import com.chenyie7.fox.service.admin.entity.Menu;
@@ -12,7 +13,6 @@ import com.chenyie7.fox.service.admin.mapper.RoleMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMenuMapper;
 import com.chenyie7.fox.service.admin.security.AdminAuthCache;
 import com.chenyie7.fox.service.admin.security.AdminAuthSnapshot;
-import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -201,7 +201,7 @@ public class AdminPermissionService {
             return;
         }
         Set<Long> snapshot = new LinkedHashSet<>(adminIds);
-        AfterCommitExecutor.execute(() -> {
+        TransactionUtils.afterCommit(() -> {
             for (Long adminId : snapshot) {
                 try {
                     adminAuthCache.evict(adminId);

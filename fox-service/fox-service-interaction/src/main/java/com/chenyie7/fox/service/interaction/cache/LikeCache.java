@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.interaction.cache;
 
+import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -12,7 +13,6 @@ import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
@@ -80,37 +80,30 @@ public class LikeCache {
                     + "return redis.call('pexpire', KEYS[1], ARGV[1])",
             Long.class);
 
-    private final StringRedisTemplate redisTemplate;
+    private final RedisUtils redisUtils;
 
     /**
      * 读取点赞数缓存，未命中或异常时返回 null。
      */
     public Long getCount(LikeTargetType type, Long targetId) {
         String key = countKey(type, targetId);
-        String value;
+        Long count;
         try {
-            value = redisTemplate.opsForValue().get(key);
+            count = redisUtils.get(key, Long.class);
         } catch (RuntimeException ex) {
             log.warn("读取点赞数缓存失败，降级查库, key={}", key, ex);
             deleteQuietly(key);
             return null;
         }
-        if (value == null) {
+        if (count == null) {
             return null;
         }
-        try {
-            long count = Long.parseLong(value);
-            if (count < 0L) {
-                log.warn("点赞数缓存内容为负数，删除缓存, key={}, value={}", key, value);
-                deleteQuietly(key);
-                return null;
-            }
-            return count;
-        } catch (NumberFormatException ex) {
-            log.warn("点赞数缓存内容非法，删除缓存, key={}, value={}", key, value);
+        if (count < 0L) {
+            log.warn("点赞数缓存内容为负数，删除缓存, key={}, value={}", key, count);
             deleteQuietly(key);
             return null;
         }
+        return count;
     }
 
     /**
@@ -119,7 +112,7 @@ public class LikeCache {
     public void putCount(LikeTargetType type, Long targetId, long likeCount) {
         String key = countKey(type, targetId);
         try {
-            redisTemplate.opsForValue().set(key, Long.toString(likeCount), countTtl());
+            redisUtils.set(key, likeCount, countTtl());
         } catch (RuntimeException ex) {
             log.warn("回填点赞数缓存失败, key={}", key, ex);
             deleteQuietly(key);
@@ -132,7 +125,7 @@ public class LikeCache {
     public void incrementCountIfPresent(LikeTargetType type, Long targetId, long delta) {
         String key = countKey(type, targetId);
         try {
-            redisTemplate.execute(INCREMENT_IF_PRESENT_SCRIPT,
+            redisUtils.execute(INCREMENT_IF_PRESENT_SCRIPT,
                     Collections.singletonList(key), String.valueOf(delta));
         } catch (RuntimeException ex) {
             log.warn("更新点赞数缓存失败, key={}, delta={}", key, delta, ex);
@@ -146,11 +139,11 @@ public class LikeCache {
     public Boolean findLiked(Long userId, LikeTargetType type, Long targetId) {
         String key = userKey(userId, type);
         try {
-            Boolean member = redisTemplate.opsForSet().isMember(key, String.valueOf(targetId));
+            Boolean member = redisUtils.isMember(key, targetId);
             if (Boolean.TRUE.equals(member)) {
                 return Boolean.TRUE;
             }
-            if (!Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+            if (!Boolean.TRUE.equals(redisUtils.hasKey(key))) {
                 return null;
             }
             return Boolean.FALSE;
@@ -171,18 +164,13 @@ public class LikeCache {
         }
         String key = userKey(userId, type);
         try {
-            Object[] members = new Object[targetIds.size()];
-            int index = 0;
-            for (Long targetId : targetIds) {
-                members[index++] = String.valueOf(targetId);
-            }
-            Map<Object, Boolean> flags = redisTemplate.opsForSet().isMember(key, members);
-            if (!Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+            Map<Object, Boolean> flags = redisUtils.isMemberBatch(key, targetIds);
+            if (!Boolean.TRUE.equals(redisUtils.hasKey(key))) {
                 return Optional.empty();
             }
             Map<Long, Boolean> result = new LinkedHashMap<>(targetIds.size());
             for (Long targetId : targetIds) {
-                Boolean flag = flags == null ? null : flags.get(String.valueOf(targetId));
+                Boolean flag = flags == null ? null : flags.get(targetId);
                 result.put(targetId, Boolean.TRUE.equals(flag));
             }
             return Optional.of(result);
@@ -208,7 +196,7 @@ public class LikeCache {
                     args.add(String.valueOf(targetId));
                 }
             }
-            redisTemplate.execute(PUT_LIKED_SCRIPT, Collections.singletonList(key), args.toArray());
+            redisUtils.execute(PUT_LIKED_SCRIPT, Collections.singletonList(key), args.toArray());
         } catch (RuntimeException ex) {
             log.warn("回填用户已赞集合缓存失败, key={}", key, ex);
             deleteQuietly(key);
@@ -221,7 +209,7 @@ public class LikeCache {
     public void addLiked(Long userId, LikeTargetType type, Long targetId) {
         String key = userKey(userId, type);
         try {
-            redisTemplate.execute(ADD_LIKED_IF_PRESENT_SCRIPT,
+            redisUtils.execute(ADD_LIKED_IF_PRESENT_SCRIPT,
                     Collections.singletonList(key), String.valueOf(targetId));
         } catch (RuntimeException ex) {
             log.warn("更新用户已赞集合缓存失败, key={}", key, ex);
@@ -235,7 +223,7 @@ public class LikeCache {
     public void removeLiked(Long userId, LikeTargetType type, Long targetId) {
         String key = userKey(userId, type);
         try {
-            redisTemplate.opsForSet().remove(key, String.valueOf(targetId));
+            redisUtils.removeFromSet(key, targetId);
         } catch (RuntimeException ex) {
             log.warn("移除用户已赞集合缓存失败, key={}", key, ex);
             deleteQuietly(key);
@@ -258,7 +246,7 @@ public class LikeCache {
 
     private void deleteQuietly(String key) {
         try {
-            redisTemplate.delete(key);
+            redisUtils.delete(key);
         } catch (RuntimeException ex) {
             log.warn("删除点赞缓存失败, key={}", key, ex);
         }

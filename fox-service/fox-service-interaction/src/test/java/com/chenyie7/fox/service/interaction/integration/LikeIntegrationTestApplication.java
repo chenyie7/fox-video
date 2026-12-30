@@ -1,11 +1,15 @@
 package com.chenyie7.fox.service.interaction.integration;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
+import com.chenyie7.fox.framework.config.JacksonConfig;
+import com.chenyie7.fox.framework.config.RedisConfig;
+import com.chenyie7.fox.framework.util.RedisUtils;
 import org.apache.ibatis.annotations.Mapper;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
 import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.context.annotation.Import;
@@ -21,6 +25,10 @@ import org.springframework.context.annotation.Import;
         DataSourceAutoConfiguration.class,
         DataSourceTransactionManagerAutoConfiguration.class,
         FlywayAutoConfiguration.class,
+        JacksonAutoConfiguration.class,
+        JacksonConfig.class,
+        RedisConfig.class,
+        RedisUtils.class,
         DataRedisAutoConfiguration.class,
         MybatisPlusAutoConfiguration.class
 })

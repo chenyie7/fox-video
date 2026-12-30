@@ -1,8 +1,7 @@
 package com.chenyie7.fox.service.admin.security;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.chenyie7.fox.framework.util.JsonUtils;
+import com.chenyie7.fox.framework.util.RedisUtils;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
 
 /**
  * 管理员鉴权结果缓存：Redis Hash，key 为 fox:admin:auth:{adminId}，TTL 30 分钟。
@@ -33,23 +32,22 @@ public class AdminAuthCache {
 
     private static final String FIELD_PERMS = "perms";
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final TypeReference<List<String>> STRING_LIST_TYPE =
+            new TypeReference<List<String>>() {
+            };
 
-    private static final TypeReference<List<String>> STRING_LIST_TYPE = new TypeReference<List<String>>() {
-    };
-
-    private final StringRedisTemplate redisTemplate;
+    private final RedisUtils redisUtils;
 
     /**
      * 读取缓存快照；不存在、字段不完整或内容非法时返回 null。
      */
     public AdminAuthSnapshot get(Long adminId) {
-        Map<Object, Object> entries = redisTemplate.opsForHash().entries(key(adminId));
+        Map<String, Object> entries = redisUtils.getHash(key(adminId));
         if (entries == null || !entries.containsKey(FIELD_ROLES) || !entries.containsKey(FIELD_PERMS)) {
             return null;
         }
-        List<String> roles = parse((String) entries.get(FIELD_ROLES), adminId);
-        List<String> perms = parse((String) entries.get(FIELD_PERMS), adminId);
+        List<String> roles = parse(entries.get(FIELD_ROLES), adminId);
+        List<String> perms = parse(entries.get(FIELD_PERMS), adminId);
         if (roles == null || perms == null) {
             return null;
         }
@@ -60,19 +58,19 @@ public class AdminAuthCache {
      * 写入缓存快照并刷新 TTL。
      */
     public void put(Long adminId, AdminAuthSnapshot snapshot) {
-        String key = key(adminId);
-        Map<String, String> values = new HashMap<>(2);
-        values.put(FIELD_ROLES, serialize(snapshot == null ? null : snapshot.getRoles()));
-        values.put(FIELD_PERMS, serialize(snapshot == null ? null : snapshot.getPerms()));
-        redisTemplate.opsForHash().putAll(key, values);
-        redisTemplate.expire(key, TTL);
+        Map<String, Object> values = new HashMap<>(2);
+        values.put(FIELD_ROLES, snapshot == null || snapshot.getRoles() == null
+                ? Collections.emptyList() : snapshot.getRoles());
+        values.put(FIELD_PERMS, snapshot == null || snapshot.getPerms() == null
+                ? Collections.emptyList() : snapshot.getPerms());
+        redisUtils.putHash(key(adminId), values, TTL);
     }
 
     /**
      * 清理指定管理员的缓存。
      */
     public void evict(Long adminId) {
-        redisTemplate.delete(key(adminId));
+        redisUtils.delete(key(adminId));
     }
 
     /**
@@ -82,22 +80,19 @@ public class AdminAuthCache {
         return KEY_PREFIX + adminId;
     }
 
-    private static String serialize(List<String> values) {
-        try {
-            return OBJECT_MAPPER.writeValueAsString(values == null ? Collections.emptyList() : values);
-        } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("serialize admin auth cache failed", ex);
+    private static List<String> parse(Object value, Long adminId) {
+        if (value == null) {
+            return new ArrayList<>(0);
         }
-    }
-
-    private static List<String> parse(String value, Long adminId) {
-        if (value == null || value.isEmpty()) {
+        if (value instanceof String && ((String) value).isEmpty()) {
             return new ArrayList<>(0);
         }
         try {
-            List<String> parsed = OBJECT_MAPPER.readValue(value, STRING_LIST_TYPE);
+            List<String> parsed = value instanceof String
+                    ? JsonUtils.fromJson((String) value, STRING_LIST_TYPE)
+                    : JsonUtils.convert(value, STRING_LIST_TYPE);
             return parsed == null ? new ArrayList<>(0) : parsed;
-        } catch (JsonProcessingException ex) {
+        } catch (RuntimeException ex) {
             log.warn("parse admin auth cache failed, adminId={}", adminId, ex);
             return null;
         }

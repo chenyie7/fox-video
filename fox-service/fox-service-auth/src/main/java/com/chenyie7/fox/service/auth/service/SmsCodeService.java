@@ -1,6 +1,7 @@
 package com.chenyie7.fox.service.auth.service;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.auth.enums.SmsScene;
 import com.chenyie7.fox.service.auth.exception.AuthErrorCode;
 import com.chenyie7.fox.service.auth.sms.SmsSender;
@@ -10,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
@@ -138,7 +138,7 @@ public class SmsCodeService {
                     + "return -1",
             Long.class);
 
-    private final StringRedisTemplate redisTemplate;
+    private final RedisUtils redisUtils;
 
     private final SmsSender smsSender;
 
@@ -152,7 +152,7 @@ public class SmsCodeService {
         String ipSendKey = ipSendKey(clientIp);
         String phoneDailyKey = phoneDailySendKey(areaCode, phone);
         String globalKey = globalSendKey();
-        Long reserved = redisTemplate.execute(SEND_RESERVE_SCRIPT,
+        Long reserved = redisUtils.execute(SEND_RESERVE_SCRIPT,
                 List.of(codeKey, cooldownKey, attemptsKey(scene, areaCode, phone),
                         ipSendKey, phoneDailyKey, globalKey),
                 code,
@@ -181,7 +181,7 @@ public class SmsCodeService {
     private void rollbackSend(String codeKey, String cooldownKey, String ipKey,
                               String phoneDailyKey, String globalKey) {
         try {
-            redisTemplate.execute(SEND_ROLLBACK_SCRIPT,
+            redisUtils.execute(SEND_ROLLBACK_SCRIPT,
                     List.of(codeKey, cooldownKey, ipKey, phoneDailyKey, globalKey));
         } catch (RuntimeException cleanupError) {
             log.warn("验证码发送失败后回滚配额失败, cooldownKey={}", cooldownKey, cleanupError);
@@ -192,7 +192,7 @@ public class SmsCodeService {
      * 校验验证码；比对、失败计数与达上限作废在单一脚本内原子完成，并限制单 IP 与单手机号的失败次数。
      */
     public void verifyCode(String areaCode, String phone, SmsScene scene, String code, String clientIp) {
-        Long result = redisTemplate.execute(VERIFY_CODE_SCRIPT,
+        Long result = redisUtils.execute(VERIFY_CODE_SCRIPT,
                 List.of(codeKey(scene, areaCode, phone),
                         attemptsKey(scene, areaCode, phone),
                         ipVerifyFailuresKey(clientIp),

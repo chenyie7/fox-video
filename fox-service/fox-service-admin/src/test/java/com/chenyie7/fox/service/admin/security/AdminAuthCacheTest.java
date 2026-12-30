@@ -8,14 +8,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.chenyie7.fox.framework.config.JacksonConfig;
+import com.chenyie7.fox.framework.util.JsonUtils;
+import com.chenyie7.fox.framework.util.RedisUtils;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.core.HashOperations;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * AdminAuthCacheTest。
@@ -25,17 +27,16 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  */
 class AdminAuthCacheTest {
 
-    private StringRedisTemplate redisTemplate;
-    private HashOperations<String, Object, Object> hashOperations;
+    private RedisUtils redisUtils;
     private AdminAuthCache cache;
 
     @BeforeEach
-    @SuppressWarnings("unchecked")
     void setUp() {
-        redisTemplate = mock(StringRedisTemplate.class);
-        hashOperations = mock(HashOperations.class);
-        when(redisTemplate.opsForHash()).thenReturn(hashOperations);
-        cache = new AdminAuthCache(redisTemplate);
+        JsonMapper.Builder builder = JsonMapper.builder();
+        JacksonConfig.configureLongToString(builder);
+        JsonUtils.init(builder.build());
+        redisUtils = mock(RedisUtils.class);
+        cache = new AdminAuthCache(redisUtils);
     }
 
     @Test
@@ -46,26 +47,26 @@ class AdminAuthCacheTest {
 
     @Test
     void shouldReturnNullWhenKeyMissing() {
-        when(hashOperations.entries("fox:admin:auth:5")).thenReturn(new HashMap<>());
+        when(redisUtils.getHash("fox:admin:auth:5")).thenReturn(new HashMap<>());
 
         assertNull(cache.get(5L));
     }
 
     @Test
     void shouldReturnNullWhenEntriesIncomplete() {
-        Map<Object, Object> entries = new HashMap<>();
-        entries.put("roles", "super_admin");
-        when(hashOperations.entries("fox:admin:auth:5")).thenReturn(entries);
+        Map<String, Object> entries = new HashMap<>();
+        entries.put("roles", List.of("super_admin"));
+        when(redisUtils.getHash("fox:admin:auth:5")).thenReturn(entries);
 
         assertNull(cache.get(5L));
     }
 
     @Test
     void shouldReturnSnapshotWhenEntriesPresent() {
-        Map<Object, Object> entries = new HashMap<>();
-        entries.put("roles", "[\"super_admin\",\"operator\"]");
-        entries.put("perms", "[\"account:list\",\"role:list\"]");
-        when(hashOperations.entries("fox:admin:auth:5")).thenReturn(entries);
+        Map<String, Object> entries = new HashMap<>();
+        entries.put("roles", List.of("super_admin", "operator"));
+        entries.put("perms", List.of("account:list", "role:list"));
+        when(redisUtils.getHash("fox:admin:auth:5")).thenReturn(entries);
 
         AdminAuthSnapshot snapshot = cache.get(5L);
 
@@ -74,11 +75,24 @@ class AdminAuthCacheTest {
     }
 
     @Test
+    void shouldReadLegacyJsonStringValuesWhenEntriesPresent() {
+        Map<String, Object> entries = new HashMap<>();
+        entries.put("roles", "[\"super_admin\"]");
+        entries.put("perms", "[]");
+        when(redisUtils.getHash("fox:admin:auth:5")).thenReturn(entries);
+
+        AdminAuthSnapshot snapshot = cache.get(5L);
+
+        assertEquals(List.of("super_admin"), snapshot.getRoles());
+        assertTrue(snapshot.getPerms().isEmpty());
+    }
+
+    @Test
     void shouldReturnEmptyListsWhenCachedValuesAreEmptyStrings() {
-        Map<Object, Object> entries = new HashMap<>();
+        Map<String, Object> entries = new HashMap<>();
         entries.put("roles", "[]");
         entries.put("perms", "[]");
-        when(hashOperations.entries("fox:admin:auth:5")).thenReturn(entries);
+        when(redisUtils.getHash("fox:admin:auth:5")).thenReturn(entries);
 
         AdminAuthSnapshot snapshot = cache.get(5L);
 
@@ -87,41 +101,59 @@ class AdminAuthCacheTest {
     }
 
     @Test
+    void shouldReturnNullWhenCachedValueIsInvalidJson() {
+        Map<String, Object> entries = new HashMap<>();
+        entries.put("roles", "{invalid");
+        entries.put("perms", "[]");
+        when(redisUtils.getHash("fox:admin:auth:5")).thenReturn(entries);
+
+        assertNull(cache.get(5L));
+    }
+
+    @Test
     void shouldWriteRolesPermsAndExpireWhenPuttingSnapshot() {
         AdminAuthSnapshot snapshot = new AdminAuthSnapshot(List.of("operator"), List.of("account:list", "role:list"));
 
         cache.put(7L, snapshot);
 
-        verify(hashOperations).putAll(eq("fox:admin:auth:7"), eq(Map.of(
-                "roles", "[\"operator\"]",
-                "perms", "[\"account:list\",\"role:list\"]")));
-        verify(redisTemplate).expire("fox:admin:auth:7", AdminAuthCache.TTL);
+        verify(redisUtils).putHash(eq("fox:admin:auth:7"), eq(Map.of(
+                "roles", List.of("operator"),
+                "perms", List.of("account:list", "role:list"))), eq(AdminAuthCache.TTL));
     }
 
     @Test
-    void shouldWriteEmptyStringsWhenPuttingEmptySnapshot() {
+    void shouldWriteEmptyListsWhenPuttingEmptySnapshot() {
         AdminAuthSnapshot snapshot = new AdminAuthSnapshot(Collections.emptyList(), Collections.emptyList());
 
         cache.put(7L, snapshot);
 
-        verify(hashOperations).putAll(eq("fox:admin:auth:7"), eq(Map.of(
-                "roles", "[]",
-                "perms", "[]")));
+        verify(redisUtils).putHash(eq("fox:admin:auth:7"), eq(Map.of(
+                "roles", List.of(),
+                "perms", List.of())), eq(AdminAuthCache.TTL));
+    }
+
+    @Test
+    void shouldWriteEmptyListsWhenPuttingNullSnapshot() {
+        cache.put(7L, null);
+
+        verify(redisUtils).putHash(eq("fox:admin:auth:7"), eq(Map.of(
+                "roles", List.of(),
+                "perms", List.of())), eq(AdminAuthCache.TTL));
     }
 
     @Test
     void shouldDeleteKeyWhenEvicting() {
         cache.evict(7L);
 
-        verify(redisTemplate).delete("fox:admin:auth:7");
+        verify(redisUtils).delete("fox:admin:auth:7");
     }
 
     @Test
     void shouldKeepRoleCodeWithCommaAsSingleElementWhenReadingCache() {
-        Map<Object, Object> entries = new HashMap<>();
-        entries.put("roles", "[\"super_admin,\"]");
-        entries.put("perms", "[]");
-        when(hashOperations.entries("fox:admin:auth:5")).thenReturn(entries);
+        Map<String, Object> entries = new HashMap<>();
+        entries.put("roles", List.of("super_admin,"));
+        entries.put("perms", List.of());
+        when(redisUtils.getHash("fox:admin:auth:5")).thenReturn(entries);
 
         AdminAuthSnapshot snapshot = cache.get(5L);
 

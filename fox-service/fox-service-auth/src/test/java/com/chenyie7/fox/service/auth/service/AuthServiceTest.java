@@ -22,6 +22,7 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
+import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
 import com.chenyie7.fox.service.auth.dto.RegisterRequest;
@@ -92,7 +93,7 @@ class AuthServiceTest {
         avatarProperties.setDefaultPath("/static/avatar/default.png");
         authService = new AuthService(userAuthMapper, userService, smsCodeService, userSessionManager, properties,
                 new AvatarUrlResolver(avatarProperties), coinAccountApi,
-                new TransactionTemplate(transactionManager));
+                new TransactionUtils(new TransactionTemplate(transactionManager)));
     }
 
     @Test

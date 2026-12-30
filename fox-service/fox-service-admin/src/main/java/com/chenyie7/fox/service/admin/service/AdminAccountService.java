@@ -5,9 +5,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
-import com.chenyie7.fox.common.util.StringUtils;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
+import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.framework.validation.ResourcePathValidator;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.dto.AdminAccountQuery;
@@ -24,7 +24,6 @@ import com.chenyie7.fox.service.admin.mapper.AdminRoleMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMapper;
 import com.chenyie7.fox.service.admin.security.AdminAccessGuard;
 import com.chenyie7.fox.service.admin.security.AdminSessionManager;
-import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
 import com.chenyie7.fox.service.admin.vo.AccountVO;
 import com.chenyie7.fox.framework.query.PageVO;
 import java.util.ArrayList;
@@ -38,6 +37,7 @@ import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
@@ -109,7 +109,7 @@ public class AdminAccountService {
     /**
      * 创建管理员。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public AccountVO create(AdminCreateRequest request) {
         String username = request.getUsername().trim();
         if (username.isEmpty()) {
@@ -191,7 +191,7 @@ public class AdminAccountService {
     /**
      * 禁用管理员：不能禁用自己，不能禁用最后一个启用的超管；禁用后清理缓存并踢下线。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void disable(Long id) {
         Admin admin = requireAdmin(id);
         Long actorId = adminAccessGuard.currentAdminId();
@@ -209,7 +209,7 @@ public class AdminAccountService {
         update.setStatus(AdminConstants.DISABLED);
         adminMapper.updateById(update);
         adminPermissionService.evictCache(id);
-        AfterCommitExecutor.execute(() -> kickoutQuietly(id));
+        TransactionUtils.afterCommit(() -> kickoutQuietly(id));
     }
 
     /**
@@ -227,7 +227,7 @@ public class AdminAccountService {
     /**
      * 给管理员分配角色。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void assignRole(AdminAssignRoleRequest request) {
         Long adminId = request.getAdminId();
         Admin admin = requireAdmin(adminId);
