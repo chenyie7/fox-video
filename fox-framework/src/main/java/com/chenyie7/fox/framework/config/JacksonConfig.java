@@ -1,5 +1,7 @@
 package com.chenyie7.fox.framework.config;
 
+import com.chenyie7.fox.framework.util.JsonUtils;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,6 +25,14 @@ public class JacksonConfig {
     @Bean
     public JsonMapperBuilderCustomizer longToStringJsonMapperBuilderCustomizer() {
         return JacksonConfig::configureLongToString;
+    }
+
+    /**
+     * 将 Boot 自动配置的 {@link JsonMapper} 注入 {@link JsonUtils}，保证工具类在业务 Bean 使用前完成初始化。
+     */
+    @Bean(JsonUtils.INITIALIZER_BEAN_NAME)
+    public InitializingBean jsonUtilsInitializer(JsonMapper jsonMapper) {
+        return () -> JsonUtils.init(jsonMapper);
     }
 
     /**

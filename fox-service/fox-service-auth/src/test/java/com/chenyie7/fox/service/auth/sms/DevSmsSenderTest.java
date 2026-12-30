@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 
+import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.auth.service.SmsCodeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.data.redis.core.StringRedisTemplate;
 
 class DevSmsSenderTest {
 
@@ -36,7 +36,7 @@ class DevSmsSenderTest {
     void shouldFailOnStartupWhenProviderMissingAndSmsCodeServiceRequiresSender() {
         new ApplicationContextRunner()
                 .withUserConfiguration(DevSmsSender.class, SmsCodeService.class)
-                .withBean(StringRedisTemplate.class, () -> mock(StringRedisTemplate.class))
+                .withBean(RedisUtils.class, () -> mock(RedisUtils.class))
                 .run(context -> assertNotNull(context.getStartupFailure()));
     }
 }

@@ -1,0 +1,141 @@
+package com.chenyie7.fox.framework.util;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * JsonUtilsTest。
+ *
+ * @author chenyie7
+ * @since 2026-12-30
+ */
+class JsonUtilsTest {
+
+    @BeforeAll
+    static void initJsonUtils() {
+        JsonUtils.init(JsonMapper.builder().build());
+    }
+
+    @Test
+    void shouldSerializeObjectToJson() {
+        SampleValue value = new SampleValue(7L, "fox");
+
+        String json = JsonUtils.toJson(value);
+
+        assertEquals("{\"id\":7,\"name\":\"fox\"}", json);
+    }
+
+    @Test
+    void shouldDeserializeJsonToClass() {
+        SampleValue value = JsonUtils.fromJson("{\"id\":7,\"name\":\"fox\"}", SampleValue.class);
+
+        assertEquals(7L, value.getId());
+        assertEquals("fox", value.getName());
+    }
+
+    @Test
+    void shouldDeserializeJsonToGenericType() {
+        List<String> values = JsonUtils.fromJson("[\"a\",\"b\"]", new TypeReference<List<String>>() {
+        });
+
+        assertEquals(Arrays.asList("a", "b"), values);
+    }
+
+    @Test
+    void shouldDeserializeJsonArrayToListWithElementType() {
+        List<String> values = JsonUtils.fromJsonList("[\"a\",\"b\"]", String.class);
+
+        assertEquals(Arrays.asList("a", "b"), values);
+    }
+
+    @Test
+    void shouldConvertObjectToMap() {
+        SampleValue value = new SampleValue(7L, "fox");
+
+        Map<String, Object> map = JsonUtils.toMap(value);
+
+        assertEquals(7L, ((Number) map.get("id")).longValue());
+        assertEquals("fox", map.get("name"));
+    }
+
+    @Test
+    void shouldReadJsonTree() {
+        JsonNode node = JsonUtils.readTree("{\"id\":7,\"name\":\"fox\"}");
+
+        assertEquals(7, node.get("id").asInt());
+        assertEquals("fox", node.get("name").asString());
+    }
+
+    @Test
+    void shouldConvertObjectToClassAndGenericType() {
+        Map<String, Object> source = Map.of("id", 7, "name", "fox");
+
+        SampleValue value = JsonUtils.convert(source, SampleValue.class);
+        List<Long> numbers = JsonUtils.convert(List.of(1, 2), new TypeReference<List<Long>>() {
+        });
+
+        assertEquals(7L, value.getId());
+        assertEquals("fox", value.getName());
+        assertEquals(Arrays.asList(1L, 2L), numbers);
+    }
+
+    @Test
+    void shouldReturnNullWhenInputIsNullOrBlank() {
+        assertNull(JsonUtils.toMap(null));
+        assertNull(JsonUtils.fromJson(null, SampleValue.class));
+        assertNull(JsonUtils.fromJson("  ", SampleValue.class));
+        assertNull(JsonUtils.fromJson(null, new TypeReference<List<String>>() {
+        }));
+        assertNull(JsonUtils.fromJsonList(null, String.class));
+        assertNull(JsonUtils.readTree(null));
+        assertNull(JsonUtils.convert(null, String.class));
+        assertNull(JsonUtils.convert(null, new TypeReference<List<String>>() {
+        }));
+    }
+
+    @Test
+    void shouldThrowWhenJsonInvalid() {
+        assertThrows(RuntimeException.class, () -> JsonUtils.fromJson("{invalid", SampleValue.class));
+    }
+
+    static class SampleValue {
+
+        private long id;
+
+        private String name;
+
+        SampleValue() {
+        }
+
+        SampleValue(long id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        public long getId() {
+            return id;
+        }
+
+        public void setId(long id) {
+            this.id = id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+    }
+}

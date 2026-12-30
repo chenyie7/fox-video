@@ -21,3 +21,6 @@
 - Controller 加 `@Tag` 标注模块，接口方法加 `@Operation`：summary 以动词开头简短描述，description 写特殊规则（状态前置、幂等性、权限码等）。
 - 参数与 DTO/VO 字段用 `@Schema` / `@Parameter` 补充说明、示例与是否必填；必填与 `jakarta.validation` 约束保持一致，GET 查询 DTO 参数加 `@ParameterObject`。
 - 统一返回体复用 `Result<T>` / `PageVO<T>` 的 Schema 定义，不重复声明包装结构；响应码按 HTTP 200 + 业务 `code` 约定，免登录接口用空 `@SecurityRequirements` 覆盖全局鉴权。
+- 公共工具白名单：`commons-lang3`（如 `org.apache.commons.lang3.StringUtils`）、`JsonUtils`、`RedisUtils`、`ResourcePathValidator`、`PageQuery`、`Result`。禁止在业务模块自建 `*Utils` 工具类；确需新增公共工具时沉淀到 `fox-common` / `fox-framework` 并更新本白名单。
+- JSON 序列化与反序列化统一走 `JsonUtils`（复用 Spring Boot 自动配置的 Jackson 3 `JsonMapper`），禁止 `new ObjectMapper()` / `new JsonMapper()`。在构造器、`@PostConstruct` 或 `@Bean` 方法中调用 `JsonUtils` 时，必须加 `@DependsOn(JsonUtils.INITIALIZER_BEAN_NAME)` 保证初始化顺序。
+- 业务模块（`fox-service-*`）禁止直接注入 `RedisTemplate` / `StringRedisTemplate`，统一通过 `RedisUtils` 访问缓存、Hash、Set 与 Lua 脚本；需要 Redis 异常降级或失败语义时由调用方在 `RedisUtils` 调用处处理。

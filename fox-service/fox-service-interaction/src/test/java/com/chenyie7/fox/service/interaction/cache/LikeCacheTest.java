@@ -10,13 +10,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
 import java.time.Duration;
 import java.util.Arrays;
@@ -26,14 +26,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.core.SetOperations;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 
 /**
  * {@link LikeCache} 单元测试。
@@ -41,7 +35,6 @@ import org.springframework.data.redis.core.ValueOperations;
  * @author chenyie7
  * @since 2026-12-27
  */
-@ExtendWith(MockitoExtension.class)
 class LikeCacheTest {
 
     private static final LikeTargetType TYPE = LikeTargetType.VIDEO;
@@ -50,23 +43,14 @@ class LikeCacheTest {
     private static final String COUNT_KEY = "fox:like:count:VIDEO:123";
     private static final String USER_KEY = "fox:like:user:7:VIDEO";
 
-    @Mock
-    private StringRedisTemplate redisTemplate;
-
-    @Mock
-    private ValueOperations<String, String> valueOperations;
-
-    @Mock
-    private SetOperations<String, String> setOperations;
+    private RedisUtils redisUtils;
 
     private LikeCache cache;
 
     @BeforeEach
-    @SuppressWarnings("unchecked")
     void setUp() {
-        lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        lenient().when(redisTemplate.opsForSet()).thenReturn(setOperations);
-        cache = new LikeCache(redisTemplate);
+        redisUtils = mock(RedisUtils.class);
+        cache = new LikeCache(redisUtils);
     }
 
     @Test
@@ -77,53 +61,53 @@ class LikeCacheTest {
 
     @Test
     void shouldReturnCachedCountWhenPresent() {
-        when(valueOperations.get(COUNT_KEY)).thenReturn("5");
+        when(redisUtils.get(COUNT_KEY, Long.class)).thenReturn(5L);
 
         Long count = cache.getCount(TYPE, TARGET_ID);
 
         assertEquals(5L, count);
-        verify(redisTemplate, never()).delete(anyString());
+        verify(redisUtils, never()).delete(anyString());
     }
 
     @Test
     void shouldReturnNullWithoutDeleteWhenCountKeyMissing() {
-        when(valueOperations.get(COUNT_KEY)).thenReturn(null);
+        when(redisUtils.get(COUNT_KEY, Long.class)).thenReturn(null);
 
         assertNull(cache.getCount(TYPE, TARGET_ID));
-        verify(redisTemplate, never()).delete(anyString());
+        verify(redisUtils, never()).delete(anyString());
     }
 
     @Test
     void shouldDeleteKeyAndReturnNullWhenCachedCountInvalid() {
-        when(valueOperations.get(COUNT_KEY)).thenReturn("not-a-number");
+        when(redisUtils.get(COUNT_KEY, Long.class)).thenThrow(new IllegalArgumentException("invalid"));
 
         assertNull(cache.getCount(TYPE, TARGET_ID));
 
-        verify(redisTemplate).delete(COUNT_KEY);
+        verify(redisUtils).delete(COUNT_KEY);
     }
 
     @Test
     void shouldDeleteKeyAndReturnNullWhenCachedCountNegative() {
-        when(valueOperations.get(COUNT_KEY)).thenReturn("-1");
+        when(redisUtils.get(COUNT_KEY, Long.class)).thenReturn(-1L);
 
         assertNull(cache.getCount(TYPE, TARGET_ID));
 
-        verify(redisTemplate).delete(COUNT_KEY);
+        verify(redisUtils).delete(COUNT_KEY);
     }
 
     @Test
     void shouldDeleteKeyAndReturnNullWhenReadingCountFails() {
-        when(valueOperations.get(COUNT_KEY)).thenThrow(new RuntimeException("redis down"));
+        when(redisUtils.get(COUNT_KEY, Long.class)).thenThrow(new RuntimeException("redis down"));
 
         assertNull(cache.getCount(TYPE, TARGET_ID));
 
-        verify(redisTemplate).delete(COUNT_KEY);
+        verify(redisUtils).delete(COUNT_KEY);
     }
 
     @Test
     void shouldNotPropagateWhenDeletingKeyAlsoFails() {
-        when(valueOperations.get(COUNT_KEY)).thenThrow(new RuntimeException("redis down"));
-        when(redisTemplate.delete(COUNT_KEY)).thenThrow(new RuntimeException("delete failed"));
+        when(redisUtils.get(COUNT_KEY, Long.class)).thenThrow(new RuntimeException("redis down"));
+        when(redisUtils.delete(COUNT_KEY)).thenThrow(new RuntimeException("delete failed"));
 
         assertDoesNotThrow(() -> assertNull(cache.getCount(TYPE, TARGET_ID)));
     }
@@ -133,86 +117,86 @@ class LikeCacheTest {
         cache.putCount(TYPE, TARGET_ID, 5L);
 
         ArgumentCaptor<Duration> ttlCaptor = ArgumentCaptor.forClass(Duration.class);
-        verify(valueOperations).set(eq(COUNT_KEY), eq("5"), ttlCaptor.capture());
+        verify(redisUtils).set(eq(COUNT_KEY), eq(5L), ttlCaptor.capture());
         assertTtlInRange(ttlCaptor.getValue(), LikeCache.COUNT_TTL, LikeCache.COUNT_TTL_JITTER_SECONDS);
     }
 
     @Test
     void shouldDeleteKeyAndNotThrowWhenPuttingCountFails() {
         doThrow(new RuntimeException("redis down"))
-                .when(valueOperations).set(anyString(), anyString(), any(Duration.class));
+                .when(redisUtils).set(anyString(), any(), any(Duration.class));
 
         assertDoesNotThrow(() -> cache.putCount(TYPE, TARGET_ID, 5L));
 
-        verify(redisTemplate).delete(COUNT_KEY);
+        verify(redisUtils).delete(COUNT_KEY);
     }
 
     @Test
     void shouldIncrementCountIfPresentWithGivenDelta() {
         cache.incrementCountIfPresent(TYPE, TARGET_ID, -1L);
 
-        verify(redisTemplate).execute(eq(LikeCache.INCREMENT_IF_PRESENT_SCRIPT),
+        verify(redisUtils).execute(eq(LikeCache.INCREMENT_IF_PRESENT_SCRIPT),
                 eq(Collections.singletonList(COUNT_KEY)), eq("-1"));
     }
 
     @Test
     void shouldDeleteKeyAndNotThrowWhenIncrementingCountFails() {
         doThrow(new RuntimeException("redis down"))
-                .when(redisTemplate).execute(eq(LikeCache.INCREMENT_IF_PRESENT_SCRIPT),
+                .when(redisUtils).execute(eq(LikeCache.INCREMENT_IF_PRESENT_SCRIPT),
                         eq(Collections.singletonList(COUNT_KEY)), eq("1"));
 
         assertDoesNotThrow(() -> cache.incrementCountIfPresent(TYPE, TARGET_ID, 1L));
 
-        verify(redisTemplate).delete(COUNT_KEY);
+        verify(redisUtils).delete(COUNT_KEY);
     }
 
     @Test
     void shouldReturnTrueWhenTargetInLikedSet() {
-        when(setOperations.isMember(USER_KEY, "123")).thenReturn(Boolean.TRUE);
+        when(redisUtils.isMember(USER_KEY, TARGET_ID)).thenReturn(Boolean.TRUE);
 
         assertEquals(Boolean.TRUE, cache.findLiked(USER_ID, TYPE, TARGET_ID));
-        verify(redisTemplate, never()).hasKey(anyString());
+        verify(redisUtils, never()).hasKey(anyString());
     }
 
     @Test
     void shouldReturnFalseWhenLikedSetExistsButTargetMissing() {
-        when(setOperations.isMember(USER_KEY, "123")).thenReturn(Boolean.FALSE);
-        when(redisTemplate.hasKey(USER_KEY)).thenReturn(Boolean.TRUE);
+        when(redisUtils.isMember(USER_KEY, TARGET_ID)).thenReturn(Boolean.FALSE);
+        when(redisUtils.hasKey(USER_KEY)).thenReturn(Boolean.TRUE);
 
         assertEquals(Boolean.FALSE, cache.findLiked(USER_ID, TYPE, TARGET_ID));
     }
 
     @Test
     void shouldReturnNullWhenLikedSetKeyMissing() {
-        when(setOperations.isMember(USER_KEY, "123")).thenReturn(Boolean.FALSE);
-        when(redisTemplate.hasKey(USER_KEY)).thenReturn(Boolean.FALSE);
+        when(redisUtils.isMember(USER_KEY, TARGET_ID)).thenReturn(Boolean.FALSE);
+        when(redisUtils.hasKey(USER_KEY)).thenReturn(Boolean.FALSE);
 
         assertNull(cache.findLiked(USER_ID, TYPE, TARGET_ID));
     }
 
     @Test
     void shouldDeleteKeyAndReturnNullWhenReadingLikedFails() {
-        when(setOperations.isMember(USER_KEY, "123")).thenThrow(new RuntimeException("redis down"));
+        when(redisUtils.isMember(USER_KEY, TARGET_ID)).thenThrow(new RuntimeException("redis down"));
 
         assertNull(cache.findLiked(USER_ID, TYPE, TARGET_ID));
 
-        verify(redisTemplate).delete(USER_KEY);
+        verify(redisUtils).delete(USER_KEY);
     }
 
     @Test
     void shouldReturnEmptyMapWhenBatchQueryTargetsEmpty() {
         assertTrue(cache.findLikedBatch(USER_ID, TYPE, Collections.emptyList()).get().isEmpty());
         assertTrue(cache.findLikedBatch(USER_ID, TYPE, null).get().isEmpty());
-        verifyNoInteractions(setOperations);
+        verifyNoInteractions(redisUtils);
     }
 
     @Test
     void shouldReturnEmptyWhenBatchLikedSetMissing() {
         Map<Object, Boolean> flags = new HashMap<>();
-        flags.put("1", Boolean.FALSE);
-        flags.put("2", Boolean.FALSE);
-        when(setOperations.isMember(eq(USER_KEY), any(Object[].class))).thenReturn(flags);
-        when(redisTemplate.hasKey(USER_KEY)).thenReturn(Boolean.FALSE);
+        flags.put(1L, Boolean.FALSE);
+        flags.put(2L, Boolean.FALSE);
+        when(redisUtils.isMemberBatch(USER_KEY, List.of(1L, 2L))).thenReturn(flags);
+        when(redisUtils.hasKey(USER_KEY)).thenReturn(Boolean.FALSE);
 
         assertTrue(cache.findLikedBatch(USER_ID, TYPE, List.of(1L, 2L)).isEmpty());
     }
@@ -220,24 +204,24 @@ class LikeCacheTest {
     @Test
     void shouldCheckMembershipBeforeKeyExistenceWhenBatchReading() {
         Map<Object, Boolean> flags = new HashMap<>();
-        flags.put("1", Boolean.FALSE);
-        when(setOperations.isMember(eq(USER_KEY), any(Object[].class))).thenReturn(flags);
-        when(redisTemplate.hasKey(USER_KEY)).thenReturn(Boolean.FALSE);
+        flags.put(1L, Boolean.FALSE);
+        when(redisUtils.isMemberBatch(USER_KEY, List.of(1L))).thenReturn(flags);
+        when(redisUtils.hasKey(USER_KEY)).thenReturn(Boolean.FALSE);
 
         assertTrue(cache.findLikedBatch(USER_ID, TYPE, List.of(1L)).isEmpty());
 
-        InOrder order = inOrder(setOperations, redisTemplate);
-        order.verify(setOperations).isMember(eq(USER_KEY), any(Object[].class));
-        order.verify(redisTemplate).hasKey(USER_KEY);
+        InOrder order = inOrder(redisUtils);
+        order.verify(redisUtils).isMemberBatch(USER_KEY, List.of(1L));
+        order.verify(redisUtils).hasKey(USER_KEY);
     }
 
     @Test
     void shouldReturnLikedFlagsWhenBatchLikedSetExists() {
         Map<Object, Boolean> flags = new HashMap<>();
-        flags.put("1", Boolean.TRUE);
-        flags.put("2", Boolean.FALSE);
-        when(setOperations.isMember(eq(USER_KEY), any(Object[].class))).thenReturn(flags);
-        when(redisTemplate.hasKey(USER_KEY)).thenReturn(Boolean.TRUE);
+        flags.put(1L, Boolean.TRUE);
+        flags.put(2L, Boolean.FALSE);
+        when(redisUtils.isMemberBatch(USER_KEY, List.of(1L, 2L, 3L))).thenReturn(flags);
+        when(redisUtils.hasKey(USER_KEY)).thenReturn(Boolean.TRUE);
 
         Map<Long, Boolean> result = cache.findLikedBatch(USER_ID, TYPE, List.of(1L, 2L, 3L)).get();
 
@@ -248,8 +232,8 @@ class LikeCacheTest {
 
     @Test
     void shouldTreatNullBatchFlagsAsNotLiked() {
-        when(setOperations.isMember(eq(USER_KEY), any(Object[].class))).thenReturn(null);
-        when(redisTemplate.hasKey(USER_KEY)).thenReturn(Boolean.TRUE);
+        when(redisUtils.isMemberBatch(USER_KEY, List.of(1L))).thenReturn(null);
+        when(redisUtils.hasKey(USER_KEY)).thenReturn(Boolean.TRUE);
 
         Map<Long, Boolean> result = cache.findLikedBatch(USER_ID, TYPE, List.of(1L)).get();
 
@@ -258,13 +242,13 @@ class LikeCacheTest {
 
     @Test
     void shouldDeleteKeyAndReturnNullWhenBatchLikedReadFails() {
-        when(setOperations.isMember(eq(USER_KEY), any(Object[].class)))
+        when(redisUtils.isMemberBatch(USER_KEY, List.of(1L)))
                 .thenThrow(new RuntimeException("redis down"));
 
         assertTrue(cache.findLikedBatch(USER_ID, TYPE, List.of(1L)).isEmpty());
 
-        verify(redisTemplate).delete(USER_KEY);
-        verify(redisTemplate, never()).hasKey(anyString());
+        verify(redisUtils).delete(USER_KEY);
+        verify(redisUtils, never()).hasKey(anyString());
     }
 
     @Test
@@ -272,14 +256,13 @@ class LikeCacheTest {
         cache.putLiked(USER_ID, TYPE, Arrays.asList(1L, 2L));
 
         ArgumentCaptor<Object[]> argsCaptor = ArgumentCaptor.forClass(Object[].class);
-        verify(redisTemplate).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
+        verify(redisUtils).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
                 eq(Collections.singletonList(USER_KEY)), argsCaptor.capture());
         Object[] args = argsCaptor.getValue();
         assertEquals(3, args.length);
         assertTtlMillisInRange(Long.parseLong((String) args[0]));
         assertEquals("1", args[1]);
         assertEquals("2", args[2]);
-        verifyNoInteractions(setOperations);
     }
 
     @Test
@@ -287,7 +270,7 @@ class LikeCacheTest {
         cache.putLiked(USER_ID, TYPE, Collections.emptyList());
 
         ArgumentCaptor<Object[]> argsCaptor = ArgumentCaptor.forClass(Object[].class);
-        verify(redisTemplate).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
+        verify(redisUtils).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
                 eq(Collections.singletonList(USER_KEY)), argsCaptor.capture());
         Object[] args = argsCaptor.getValue();
         assertEquals(2, args.length);
@@ -300,7 +283,7 @@ class LikeCacheTest {
         cache.putLiked(USER_ID, TYPE, null);
 
         ArgumentCaptor<Object[]> argsCaptor = ArgumentCaptor.forClass(Object[].class);
-        verify(redisTemplate).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
+        verify(redisUtils).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
                 eq(Collections.singletonList(USER_KEY)), argsCaptor.capture());
         Object[] args = argsCaptor.getValue();
         assertEquals(2, args.length);
@@ -311,47 +294,47 @@ class LikeCacheTest {
     @Test
     void shouldDeleteKeyAndNotThrowWhenPuttingLikedFails() {
         doThrow(new RuntimeException("redis down"))
-                .when(redisTemplate).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
+                .when(redisUtils).execute(eq(LikeCache.PUT_LIKED_SCRIPT),
                         eq(Collections.singletonList(USER_KEY)), any(Object[].class));
 
         assertDoesNotThrow(() -> cache.putLiked(USER_ID, TYPE, List.of(1L)));
 
-        verify(redisTemplate).delete(USER_KEY);
+        verify(redisUtils).delete(USER_KEY);
     }
 
     @Test
     void shouldAddLikedOnlyWhenSetKeyPresentViaScript() {
         cache.addLiked(USER_ID, TYPE, TARGET_ID);
 
-        verify(redisTemplate).execute(eq(LikeCache.ADD_LIKED_IF_PRESENT_SCRIPT),
+        verify(redisUtils).execute(eq(LikeCache.ADD_LIKED_IF_PRESENT_SCRIPT),
                 eq(Collections.singletonList(USER_KEY)), eq("123"));
     }
 
     @Test
     void shouldDeleteKeyAndNotThrowWhenAddingLikedFails() {
         doThrow(new RuntimeException("redis down"))
-                .when(redisTemplate).execute(eq(LikeCache.ADD_LIKED_IF_PRESENT_SCRIPT),
+                .when(redisUtils).execute(eq(LikeCache.ADD_LIKED_IF_PRESENT_SCRIPT),
                         eq(Collections.singletonList(USER_KEY)), eq("123"));
 
         assertDoesNotThrow(() -> cache.addLiked(USER_ID, TYPE, TARGET_ID));
 
-        verify(redisTemplate).delete(USER_KEY);
+        verify(redisUtils).delete(USER_KEY);
     }
 
     @Test
     void shouldRemoveLikedMember() {
         cache.removeLiked(USER_ID, TYPE, TARGET_ID);
 
-        verify(setOperations).remove(USER_KEY, "123");
+        verify(redisUtils).removeFromSet(USER_KEY, TARGET_ID);
     }
 
     @Test
     void shouldDeleteKeyAndNotThrowWhenRemovingLikedFails() {
-        doThrow(new RuntimeException("redis down")).when(setOperations).remove(USER_KEY, "123");
+        doThrow(new RuntimeException("redis down")).when(redisUtils).removeFromSet(USER_KEY, TARGET_ID);
 
         assertDoesNotThrow(() -> cache.removeLiked(USER_ID, TYPE, TARGET_ID));
 
-        verify(redisTemplate).delete(USER_KEY);
+        verify(redisUtils).delete(USER_KEY);
     }
 
     private void assertTtlInRange(Duration actual, Duration base, long jitterSeconds) {

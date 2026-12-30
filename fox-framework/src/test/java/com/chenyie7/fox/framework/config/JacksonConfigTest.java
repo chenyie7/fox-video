@@ -1,11 +1,14 @@
 package com.chenyie7.fox.framework.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.chenyie7.fox.framework.util.JsonUtils;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -34,6 +37,23 @@ class JacksonConfigTest {
         assertTrue(beanJson.contains("\"count\":3"));
         assertFalse(beanJson.contains("\"count\":\"3\""));
         assertTrue(beanJson.contains("\"ids\":[\"1\",\"2\"]"));
+    }
+
+    @Test
+    void shouldInitializeJsonUtilsWithBootJsonMapperWhenContextStarts() {
+        JsonMapper.Builder builder = JsonMapper.builder();
+        JacksonConfig.configureLongToString(builder);
+        JsonMapper mapper = builder.build();
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+        context.registerBean(JsonMapper.class, () -> mapper);
+        context.register(JacksonConfig.class);
+        context.refresh();
+        try {
+            assertTrue(context.containsBean(JsonUtils.INITIALIZER_BEAN_NAME));
+            assertEquals("{\"id\":\"5\"}", JsonUtils.toJson(Map.of("id", 5L)));
+        } finally {
+            context.close();
+        }
     }
 
     static class LongFields {

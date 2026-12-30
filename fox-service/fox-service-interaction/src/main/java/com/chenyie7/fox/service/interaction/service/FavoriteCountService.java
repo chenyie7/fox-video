@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.interaction.service;
 
+import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.model.IdCount;
@@ -20,8 +21,6 @@ import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -44,21 +43,21 @@ public class FavoriteCountService {
 
     public static final long DEFAULT_EVICT_RETRY_DELAY_MILLIS = 500L;
 
-    private final StringRedisTemplate redisTemplate;
+    private final RedisUtils redisUtils;
 
     private final FavoriteItemMapper itemMapper;
 
     private final long evictRetryDelayMillis;
 
-    public FavoriteCountService(StringRedisTemplate redisTemplate, FavoriteItemMapper itemMapper) {
-        this(redisTemplate, itemMapper, DEFAULT_EVICT_RETRY_DELAY_MILLIS);
+    public FavoriteCountService(RedisUtils redisUtils, FavoriteItemMapper itemMapper) {
+        this(redisUtils, itemMapper, DEFAULT_EVICT_RETRY_DELAY_MILLIS);
     }
 
     @Autowired
-    public FavoriteCountService(StringRedisTemplate redisTemplate, FavoriteItemMapper itemMapper,
+    public FavoriteCountService(RedisUtils redisUtils, FavoriteItemMapper itemMapper,
                                 @Value("${fox.favorite.count.evict-retry-delay-millis:500}")
                                 long evictRetryDelayMillis) {
-        this.redisTemplate = redisTemplate;
+        this.redisUtils = redisUtils;
         this.itemMapper = itemMapper;
         this.evictRetryDelayMillis = evictRetryDelayMillis;
     }
@@ -71,13 +70,12 @@ public class FavoriteCountService {
             return 0L;
         }
         String cacheKey = key(type, targetId);
-        String cached = readCache(cacheKey);
-        Long parsed = parseCount(cached, cacheKey);
-        if (parsed != null) {
-            return parsed;
+        Long cached = readCache(cacheKey);
+        if (cached != null) {
+            return cached;
         }
         long count = itemMapper.countDistinctUsersByTarget(type.getCode(), targetId);
-        writeCache(cacheKey, String.valueOf(count));
+        writeCache(cacheKey, count);
         return count;
     }
 
@@ -103,7 +101,7 @@ public class FavoriteCountService {
         List<Long> misses = new ArrayList<>();
         for (Long targetId : uniqueIds) {
             String cacheKey = key(type, targetId);
-            Long parsed = parseCount(readCache(cacheKey), cacheKey);
+            Long parsed = readCache(cacheKey);
             if (parsed != null) {
                 values.put(targetId, parsed);
             } else {
@@ -123,7 +121,7 @@ public class FavoriteCountService {
             for (Long targetId : misses) {
                 long count = dbValues.getOrDefault(targetId, 0L);
                 values.put(targetId, count);
-                writeCache(key(type, targetId), String.valueOf(count));
+                writeCache(key(type, targetId), count);
             }
         }
         for (Long targetId : uniqueIds) {
@@ -141,7 +139,7 @@ public class FavoriteCountService {
         }
         String cacheKey = key(type, targetId);
         try {
-            redisTemplate.delete(cacheKey);
+            redisUtils.delete(cacheKey);
         } catch (RuntimeException ex) {
             log.warn("删除收藏数缓存失败, key={}", cacheKey, ex);
         }
@@ -199,42 +197,26 @@ public class FavoriteCountService {
         }
     }
 
-    private String readCache(String cacheKey) {
+    private Long readCache(String cacheKey) {
         try {
-            ValueOperations<String, String> operations = redisTemplate.opsForValue();
-            if (operations == null) {
+            Long cached = redisUtils.get(cacheKey, Long.class);
+            if (cached != null && cached < 0) {
+                log.warn("收藏数缓存内容非法, key={}, value={}", cacheKey, cached);
                 return null;
             }
-            return operations.get(cacheKey);
+            return cached;
         } catch (RuntimeException ex) {
             log.warn("读取收藏数缓存失败, key={}", cacheKey, ex);
             return null;
         }
     }
 
-    private void writeCache(String cacheKey, String value) {
+    private void writeCache(String cacheKey, long value) {
         try {
-            ValueOperations<String, String> operations = redisTemplate.opsForValue();
-            if (operations == null) {
-                return;
-            }
             int jitterSeconds = ThreadLocalRandom.current().nextInt(JITTER_MAX_SECONDS + 1);
-            operations.set(cacheKey, value, BASE_TTL.plusSeconds(jitterSeconds));
+            redisUtils.set(cacheKey, value, BASE_TTL.plusSeconds(jitterSeconds));
         } catch (RuntimeException ex) {
             log.warn("写入收藏数缓存失败, key={}", cacheKey, ex);
-        }
-    }
-
-    private Long parseCount(String cached, String cacheKey) {
-        if (cached == null) {
-            return null;
-        }
-        try {
-            long value = Long.parseLong(cached);
-            return value < 0 ? null : value;
-        } catch (NumberFormatException ex) {
-            log.warn("收藏数缓存内容非法, key={}, value={}", cacheKey, cached);
-            return null;
         }
     }
 }
