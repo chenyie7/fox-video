@@ -40,6 +40,8 @@ public class TransactionUtils {
 
     /**
      * 在事务中执行有返回值的操作。
+     *
+     * @throws IllegalStateException 当前已存在活动事务时抛出，避免嵌套事务提前执行提交后/结束后回调
      */
     public <T> T execute(Supplier<T> action) {
         return execute(action, TransactionCallbacks.builder());

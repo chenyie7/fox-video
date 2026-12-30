@@ -5,9 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,6 +118,44 @@ class JsonUtilsTest {
         assertTrue(JsonUtils.convert(null, new TypeReference<Map<String, Object>>() {
         }).isEmpty());
         assertTrue(JsonUtils.convert(null, List.class).isEmpty());
+    }
+
+    @Test
+    void shouldReturnMatchingMutableEmptyCollectionTypesWhenInputIsNull() {
+        Set<String> set = JsonUtils.fromJson(null, new TypeReference<Set<String>>() {
+        });
+        assertTrue(set instanceof HashSet);
+        set.add("a");
+
+        Collection<String> collection = JsonUtils.convert(null, new TypeReference<Collection<String>>() {
+        });
+        assertTrue(collection instanceof ArrayList);
+        collection.add("a");
+
+        ArrayList<String> arrayList = JsonUtils.fromJson(null, new TypeReference<ArrayList<String>>() {
+        });
+        assertTrue(arrayList.isEmpty());
+        arrayList.add("a");
+
+        HashMap<String, Object> hashMap = JsonUtils.convert(null, new TypeReference<HashMap<String, Object>>() {
+        });
+        assertTrue(hashMap.isEmpty());
+        hashMap.put("key", "value");
+
+        HashSet<String> hashSet = JsonUtils.convert(null, new TypeReference<HashSet<String>>() {
+        });
+        assertTrue(hashSet.isEmpty());
+        hashSet.add("a");
+
+        assertTrue(JsonUtils.fromJson(null, Set.class) instanceof Set);
+        assertTrue(JsonUtils.fromJson(null, Collection.class) instanceof List);
+        assertTrue(JsonUtils.convert(null, ArrayList.class) instanceof ArrayList);
+        assertTrue(JsonUtils.convert(null, HashMap.class) instanceof HashMap);
+
+        List<String> emptyList = JsonUtils.fromJsonList(null, String.class);
+        emptyList.add("a");
+        Map<String, Object> emptyMap = JsonUtils.toMap(null);
+        emptyMap.put("key", "value");
     }
 
     @Test
