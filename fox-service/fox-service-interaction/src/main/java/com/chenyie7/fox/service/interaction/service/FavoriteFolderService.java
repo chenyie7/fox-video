@@ -71,7 +71,7 @@ public class FavoriteFolderService {
     /**
      * 确保用户存在默认收藏夹（名称“默认收藏夹”、私密、排序第一），首次访问时自动创建。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FavoriteFolder ensureDefaultFolder(Long userId) {
         FavoriteFolder existing = folderMapper.selectDefaultByUserId(userId);
         if (existing != null) {
@@ -92,7 +92,7 @@ public class FavoriteFolderService {
     /**
      * 查询当前用户的收藏夹列表，按排序值升序；带目标参数时返回 containsTarget。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public List<FavoriteFolderVO> listFolders(Long userId, String targetType, Long targetId) {
         if ((targetType == null) != (targetId == null)) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏目标类型和ID需同时传入");
@@ -123,7 +123,7 @@ public class FavoriteFolderService {
     /**
      * 新建收藏夹：先锁定默认收藏夹串行化，校验数量上限与名称唯一，排在最后。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FavoriteFolderVO createFolder(Long userId, FolderCreateRequest request) {
         String name = normalizeFolderName(request == null ? null : request.getName());
         String description = normalizeDescription(request == null ? null : request.getDescription());
@@ -164,7 +164,7 @@ public class FavoriteFolderService {
     /**
      * 修改收藏夹，只更新请求中的非空字段。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FavoriteFolderVO updateFolder(Long userId, FolderUpdateRequest request) {
         Long folderId = request == null ? null : request.getFolderId();
         if (folderId == null) {
@@ -214,7 +214,7 @@ public class FavoriteFolderService {
     /**
      * 删除自建收藏夹：连带逻辑删除明细，不搬移内容；默认收藏夹不可删除。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void deleteFolder(Long userId, Long folderId) {
         if (folderId == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏夹ID不能为空");
@@ -241,7 +241,7 @@ public class FavoriteFolderService {
     /**
      * 收藏夹排序：传入的列表必须恰好是该用户的全部收藏夹，事务内统一重排。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public List<FavoriteFolderVO> sortFolders(Long userId, FolderSortRequest request) {
         List<Long> folderIds = request == null ? null : request.getFolderIds();
         if (folderIds == null || folderIds.isEmpty() || folderIds.size() > MAX_FOLDER_COUNT) {
@@ -283,7 +283,7 @@ public class FavoriteFolderService {
     /**
      * 查询指定用户的公开收藏夹列表（不含私密收藏夹），按排序值升序。
      */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, rollbackFor = Exception.class)
     public List<FavoriteFolderVO> listPublicFolders(Long targetUserId) {
         List<FavoriteFolder> folders = nullSafeFolders(
                 folderMapper.selectPublicByUserId(targetUserId, FavoriteVisibility.PUBLIC.getCode()));
@@ -298,7 +298,7 @@ public class FavoriteFolderService {
     /**
      * 收藏夹内容分页，按收藏时间倒序；本人可看任意自己的收藏夹，他人仅可看公开收藏夹。
      */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, rollbackFor = Exception.class)
     public FavoriteItemPageVO listFolderItems(Long currentUserId, FavoriteItemQuery query) {
         if (query == null || query.getFolderId() == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏夹ID不能为空");

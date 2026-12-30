@@ -80,7 +80,7 @@ public class VideoService {
     /**
      * 创建视频草稿。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public VideoCreateVO create(Long userId, VideoCreateRequest request) {
         VideoCreateRequest actual = request == null ? new VideoCreateRequest() : request;
         String title = normalizeText(actual.getTitle());
@@ -127,7 +127,7 @@ public class VideoService {
     /**
      * 编辑视频稿件，按当前状态处理状态流转与审核流水。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void update(Long userId, VideoUpdateRequest request) {
         if (request == null || request.getVideoId() == null) {
             throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
@@ -186,7 +186,7 @@ public class VideoService {
     /**
      * 提交稿件审核：仅草稿或已驳回可提交。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void submit(Long userId, Long videoId) {
         Video video = loadOwnedVideo(userId, videoId);
         int currentStatus = statusOf(video);
@@ -223,7 +223,7 @@ public class VideoService {
     /**
      * 撤回待审核稿件为草稿。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void withdraw(Long userId, Long videoId) {
         Video video = loadOwnedVideo(userId, videoId);
         int currentStatus = statusOf(video);
@@ -241,7 +241,7 @@ public class VideoService {
     /**
      * 逻辑删除本人任意状态稿件及全部标签，审核流水保留。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long userId, Long videoId) {
         Video video = loadOwnedVideo(userId, videoId);
         videoMapper.deleteById(video.getId());

@@ -48,7 +48,7 @@ public class FavoriteService {
     /**
      * 收藏目标到指定收藏夹，未传收藏夹时放入默认收藏夹；重复收藏幂等。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FavoriteStatusVO addFavorite(Long userId, FavoriteAddRequest request) {
         FavoriteTargetType type = resolveTargetType(request == null ? null : request.getTargetType());
         Long targetId = requireTargetId(request == null ? null : request.getTargetId());
@@ -85,7 +85,7 @@ public class FavoriteService {
     /**
      * 取消收藏：传 folderIds 只从指定收藏夹移除，缺省或为空时从全部收藏夹移除；幂等且不校验目标是否存在。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FavoriteStatusVO removeFavorite(Long userId, FavoriteRemoveRequest request) {
         FavoriteTargetType type = resolveTargetType(request == null ? null : request.getTargetType());
         Long targetId = requireTargetId(request == null ? null : request.getTargetId());
@@ -112,7 +112,7 @@ public class FavoriteService {
     /**
      * 查询当前用户对目标的收藏状态与收藏数。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FavoriteStatusVO getStatus(Long userId, String targetType, Long targetId) {
         FavoriteTargetType type = resolveTargetType(targetType);
         Long resolvedTargetId = requireTargetId(targetId);

@@ -13,6 +13,7 @@
 - 依赖注入用构造器（`@RequiredArgsConstructor` + `final` 字段），不用字段 `@Autowired`。
 - 日志统一用 Lombok `@Slf4j`（底层为 SLF4J 的 `org.slf4j.Logger`），占位符用 `{}` 不做字符串拼接，禁止打印密码、验证码、token 等敏感信息。
 - 业务异常抛 `BizException` 并配合 `ErrorCode`，不直接返回错误。
+- 事务方法使用 `@Transactional` 时必须显式声明 `rollbackFor = Exception.class`，禁止只写 `@Transactional` 或 `@Transactional(readOnly = true)`；只读事务同样写成 `@Transactional(readOnly = true, rollbackFor = Exception.class)`。
 - 参数校验用 `jakarta.validation` 约束注解：`@RequestBody` 加 `@Valid`，`@RequestParam`/`@PathVariable` 直接把约束写在参数上，复杂业务校验放 Service 里抛 `BizException`。
 - 禁止使用 `@Select` 等 SQL 注解，所有 SQL 统一写在 Mapper XML 文件中。
 - 开发桩 / 本地默认实现必须 fail-closed：禁止 `matchIfMissing = true`，禁止未配置时默认落到 dev 实现；只能在 `application-dev.yml`（显式 `SPRING_PROFILES_ACTIVE=dev`）或显式配置下注册。生产漏配应在启动时失败（fail-fast），不得静默降级为日志 / 内存 / 空实现。开发桩同样禁止打印密码、验证码、token 等敏感信息。

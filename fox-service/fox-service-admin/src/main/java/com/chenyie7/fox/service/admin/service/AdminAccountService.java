@@ -109,7 +109,7 @@ public class AdminAccountService {
     /**
      * 创建管理员。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public AccountVO create(AdminCreateRequest request) {
         String username = request.getUsername().trim();
         if (username.isEmpty()) {
@@ -191,7 +191,7 @@ public class AdminAccountService {
     /**
      * 禁用管理员：不能禁用自己，不能禁用最后一个启用的超管；禁用后清理缓存并踢下线。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void disable(Long id) {
         Admin admin = requireAdmin(id);
         Long actorId = adminAccessGuard.currentAdminId();
@@ -227,7 +227,7 @@ public class AdminAccountService {
     /**
      * 给管理员分配角色。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void assignRole(AdminAssignRoleRequest request) {
         Long adminId = request.getAdminId();
         Admin admin = requireAdmin(adminId);

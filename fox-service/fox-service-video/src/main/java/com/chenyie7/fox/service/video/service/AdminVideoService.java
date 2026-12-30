@@ -147,7 +147,7 @@ public class AdminVideoService {
     /**
      * 审核通过：仅待审核可操作，状态变已通过并更新发布时间。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void approve(Long adminId, Long videoId, Integer version) {
         executeReview(adminId, videoId, version, VideoStatus.PENDING_REVIEW, VideoStatus.APPROVED,
                 "", true, VideoReviewAction.APPROVE);
@@ -156,7 +156,7 @@ public class AdminVideoService {
     /**
      * 审核驳回：仅待审核可操作，记录驳回理由。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void reject(Long adminId, Long videoId, Integer version, String reason) {
         String normalizedReason = normalizeReason(reason, VideoErrorCode.VIDEO_REJECT_REASON_REQUIRED, "驳回理由");
         executeReview(adminId, videoId, version, VideoStatus.PENDING_REVIEW, VideoStatus.REJECTED,
@@ -166,7 +166,7 @@ public class AdminVideoService {
     /**
      * 下架：仅已通过可操作，记录下架原因，保持原发布时间。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void takedown(Long adminId, Long videoId, Integer version, String reason) {
         String normalizedReason = normalizeReason(reason,
                 VideoErrorCode.VIDEO_TAKEDOWN_REASON_REQUIRED, "下架原因");
@@ -177,7 +177,7 @@ public class AdminVideoService {
     /**
      * 恢复上架：仅已下架可操作，清空原因并保持原发布时间。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void relist(Long adminId, Long videoId, Integer version) {
         executeReview(adminId, videoId, version, VideoStatus.TAKEN_DOWN, VideoStatus.APPROVED,
                 "", false, VideoReviewAction.RELIST);

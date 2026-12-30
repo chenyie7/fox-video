@@ -52,7 +52,7 @@ public class CommentService {
     /**
      * 发表一级评论。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public RootCommentVO publish(Long currentUserId, PublishCommentRequest request) {
         if (request == null || request.getVideoId() == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "视频ID不能为空");
@@ -76,7 +76,7 @@ public class CommentService {
     /**
      * 回复一级评论或楼中楼里的某条回复，回复层级永远两层。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public ReplyCommentVO reply(Long currentUserId, ReplyCommentRequest request) {
         if (request == null || request.getRootId() == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "一级评论ID不能为空");
@@ -124,7 +124,7 @@ public class CommentService {
     /**
      * 删除评论：作者本人或视频 UP 主可删，重复删除幂等。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long currentUserId, Long commentId) {
         if (commentId == null) {
             throw new BizException(CommonErrorCode.BAD_REQUEST, "评论ID不能为空");

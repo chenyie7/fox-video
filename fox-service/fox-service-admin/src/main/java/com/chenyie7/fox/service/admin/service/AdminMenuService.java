@@ -203,7 +203,7 @@ public class AdminMenuService {
     /**
      * 删除菜单（仅超管）：有子节点不可删除，同时清理角色菜单关联并刷新缓存。
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         adminAccessGuard.requireCurrentSuperAdmin();
         requireMenu(id);
