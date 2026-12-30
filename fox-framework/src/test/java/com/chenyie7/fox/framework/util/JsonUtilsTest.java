@@ -13,7 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.core.type.TypeReference;
@@ -31,11 +30,6 @@ class JsonUtilsTest {
     @BeforeEach
     void initJsonUtils() {
         JsonUtils.init(JsonMapper.builder().build());
-    }
-
-    @AfterEach
-    void resetJsonUtils() {
-        JsonUtils.reset();
     }
 
     @Test

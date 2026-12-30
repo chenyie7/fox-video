@@ -1,6 +1,5 @@
 package com.chenyie7.fox.framework.util;
 
-import com.google.common.annotations.VisibleForTesting;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -47,14 +46,6 @@ public final class JsonUtils {
      */
     public static void init(JsonMapper mapper) {
         jsonMapper = Objects.requireNonNull(mapper, "jsonMapper must not be null");
-    }
-
-    /**
-     * 重置全局 {@link JsonMapper}，仅用于测试隔离，生产代码请勿调用。
-     */
-    @VisibleForTesting
-    public static void reset() {
-        jsonMapper = null;
     }
 
     /**

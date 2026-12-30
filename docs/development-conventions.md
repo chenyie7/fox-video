@@ -13,6 +13,7 @@
 - 依赖注入用构造器（`@RequiredArgsConstructor` + `final` 字段），不用字段 `@Autowired`。
 - 日志统一用 Lombok `@Slf4j`（底层为 SLF4J 的 `org.slf4j.Logger`），占位符用 `{}` 不做字符串拼接，禁止打印密码、验证码、token 等敏感信息。
 - 业务异常抛 `BizException` 并配合 `ErrorCode`，不直接返回错误。
+- 禁止为了测试在业务或工具代码中添加无意义的方法、开关或分支（例如仅供测试调用的 `reset` 方法、测试专用标记等）；测试隔离应通过测试代码自身解决（如 `@BeforeEach` 初始化），只有生产代码本身也需要的能力才可添加公共 API。
 - 推荐使用 `TransactionTemplate` 编程式事务（统一通过 `TransactionUtils` 封装）显式控制事务边界：`TransactionUtils` 支持事务开始前（`beforeTransaction`）、提交后（`afterCommit`）与事务结束后（`afterCompletion`，含提交/回滚状态）回调，提交后与结束后回调在 `TransactionTemplate.execute` 返回后执行，此时事务已结束且数据库连接已归还连接池；编程式事务禁止在已有活动事务中嵌套调用（会抛出 `IllegalStateException`）。使用 `@Transactional` 时必须显式声明 `rollbackFor = Exception.class`，禁止只写 `@Transactional` 或 `@Transactional(readOnly = true)`；只读事务同样写成 `@Transactional(readOnly = true, rollbackFor = Exception.class)`。`@Transactional` 内需要延迟回调时使用 `TransactionUtils.beforeCommit` / `TransactionUtils.afterCommit` / `TransactionUtils.afterCompletion` 注册同步回调，其基于 `TransactionSynchronization` 执行时连接可能尚未归还连接池，只应处理轻量非数据库操作；需要确保连接已归还后再执行时改用编程式事务回调。
 - 参数校验用 `jakarta.validation` 约束注解：`@RequestBody` 加 `@Valid`，`@RequestParam`/`@PathVariable` 直接把约束写在参数上，复杂业务校验放 Service 里抛 `BizException`。
 - 禁止使用 `@Select` 等 SQL 注解，所有 SQL 统一写在 Mapper XML 文件中。
