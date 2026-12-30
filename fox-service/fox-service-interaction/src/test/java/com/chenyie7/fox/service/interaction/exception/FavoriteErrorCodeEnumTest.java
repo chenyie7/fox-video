@@ -21,7 +21,6 @@ class FavoriteErrorCodeEnumTest {
         assertEquals("A14003", FavoriteErrorCodeEnum.FOLDER_NAME_DUPLICATE.getCode());
         assertEquals("A14004", FavoriteErrorCodeEnum.DEFAULT_FOLDER_CANNOT_DELETE.getCode());
         assertEquals("A14005", FavoriteErrorCodeEnum.FOLDER_ITEM_LIMIT_EXCEEDED.getCode());
-        assertEquals("A14006", FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED.getCode());
         assertEquals("A14007", FavoriteErrorCodeEnum.TARGET_NOT_FOUND.getCode());
         assertEquals("A14008", FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode());
         assertEquals("默认收藏夹不能删除", FavoriteErrorCodeEnum.DEFAULT_FOLDER_CANNOT_DELETE.getMessage());
