@@ -1,7 +1,7 @@
-package com.chenyie7.fox.service.interaction.constant;
+package com.chenyie7.fox.service.interaction.enums;
 
 /**
- * 点赞目标类型。库内保存 {@link #getCode()} 编码，对外使用枚举名。
+ * 点赞目标类型。API 直接使用枚举，数据库使用 smallint 编码。
  *
  * @author chenyie7
  * @since 2026-12-27

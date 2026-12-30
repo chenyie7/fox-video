@@ -1,8 +1,8 @@
 package com.chenyie7.fox.app.controller.interaction;
 
 import com.chenyie7.fox.common.result.Result;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.dto.LikeRequest;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.service.LikeService;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -70,7 +70,7 @@ public class LikeController {
     public Result<LikeStatusVO> status(
             @Parameter(description = "目标类型：VIDEO（视频），区分大小写",
                     example = "VIDEO", required = true)
-            @RequestParam("targetType") LikeTargetTypeEnum targetType,
+            @RequestParam("targetType") @NotNull LikeTargetTypeEnum targetType,
             @Parameter(description = "目标 ID，须为正数", example = "10001", required = true)
             @RequestParam("targetId") @NotNull
             @Positive Long targetId) {

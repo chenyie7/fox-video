@@ -19,7 +19,7 @@
 - 推荐使用 `TransactionTemplate` 编程式事务（统一通过 `TransactionUtils` 封装）显式控制事务边界：`TransactionUtils` 支持事务开始前（`beforeTransaction`）、提交后（`afterCommit`）与事务结束后（`afterCompletion`，含提交/回滚状态）回调，提交后与结束后回调在 `TransactionTemplate.execute` 返回后执行，此时事务已结束且数据库连接已归还连接池；编程式事务禁止在已有活动事务中嵌套调用（会抛出 `IllegalStateException`）。使用 `@Transactional` 时必须显式声明 `rollbackFor = Exception.class`，禁止只写 `@Transactional` 或 `@Transactional(readOnly = true)`；只读事务同样写成 `@Transactional(readOnly = true, rollbackFor = Exception.class)`。`@Transactional` 内需要延迟回调时使用 `TransactionUtils.beforeCommit` / `TransactionUtils.afterCommit` / `TransactionUtils.afterCompletion` 注册同步回调，其基于 `TransactionSynchronization` 执行时连接可能尚未归还连接池，只应处理轻量非数据库操作；需要确保连接已归还后再执行时改用编程式事务回调。
 - 参数校验用 `jakarta.validation` 约束注解：`@RequestBody` 加 `@Valid`，`@RequestParam`/`@PathVariable` 直接把约束写在参数上，复杂业务校验放 Service 里抛 `BizException`。校验注解不写自定义 `message`，参数校验失败统一返回通用参数错误信息（`A10000` + `请求参数错误`），不返回字段级自定义提示。
 - 所有枚举类名统一以 `Enum` 结尾（如 `FavoriteTargetTypeEnum`、`FavoriteVisibilityEnum`、`CommonErrorCodeEnum`），枚举成员名称全大写、单词间用下划线分隔。
-- 枚举类型的请求参数直接使用枚举类型，不再用 `String` 接收后在代码中手动转换。
+- 枚举类型的请求参数直接使用枚举类型，不再用 `String` 接收后在代码中手动转换。投币目标类型（`CoinGiveRequest.targetType`、`CoinController` 的 `targetType` 参数）因通过 `CoinTargetResolver` SPI 支持扩展，暂保留 `String`，作为例外。
 - 禁止使用 `@Select` 等 SQL 注解，所有 SQL 统一写在 Mapper XML 文件中。
 - 开发桩 / 本地默认实现必须 fail-closed：禁止 `matchIfMissing = true`，禁止未配置时默认落到 dev 实现；只能在 `application-dev.yml`（显式 `SPRING_PROFILES_ACTIVE=dev`）或显式配置下注册。生产漏配应在启动时失败（fail-fast），不得静默降级为日志 / 内存 / 空实现。开发桩同样禁止打印密码、验证码、token 等敏感信息。
 - 资源路径统一走白名单校验：新增头像、封面、视频等资源字段复用 `ResourcePathValidator` 的相对路径规则（`/` 开头、字符集 `[A-Za-z0-9._~/-]`、拒绝 `..` / `//` / 反斜杠 / 百分号编码 / 查询串），入库只存相对路径，展示统一由 base-url 拼接；上传完成接口必须直接返回可入库的相对路径，不得让前端用临时签名 URL 回填。

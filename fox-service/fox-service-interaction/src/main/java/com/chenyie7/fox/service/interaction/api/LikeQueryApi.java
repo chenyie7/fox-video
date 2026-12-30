@@ -1,6 +1,6 @@
 package com.chenyie7.fox.service.interaction.api;
 
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.util.Collection;
 import java.util.Map;

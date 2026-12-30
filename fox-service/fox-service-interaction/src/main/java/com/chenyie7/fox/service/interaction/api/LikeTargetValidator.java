@@ -1,6 +1,6 @@
 package com.chenyie7.fox.service.interaction.api;
 
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 
 /**
  * 点赞目标校验 SPI：各业务模块按目标类型注册实现，校验目标是否存在且可点赞。

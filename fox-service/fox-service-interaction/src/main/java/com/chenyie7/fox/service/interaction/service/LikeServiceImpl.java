@@ -4,15 +4,15 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.service.interaction.api.LikeQueryApi;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.cache.LikeCache;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.entity.Like;
 import com.chenyie7.fox.service.interaction.entity.LikeCount;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
 import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -248,7 +248,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
 
     private LikeTargetTypeEnum requireTargetTypeEnum(LikeTargetTypeEnum targetType) {
         if (targetType == null) {
-            throw new BizException(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED);
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         return targetType;
     }

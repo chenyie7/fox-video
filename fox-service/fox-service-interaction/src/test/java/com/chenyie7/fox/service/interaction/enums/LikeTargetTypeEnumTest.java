@@ -1,4 +1,4 @@
-package com.chenyie7.fox.service.interaction.constant;
+package com.chenyie7.fox.service.interaction.enums;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

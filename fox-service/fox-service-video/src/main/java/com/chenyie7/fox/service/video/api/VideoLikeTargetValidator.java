@@ -1,7 +1,7 @@
 package com.chenyie7.fox.service.video.api;
 
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.video.constant.VideoStatus;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;

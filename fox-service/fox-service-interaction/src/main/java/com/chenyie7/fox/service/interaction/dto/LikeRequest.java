@@ -1,6 +1,6 @@
 package com.chenyie7.fox.service.interaction.dto;
 
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;

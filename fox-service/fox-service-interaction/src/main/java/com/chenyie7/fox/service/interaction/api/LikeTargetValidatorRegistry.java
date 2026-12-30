@@ -1,7 +1,7 @@
 package com.chenyie7.fox.service.interaction.api;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import java.util.Collections;
 import java.util.EnumMap;

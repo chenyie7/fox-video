@@ -189,6 +189,15 @@ class FavoriteControllerTest {
     }
 
     @Test
+    void shouldReturnBadRequestWhenStatusTargetTypeEmpty() throws Exception {
+        mockMvc.perform(get("/api/favorite/status").param("targetType", "").param("targetId", "100"))
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
+
+        verifyNoInteractions(favoriteService, currentUserProvider);
+    }
+
+    @Test
     void shouldReturnBadRequestWhenStatusTargetTypeInvalid() throws Exception {
         mockMvc.perform(get("/api/favorite/status").param("targetType", "AUDIO").param("targetId", "100"))
                 .andExpect(jsonPath("$.code").value("A10000"))

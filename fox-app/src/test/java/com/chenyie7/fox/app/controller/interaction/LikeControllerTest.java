@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.JacksonConfig;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.service.LikeService;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
@@ -199,6 +199,15 @@ class LikeControllerTest {
     void shouldReturnBadRequestWhenStatusTargetTypeBlank() throws Exception {
         mockMvc.perform(get("/api/like/status").param("targetType", "   ").param("targetId", "123"))
                 .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(likeService, currentUserProvider);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenStatusTargetTypeEmpty() throws Exception {
+        mockMvc.perform(get("/api/like/status").param("targetType", "").param("targetId", "123"))
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
 
         verifyNoInteractions(likeService, currentUserProvider);
     }

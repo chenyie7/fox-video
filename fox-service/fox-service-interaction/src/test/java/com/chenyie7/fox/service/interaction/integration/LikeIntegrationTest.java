@@ -8,15 +8,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.framework.util.RedisUtils;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.cache.LikeCache;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.entity.Like;
 import com.chenyie7.fox.service.interaction.entity.LikeCount;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
 import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
 import com.chenyie7.fox.service.interaction.service.LikeServiceImpl;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.time.LocalDateTime;
 import java.util.Arrays;

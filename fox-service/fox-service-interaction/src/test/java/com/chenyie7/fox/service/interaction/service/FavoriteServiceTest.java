@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.dto.FavoriteAddRequest;
 import com.chenyie7.fox.service.interaction.dto.FavoriteRemoveRequest;
 import com.chenyie7.fox.service.interaction.entity.FavoriteFolder;
@@ -219,7 +220,7 @@ class FavoriteServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, request));
 
-        assertEquals(FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(validatorRegistry, folderService, itemMapper);
     }
 
@@ -230,7 +231,7 @@ class FavoriteServiceTest {
         BizException nullTarget = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, addRequest(null, null)));
 
-        assertEquals(FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED.getCode(), nullRequest.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), nullRequest.getCode());
         assertEquals("A10000", nullTarget.getCode());
         verifyNoInteractions(validatorRegistry, folderService);
     }
@@ -390,7 +391,7 @@ class FavoriteServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.removeFavorite(USER_ID, request));
 
-        assertEquals(FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(folderService, itemMapper);
     }
 
@@ -401,7 +402,7 @@ class FavoriteServiceTest {
         BizException nullTarget = assertThrows(BizException.class,
                 () -> favoriteService.removeFavorite(USER_ID, removeRequest(null, null)));
 
-        assertEquals(FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED.getCode(), nullRequest.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), nullRequest.getCode());
         assertEquals("A10000", nullTarget.getCode());
         verifyNoInteractions(folderService, itemMapper);
     }
@@ -465,7 +466,7 @@ class FavoriteServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.getStatus(USER_ID, null, TARGET_ID));
 
-        assertEquals(FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(folderService, itemMapper, countService);
     }
 

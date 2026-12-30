@@ -2,9 +2,9 @@ package com.chenyie7.fox.app.controller.interaction;
 
 import com.chenyie7.fox.common.result.Result;
 import com.chenyie7.fox.service.interaction.dto.FavoriteAddRequest;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.dto.FavoriteItemQuery;
 import com.chenyie7.fox.service.interaction.dto.FavoriteRemoveRequest;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.service.FavoriteFolderService;
 import com.chenyie7.fox.service.interaction.service.FavoriteService;
 import com.chenyie7.fox.service.interaction.vo.FavoriteItemPageVO;
@@ -77,7 +77,7 @@ public class FavoriteController {
     @GetMapping("/status")
     public Result<FavoriteStatusVO> status(
             @Parameter(description = "收藏目标类型：VIDEO（视频），区分大小写", example = "VIDEO", required = true)
-            @RequestParam FavoriteTargetTypeEnum targetType,
+            @RequestParam @NotNull FavoriteTargetTypeEnum targetType,
             @Parameter(description = "收藏目标 ID", example = "10001", required = true)
             @RequestParam @NotNull Long targetId) {
         Long userId = currentUserProvider.getUserId();

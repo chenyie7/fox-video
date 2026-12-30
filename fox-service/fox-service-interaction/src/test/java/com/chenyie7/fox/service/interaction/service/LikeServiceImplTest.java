@@ -15,15 +15,15 @@ import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.cache.LikeCache;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.entity.Like;
 import com.chenyie7.fox.service.interaction.entity.LikeCount;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
 import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -141,7 +141,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.like(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache, snowflakeId);
     }
 
@@ -222,7 +222,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.unlike(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache);
     }
 
@@ -316,7 +316,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.status(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(likeCache, likeMapper, likeCountMapper);
     }
 
@@ -356,7 +356,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.query(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
     }
 
     @Test
@@ -379,7 +379,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.batchQuery(USER_ID, null, List.of(TARGET_ID)));
 
-        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
     }
 
     @Test

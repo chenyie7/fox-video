@@ -1,7 +1,7 @@
 package com.chenyie7.fox.service.interaction.cache;
 
 import com.chenyie7.fox.framework.util.RedisUtils;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;

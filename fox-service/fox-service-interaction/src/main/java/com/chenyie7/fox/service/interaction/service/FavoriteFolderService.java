@@ -97,18 +97,17 @@ public class FavoriteFolderService {
         if ((targetType == null) != (targetId == null)) {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
-        FavoriteTargetTypeEnum type = targetType;
         ensureDefaultFolder(userId);
         List<FavoriteFolder> folders = nullSafeFolders(folderMapper.selectByUser(userId));
         Map<Long, Long> counts = loadFolderItemCounts(folders);
         Set<Long> containedFolderIds = Collections.emptySet();
-        if (type != null) {
+        if (targetType != null) {
             containedFolderIds = new HashSet<>(
-                    nullSafeIds(itemMapper.selectFolderIdsByUserAndTarget(userId, type.getCode(), targetId)));
+                    nullSafeIds(itemMapper.selectFolderIdsByUserAndTarget(userId, targetType.getCode(), targetId)));
         }
         List<FavoriteFolderVO> result = new ArrayList<>(folders.size());
         for (FavoriteFolder folder : folders) {
-            Boolean containsTarget = type == null ? null : containedFolderIds.contains(folder.getId());
+            Boolean containsTarget = targetType == null ? null : containedFolderIds.contains(folder.getId());
             result.add(toFolderVO(folder, counts.getOrDefault(folder.getId(), 0L), containsTarget));
         }
         return result;

@@ -129,7 +129,7 @@ public class FavoriteService {
 
     private FavoriteTargetTypeEnum requireTargetType(FavoriteTargetTypeEnum targetType) {
         if (targetType == null) {
-            throw new BizException(FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED);
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         return targetType;
     }
