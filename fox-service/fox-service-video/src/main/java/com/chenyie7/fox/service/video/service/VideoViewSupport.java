@@ -11,7 +11,7 @@ import com.chenyie7.fox.service.video.config.VideoProperties;
 import com.chenyie7.fox.service.video.constant.VideoConstants;
 import com.chenyie7.fox.service.video.constant.VideoStatus;
 import com.chenyie7.fox.service.video.entity.Video;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;
 import com.chenyie7.fox.service.video.vo.AdminVideoAuthorVO;
 import com.chenyie7.fox.service.video.vo.PlayUrlVO;
@@ -62,11 +62,11 @@ public class VideoViewSupport {
      */
     public PlayUrlVO getUserPlayUrl(Long currentUserId, Long videoId) {
         if (videoId == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         Video video = videoMapper.selectById(videoId);
         if (video == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         boolean isAuthor = currentUserId != null && Objects.equals(currentUserId, video.getUserId());
         int status = video.getStatus() == null ? VideoStatus.DRAFT : video.getStatus();
@@ -75,7 +75,7 @@ public class VideoViewSupport {
                 videoMapper.incrementViewCount(video.getId(), VideoStatus.APPROVED);
             }
         } else if (!isAuthor) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         return presignPlayUrl(video, videoId);
     }
@@ -85,11 +85,11 @@ public class VideoViewSupport {
      */
     public PlayUrlVO getAdminPlayUrl(Long videoId) {
         if (videoId == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         Video video = videoMapper.selectById(videoId);
         if (video == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         return presignPlayUrl(video, videoId);
     }
@@ -200,11 +200,11 @@ public class VideoViewSupport {
     private PlayUrlVO presignPlayUrl(Video video, Long videoId) {
         String sourcePath = video.getSourcePath() == null ? "" : video.getSourcePath();
         if (!StringUtils.hasText(sourcePath)) {
-            throw new BizException(VideoErrorCode.VIDEO_SOURCE_REQUIRED);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_SOURCE_REQUIRED);
         }
         String objectKey = sourcePath.startsWith("/") ? sourcePath.substring(1) : sourcePath;
         if (objectKey.isEmpty()) {
-            throw new BizException(VideoErrorCode.VIDEO_SOURCE_REQUIRED);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_SOURCE_REQUIRED);
         }
         Duration expire = videoProperties.getPlayUrlExpire() == null
                 ? DEFAULT_PLAY_URL_EXPIRE : videoProperties.getPlayUrlExpire();
@@ -213,7 +213,7 @@ public class VideoViewSupport {
             playUrl = storageService.presignGetUrl(objectKey, expire);
         } catch (StorageException ex) {
             log.warn("生成播放地址失败, videoId={}", videoId, ex);
-            throw new BizException(VideoErrorCode.VIDEO_STORAGE_ERROR);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_STORAGE_ERROR);
         }
         PlayUrlVO vo = new PlayUrlVO();
         vo.setPlayUrl(playUrl);

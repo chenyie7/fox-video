@@ -1,7 +1,7 @@
 package com.chenyie7.fox.service.video.service;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -46,11 +46,11 @@ public final class VideoTagRules {
                 continue;
             }
             if (!isValidTag(trimmed)) {
-                throw new BizException(VideoErrorCode.VIDEO_TAG_INVALID);
+                throw new BizException(VideoErrorCodeEnum.VIDEO_TAG_INVALID);
             }
             normalized.add(trimmed);
             if (normalized.size() > MAX_TAGS) {
-                throw new BizException(VideoErrorCode.VIDEO_TAG_COUNT_EXCEEDED);
+                throw new BizException(VideoErrorCodeEnum.VIDEO_TAG_COUNT_EXCEEDED);
             }
         }
         return new ArrayList<>(normalized);
@@ -64,11 +64,11 @@ public final class VideoTagRules {
             return;
         }
         if (tags.size() > MAX_TAGS) {
-            throw new BizException(VideoErrorCode.VIDEO_TAG_COUNT_EXCEEDED);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_TAG_COUNT_EXCEEDED);
         }
         for (String tag : tags) {
             if (tag == null || !isValidTag(tag)) {
-                throw new BizException(VideoErrorCode.VIDEO_TAG_INVALID);
+                throw new BizException(VideoErrorCodeEnum.VIDEO_TAG_INVALID);
             }
         }
     }

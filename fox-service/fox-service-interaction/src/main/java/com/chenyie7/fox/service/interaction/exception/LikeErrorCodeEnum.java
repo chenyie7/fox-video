@@ -8,7 +8,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
  * @author chenyie7
  * @since 2026-12-27
  */
-public enum LikeErrorCode implements ErrorCode {
+public enum LikeErrorCodeEnum implements ErrorCode {
 
     /**
      * 不支持的目标类型
@@ -29,7 +29,7 @@ public enum LikeErrorCode implements ErrorCode {
 
     private final String message;
 
-    LikeErrorCode(String code, String message) {
+    LikeErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

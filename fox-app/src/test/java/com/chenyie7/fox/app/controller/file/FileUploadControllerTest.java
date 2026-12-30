@@ -17,7 +17,7 @@ import com.chenyie7.fox.service.file.dto.CompletePartRequest;
 import com.chenyie7.fox.service.file.dto.CompleteUploadRequest;
 import com.chenyie7.fox.service.file.dto.InitUploadRequest;
 import com.chenyie7.fox.service.file.dto.SignPartsRequest;
-import com.chenyie7.fox.service.file.exception.FileErrorCode;
+import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
 import com.chenyie7.fox.service.file.service.FileUploadService;
 import com.chenyie7.fox.service.file.vo.CompleteUploadVO;
 import com.chenyie7.fox.service.file.vo.InitUploadVO;
@@ -98,12 +98,12 @@ class FileUploadControllerTest {
     void shouldReturnFileSizeInvalidWhenInitSizeNotPositive() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(fileUploadService.initUpload(eq(USER_ID), any(InitUploadRequest.class)))
-                .thenThrow(new BizException(FileErrorCode.FILE_SIZE_INVALID));
+                .thenThrow(new BizException(FileErrorCodeEnum.FILE_SIZE_INVALID));
 
         mockMvc.perform(post("/api/file/upload/init").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"scene\":\"VIDEO_SOURCE\",\"fileName\":\"a.mp4\",\"size\":0}"))
-                .andExpect(jsonPath("$.code").value(FileErrorCode.FILE_SIZE_INVALID.getCode()))
-                .andExpect(jsonPath("$.message").value(FileErrorCode.FILE_SIZE_INVALID.getMessage()));
+                .andExpect(jsonPath("$.code").value(FileErrorCodeEnum.FILE_SIZE_INVALID.getCode()))
+                .andExpect(jsonPath("$.message").value(FileErrorCodeEnum.FILE_SIZE_INVALID.getMessage()));
 
         verify(fileUploadService).initUpload(eq(USER_ID), any(InitUploadRequest.class));
     }
@@ -112,12 +112,12 @@ class FileUploadControllerTest {
     void shouldReturnBizErrorWhenInitRejectedByService() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(fileUploadService.initUpload(eq(USER_ID), any(InitUploadRequest.class)))
-                .thenThrow(new BizException(FileErrorCode.FILE_TOO_LARGE));
+                .thenThrow(new BizException(FileErrorCodeEnum.FILE_TOO_LARGE));
 
         mockMvc.perform(post("/api/file/upload/init").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"scene\":\"VIDEO_COVER\",\"fileName\":\"a.jpg\",\"size\":10485760}"))
-                .andExpect(jsonPath("$.code").value(FileErrorCode.FILE_TOO_LARGE.getCode()))
-                .andExpect(jsonPath("$.message").value(FileErrorCode.FILE_TOO_LARGE.getMessage()));
+                .andExpect(jsonPath("$.code").value(FileErrorCodeEnum.FILE_TOO_LARGE.getCode()))
+                .andExpect(jsonPath("$.message").value(FileErrorCodeEnum.FILE_TOO_LARGE.getMessage()));
     }
 
     @Test
@@ -162,11 +162,11 @@ class FileUploadControllerTest {
         String partNumbers = String.join(",", Collections.nCopies(1001, "1"));
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(fileUploadService.signParts(eq(USER_ID), any(SignPartsRequest.class)))
-                .thenThrow(new BizException(FileErrorCode.INVALID_PART_NUMBER));
+                .thenThrow(new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER));
 
         mockMvc.perform(post("/api/file/upload/sign-parts").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fileNo\":\"" + FILE_NO + "\",\"partNumbers\":[" + partNumbers + "]}"))
-                .andExpect(jsonPath("$.code").value(FileErrorCode.INVALID_PART_NUMBER.getCode()));
+                .andExpect(jsonPath("$.code").value(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode()));
 
         verify(fileUploadService).signParts(eq(USER_ID), any(SignPartsRequest.class));
     }
@@ -245,11 +245,11 @@ class FileUploadControllerTest {
                 Collections.nCopies(1001, "{\"partNumber\":1,\"etag\":\"etag-1\"}"));
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(fileUploadService.completeUpload(eq(USER_ID), any(CompleteUploadRequest.class)))
-                .thenThrow(new BizException(FileErrorCode.INVALID_PART_NUMBER));
+                .thenThrow(new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER));
 
         mockMvc.perform(post("/api/file/upload/complete").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fileNo\":\"" + FILE_NO + "\",\"parts\":[" + parts + "]}"))
-                .andExpect(jsonPath("$.code").value(FileErrorCode.INVALID_PART_NUMBER.getCode()));
+                .andExpect(jsonPath("$.code").value(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode()));
 
         verify(fileUploadService).completeUpload(eq(USER_ID), any(CompleteUploadRequest.class));
     }

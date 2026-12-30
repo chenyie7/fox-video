@@ -11,8 +11,8 @@ import com.chenyie7.fox.service.auth.dto.RegisterRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
 import com.chenyie7.fox.service.auth.entity.UserAuth;
-import com.chenyie7.fox.service.auth.enums.SmsScene;
-import com.chenyie7.fox.service.auth.exception.AuthErrorCode;
+import com.chenyie7.fox.service.auth.enums.SmsSceneEnum;
+import com.chenyie7.fox.service.auth.exception.AuthErrorCodeEnum;
 import com.chenyie7.fox.service.auth.mapper.UserAuthMapper;
 import com.chenyie7.fox.service.auth.security.UserSessionManager;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
@@ -65,9 +65,9 @@ public class AuthService {
     public LoginVO register(RegisterRequest request, String clientIp) {
         String areaCode = request.getAreaCode();
         String phone = request.getPhone();
-        smsCodeService.verifyCode(areaCode, phone, SmsScene.REGISTER, request.getCode(), clientIp);
+        smsCodeService.verifyCode(areaCode, phone, SmsSceneEnum.REGISTER, request.getCode(), clientIp);
         if (findAuth(areaCode, phone) != null) {
-            throw new BizException(AuthErrorCode.PHONE_ALREADY_REGISTERED);
+            throw new BizException(AuthErrorCodeEnum.PHONE_ALREADY_REGISTERED);
         }
         String passwordHash = BCrypt.hashpw(request.getPassword(), BCrypt.gensalt());
         User user;
@@ -75,7 +75,7 @@ public class AuthService {
             user = transactionUtils.execute(() -> createRegisteredUser(
                     areaCode, phone, passwordHash, request.getNickname()));
         } catch (DuplicateKeyException ex) {
-            throw new BizException(AuthErrorCode.PHONE_ALREADY_REGISTERED);
+            throw new BizException(AuthErrorCodeEnum.PHONE_ALREADY_REGISTERED);
         }
         return doLogin(user);
     }
@@ -86,7 +86,7 @@ public class AuthService {
     public LoginVO loginByCode(CodeLoginRequest request, String clientIp) {
         String areaCode = request.getAreaCode();
         String phone = request.getPhone();
-        smsCodeService.verifyCode(areaCode, phone, SmsScene.LOGIN, request.getCode(), clientIp);
+        smsCodeService.verifyCode(areaCode, phone, SmsSceneEnum.LOGIN, request.getCode(), clientIp);
         UserAuth auth = findAuth(areaCode, phone);
         User user;
         if (auth == null) {
@@ -146,7 +146,7 @@ public class AuthService {
         String storedHash = auth == null ? null : auth.getPassword();
         boolean matched = PasswordVerification.matches(request.getPassword(), storedHash);
         if (auth == null || !matched) {
-            throw new BizException(AuthErrorCode.LOGIN_FAILED);
+            throw new BizException(AuthErrorCodeEnum.LOGIN_FAILED);
         }
         User user = userService.requireActive(auth.getUserId());
         return doLogin(user);
@@ -157,10 +157,10 @@ public class AuthService {
      */
     public void resetPassword(ResetPasswordRequest request, String clientIp) {
         smsCodeService.verifyCode(request.getAreaCode(), request.getPhone(),
-                SmsScene.RESET_PASSWORD, request.getCode(), clientIp);
+                SmsSceneEnum.RESET_PASSWORD, request.getCode(), clientIp);
         UserAuth auth = findAuth(request.getAreaCode(), request.getPhone());
         if (auth == null) {
-            throw new BizException(AuthErrorCode.ACCOUNT_NOT_FOUND);
+            throw new BizException(AuthErrorCodeEnum.ACCOUNT_NOT_FOUND);
         }
         UserAuth update = new UserAuth();
         update.setId(auth.getId());

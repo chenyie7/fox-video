@@ -17,7 +17,8 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.interaction.dto.FavoriteAddRequest;
 import com.chenyie7.fox.service.interaction.dto.FavoriteItemQuery;
 import com.chenyie7.fox.service.interaction.dto.FavoriteRemoveRequest;
-import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCode;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.service.FavoriteFolderService;
 import com.chenyie7.fox.service.interaction.service.FavoriteService;
 import com.chenyie7.fox.service.interaction.vo.FavoriteItemPageVO;
@@ -76,7 +77,7 @@ class FavoriteControllerTest {
 
         ArgumentCaptor<FavoriteAddRequest> captor = ArgumentCaptor.forClass(FavoriteAddRequest.class);
         verify(favoriteService).addFavorite(eq(USER_ID), captor.capture());
-        assertEquals("VIDEO", captor.getValue().getTargetType());
+        assertEquals(FavoriteTargetTypeEnum.VIDEO, captor.getValue().getTargetType());
         assertEquals(100L, captor.getValue().getTargetId());
         assertEquals(Arrays.asList(10L, 20L), captor.getValue().getFolderIds());
     }
@@ -94,21 +95,20 @@ class FavoriteControllerTest {
     }
 
     @Test
-    void shouldReturnTargetTypeUnsupportedWhenAddRejectedByService() throws Exception {
-        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(favoriteService.addFavorite(eq(USER_ID), any(FavoriteAddRequest.class)))
-                .thenThrow(new BizException(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED));
-
+    void shouldReturnBadRequestWhenAddTargetTypeInvalid() throws Exception {
         mockMvc.perform(post("/api/favorite/add").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"AUDIO\",\"targetId\":100}"))
-                .andExpect(jsonPath("$.code").value("A14006"));
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
+
+        verifyNoInteractions(favoriteService, currentUserProvider);
     }
 
     @Test
     void shouldReturnTargetNotFoundWhenAddRejectedByService() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(favoriteService.addFavorite(eq(USER_ID), any(FavoriteAddRequest.class)))
-                .thenThrow(new BizException(FavoriteErrorCode.TARGET_NOT_FOUND));
+                .thenThrow(new BizException(FavoriteErrorCodeEnum.TARGET_NOT_FOUND));
 
         mockMvc.perform(post("/api/favorite/add").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"VIDEO\",\"targetId\":100}"))
@@ -166,7 +166,7 @@ class FavoriteControllerTest {
     @Test
     void shouldGetFavoriteStatus() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(favoriteService.getStatus(USER_ID, "VIDEO", 100L))
+        when(favoriteService.getStatus(USER_ID, FavoriteTargetTypeEnum.VIDEO, 100L))
                 .thenReturn(statusVO(true, 5L, Collections.singletonList(10L)));
 
         mockMvc.perform(get("/api/favorite/status").param("targetType", "VIDEO").param("targetId", "100"))
@@ -189,13 +189,21 @@ class FavoriteControllerTest {
     }
 
     @Test
-    void shouldReturnTargetTypeUnsupportedWhenStatusRejectedByService() throws Exception {
-        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(favoriteService.getStatus(USER_ID, "AUDIO", 100L))
-                .thenThrow(new BizException(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED));
+    void shouldReturnBadRequestWhenStatusTargetTypeEmpty() throws Exception {
+        mockMvc.perform(get("/api/favorite/status").param("targetType", "").param("targetId", "100"))
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
 
+        verifyNoInteractions(favoriteService, currentUserProvider);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenStatusTargetTypeInvalid() throws Exception {
         mockMvc.perform(get("/api/favorite/status").param("targetType", "AUDIO").param("targetId", "100"))
-                .andExpect(jsonPath("$.code").value("A14006"));
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
+
+        verifyNoInteractions(favoriteService, currentUserProvider);
     }
 
     @Test
@@ -280,7 +288,7 @@ class FavoriteControllerTest {
     void shouldReturnFolderNotFoundWhenItemListRejectedByService() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(folderService.listFolderItems(eq(USER_ID), any(FavoriteItemQuery.class)))
-                .thenThrow(new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND));
+                .thenThrow(new BizException(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND));
 
         mockMvc.perform(get("/api/favorite/item/list").param("folderId", "10"))
                 .andExpect(jsonPath("$.code").value("A14001"));

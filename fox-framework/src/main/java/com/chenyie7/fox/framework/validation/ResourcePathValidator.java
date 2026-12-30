@@ -18,12 +18,6 @@ public final class ResourcePathValidator {
      */
     public static final String OPTIONAL_REGEX = "^\\s*$|" + REGEX;
 
-    /**
-     * 资源相对路径校验失败提示，供 Bean Validation 与 Service 层复用。
-     */
-    public static final String INVALID_PATH_MESSAGE =
-            "头像地址必须为以 / 开头的相对路径，且只能包含字母、数字、._~-/，不能包含 .. 或 //";
-
     private static final Pattern PATTERN = Pattern.compile(REGEX);
 
     private ResourcePathValidator() {

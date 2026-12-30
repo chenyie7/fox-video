@@ -5,6 +5,7 @@ import com.chenyie7.fox.service.interaction.dto.FolderCreateRequest;
 import com.chenyie7.fox.service.interaction.dto.FolderDeleteRequest;
 import com.chenyie7.fox.service.interaction.dto.FolderSortRequest;
 import com.chenyie7.fox.service.interaction.dto.FolderUpdateRequest;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.service.FavoriteFolderService;
 import com.chenyie7.fox.service.interaction.vo.FavoriteFolderVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -44,12 +45,12 @@ public class FavoriteFolderController {
     @Operation(summary = "查询收藏夹列表",
             description = "按排序值升序返回当前用户全部收藏夹（含默认收藏夹，首次访问自动创建）；"
                     + "targetType 与 targetId 必须同时传入或同时不传，同时传入时每项返回 containsTarget；"
-                    + "targetType 目前仅支持 VIDEO，不支持时返回 A14006。")
+                    + "targetType 仅支持 VIDEO（区分大小写），非法取值返回 A10000。")
     @GetMapping("/list")
     public Result<List<FavoriteFolderVO>> list(
-            @Parameter(description = "收藏目标类型枚举名，目前仅支持 VIDEO（视频），须与 targetId 同时传入",
+            @Parameter(description = "收藏目标类型：VIDEO（视频），区分大小写，须与 targetId 同时传入",
                     example = "VIDEO", required = false)
-            @RequestParam(required = false) String targetType,
+            @RequestParam(required = false) FavoriteTargetTypeEnum targetType,
             @Parameter(description = "收藏目标 ID，须与 targetType 同时传入", example = "10001", required = false)
             @RequestParam(required = false) Long targetId) {
         Long userId = currentUserProvider.getUserId();
@@ -113,7 +114,7 @@ public class FavoriteFolderController {
     @GetMapping("/public/list")
     public Result<List<FavoriteFolderVO>> publicList(
             @Parameter(description = "目标用户 ID", example = "10001", required = true)
-            @RequestParam @NotNull(message = "用户ID不能为空") Long userId) {
+            @RequestParam @NotNull Long userId) {
         return Result.ok(favoriteFolderService.listPublicFolders(userId));
     }
 }

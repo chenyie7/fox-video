@@ -19,6 +19,6 @@ import lombok.ToString;
 public class IdRequest {
 
     @Schema(description = "主键ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "ID不能为空")
+    @NotNull
     private Long id;
 }

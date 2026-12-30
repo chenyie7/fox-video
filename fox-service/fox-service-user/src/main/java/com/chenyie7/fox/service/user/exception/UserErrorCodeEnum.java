@@ -1,19 +1,21 @@
-package com.chenyie7.fox.service.auth.exception;
+package com.chenyie7.fox.service.user.exception;
 
 import com.chenyie7.fox.common.exception.ErrorCode;
 
 /**
- * 管理端认证模块错误码。
+ * 用户模块错误码。
  */
-public enum AdminAuthErrorCode implements ErrorCode {
+public enum UserErrorCodeEnum implements ErrorCode {
 
-    ADMIN_LOGIN_FAILED("A16003", "用户名或密码错误");
+    USER_NOT_FOUND("A12001", "用户不存在"),
+
+    USER_DISABLED("A12002", "账号已禁用");
 
     private final String code;
 
     private final String message;
 
-    AdminAuthErrorCode(String code, String message) {
+    UserErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

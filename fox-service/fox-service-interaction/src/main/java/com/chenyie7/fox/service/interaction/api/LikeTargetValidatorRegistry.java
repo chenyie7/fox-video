@@ -1,8 +1,8 @@
 package com.chenyie7.fox.service.interaction.api;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
-import com.chenyie7.fox.service.interaction.exception.LikeErrorCode;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class LikeTargetValidatorRegistry {
 
-    private final Map<LikeTargetType, LikeTargetValidator> validators;
+    private final Map<LikeTargetTypeEnum, LikeTargetValidator> validators;
 
     @Autowired
     public LikeTargetValidatorRegistry(ObjectProvider<LikeTargetValidator> validatorProvider) {
@@ -32,13 +32,13 @@ public class LikeTargetValidatorRegistry {
      * 直接使用校验器列表构造，供单元测试与手动注册使用。
      */
     public LikeTargetValidatorRegistry(List<LikeTargetValidator> validatorList) {
-        Map<LikeTargetType, LikeTargetValidator> map = new EnumMap<>(LikeTargetType.class);
+        Map<LikeTargetTypeEnum, LikeTargetValidator> map = new EnumMap<>(LikeTargetTypeEnum.class);
         if (validatorList != null) {
             for (LikeTargetValidator validator : validatorList) {
                 if (validator == null) {
                     continue;
                 }
-                LikeTargetType targetType = validator.targetType();
+                LikeTargetTypeEnum targetType = validator.targetType();
                 if (targetType == null) {
                     throw new IllegalStateException("点赞目标校验器缺少目标类型");
                 }
@@ -54,10 +54,10 @@ public class LikeTargetValidatorRegistry {
     /**
      * 获取目标类型对应的校验器；未注册时抛出业务异常。
      */
-    public LikeTargetValidator require(LikeTargetType targetType) {
+    public LikeTargetValidator require(LikeTargetTypeEnum targetType) {
         LikeTargetValidator validator = targetType == null ? null : validators.get(targetType);
         if (validator == null) {
-            throw new BizException(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED);
+            throw new BizException(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED);
         }
         return validator;
     }

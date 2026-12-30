@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.admin.service.AdminPermissionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,7 +76,7 @@ class AdminAccessGuardTest {
 
         BizException ex = assertThrows(BizException.class, () -> guard.requireCurrentSuperAdmin());
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
     }
 
     @Test
@@ -87,7 +87,7 @@ class AdminAccessGuardTest {
 
         BizException ex = assertThrows(BizException.class, () -> guard.requireCanOperateAdmin(1L));
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
     }
 
     @Test

@@ -23,9 +23,9 @@ import com.chenyie7.fox.service.interaction.dto.FolderSortRequest;
 import com.chenyie7.fox.service.interaction.dto.FolderUpdateRequest;
 import com.chenyie7.fox.service.interaction.entity.FavoriteFolder;
 import com.chenyie7.fox.service.interaction.entity.FavoriteItem;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
-import com.chenyie7.fox.service.interaction.enums.FavoriteVisibility;
-import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCode;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.enums.FavoriteVisibilityEnum;
+import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteFolderMapper;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.model.IdCount;
@@ -144,20 +144,20 @@ class FavoriteFolderServiceTest {
         when(itemMapper.selectFolderIdsByUserAndTarget(USER_ID, 1, 100L))
                 .thenReturn(Collections.singletonList(10L));
 
-        List<FavoriteFolderVO> result = folderService.listFolders(USER_ID, "VIDEO", 100L);
+        List<FavoriteFolderVO> result = folderService.listFolders(USER_ID, FavoriteTargetTypeEnum.VIDEO, 100L);
 
         assertEquals(2, result.size());
         FavoriteFolderVO first = result.get(0);
         assertEquals(10L, first.getFolderId());
         assertEquals("默认收藏夹", first.getName());
-        assertEquals(FavoriteVisibility.PUBLIC, first.getVisibility());
+        assertEquals(FavoriteVisibilityEnum.PUBLIC, first.getVisibility());
         assertTrue(first.getDefaultFlag());
         assertEquals(0, first.getSortOrder());
         assertEquals(2L, first.getItemCount());
         assertTrue(first.getContainsTarget());
         FavoriteFolderVO second = result.get(1);
         assertEquals(20L, second.getFolderId());
-        assertEquals(FavoriteVisibility.PRIVATE, second.getVisibility());
+        assertEquals(FavoriteVisibilityEnum.PRIVATE, second.getVisibility());
         assertFalse(second.getDefaultFlag());
         assertEquals(1, second.getSortOrder());
         assertEquals(5L, second.getItemCount());
@@ -203,18 +203,9 @@ class FavoriteFolderServiceTest {
     }
 
     @Test
-    void shouldRejectUnsupportedTargetTypeInListFolders() {
-        BizException ex = assertThrows(BizException.class,
-                () -> folderService.listFolders(USER_ID, "AUDIO", 100L));
-
-        assertEquals(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED.getCode(), ex.getCode());
-        verifyNoInteractions(folderMapper, itemMapper);
-    }
-
-    @Test
     void shouldRejectPartialTargetParamsInListFolders() {
         BizException missingId = assertThrows(BizException.class,
-                () -> folderService.listFolders(USER_ID, "VIDEO", null));
+                () -> folderService.listFolders(USER_ID, FavoriteTargetTypeEnum.VIDEO, null));
         BizException missingType = assertThrows(BizException.class,
                 () -> folderService.listFolders(USER_ID, null, 100L));
 
@@ -239,7 +230,7 @@ class FavoriteFolderServiceTest {
         assertEquals(50L, result.getFolderId());
         assertEquals("新收藏夹", result.getName());
         assertEquals("简介", result.getDescription());
-        assertEquals(FavoriteVisibility.PRIVATE, result.getVisibility());
+        assertEquals(FavoriteVisibilityEnum.PRIVATE, result.getVisibility());
         assertFalse(result.getDefaultFlag());
         assertEquals(1, result.getSortOrder());
         assertEquals(0L, result.getItemCount());
@@ -265,11 +256,11 @@ class FavoriteFolderServiceTest {
                 folder(10L, USER_ID, "默认收藏夹", 2, true, 0),
                 folder(11L, USER_ID, "已有", 2, false, 5)));
         when(snowflakeId.generate()).thenReturn(51L);
-        FolderCreateRequest request = createRequest("公开夹", "简介", FavoriteVisibility.PUBLIC);
+        FolderCreateRequest request = createRequest("公开夹", "简介", FavoriteVisibilityEnum.PUBLIC);
 
         FavoriteFolderVO result = folderService.createFolder(USER_ID, request);
 
-        assertEquals(FavoriteVisibility.PUBLIC, result.getVisibility());
+        assertEquals(FavoriteVisibilityEnum.PUBLIC, result.getVisibility());
         assertEquals(6, result.getSortOrder());
         assertEquals(51L, result.getFolderId());
     }
@@ -300,7 +291,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.createFolder(USER_ID, createRequest("第21个", null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_LIMIT_EXCEEDED.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_LIMIT_EXCEEDED.getCode(), ex.getCode());
         verify(folderMapper, never()).insert(any(FavoriteFolder.class));
     }
 
@@ -314,7 +305,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.createFolder(USER_ID, createRequest(" 重复名 ", null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
         verify(folderMapper, never()).insert(any(FavoriteFolder.class));
     }
 
@@ -330,7 +321,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.createFolder(USER_ID, createRequest("新夹", null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
     }
 
     @ParameterizedTest
@@ -393,14 +384,14 @@ class FavoriteFolderServiceTest {
         when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(folderMapper.selectByUserIdAndName(USER_ID, "新名")).thenReturn(null);
         when(itemMapper.countByFolder(20L)).thenReturn(7L);
-        FolderUpdateRequest request = updateRequest(20L, " 新名 ", "新简介", FavoriteVisibility.PUBLIC);
+        FolderUpdateRequest request = updateRequest(20L, " 新名 ", "新简介", FavoriteVisibilityEnum.PUBLIC);
 
         FavoriteFolderVO result = folderService.updateFolder(USER_ID, request);
 
         assertEquals(20L, result.getFolderId());
         assertEquals("新名", result.getName());
         assertEquals("新简介", result.getDescription());
-        assertEquals(FavoriteVisibility.PUBLIC, result.getVisibility());
+        assertEquals(FavoriteVisibilityEnum.PUBLIC, result.getVisibility());
         assertEquals(7L, result.getItemCount());
         ArgumentCaptor<FavoriteFolder> captor = ArgumentCaptor.forClass(FavoriteFolder.class);
         verify(folderMapper).updateById(captor.capture());
@@ -417,7 +408,7 @@ class FavoriteFolderServiceTest {
         when(folderMapper.selectByIdForUpdate(20L)).thenReturn(existing);
         when(itemMapper.countByFolder(20L)).thenReturn(0L);
 
-        FolderUpdateRequest request = updateRequest(20L, null, "新简介", FavoriteVisibility.PUBLIC);
+        FolderUpdateRequest request = updateRequest(20L, null, "新简介", FavoriteVisibilityEnum.PUBLIC);
         folderService.updateFolder(USER_ID, request);
 
         ArgumentCaptor<FavoriteFolder> captor = ArgumentCaptor.forClass(FavoriteFolder.class);
@@ -481,8 +472,8 @@ class FavoriteFolderServiceTest {
         BizException other = assertThrows(BizException.class,
                 () -> folderService.updateFolder(USER_ID, updateRequest(21L, "新名", null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), notFound.getCode());
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), other.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), notFound.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), other.getCode());
         verify(folderMapper, never()).updateById(any(FavoriteFolder.class));
     }
 
@@ -496,7 +487,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.updateFolder(USER_ID, updateRequest(20L, "重复", null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
         verify(folderMapper, never()).updateById(any(FavoriteFolder.class));
     }
 
@@ -511,7 +502,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.updateFolder(USER_ID, updateRequest(20L, "新名", null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NAME_DUPLICATE.getCode(), ex.getCode());
     }
 
     @Test
@@ -555,8 +546,8 @@ class FavoriteFolderServiceTest {
 
         verify(itemMapper).logicalDeleteByFolderId(20L);
         verify(folderMapper).deleteById(20L);
-        verify(countService).evictAfterCommit(FavoriteTargetType.VIDEO, 1000L);
-        verify(countService).evictAfterCommit(FavoriteTargetType.VIDEO, 2000L);
+        verify(countService).evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 1000L);
+        verify(countService).evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 2000L);
     }
 
     @Test
@@ -568,7 +559,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.deleteFolder(USER_ID, DEFAULT_ID));
 
-        assertEquals(FavoriteErrorCode.DEFAULT_FOLDER_CANNOT_DELETE.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.DEFAULT_FOLDER_CANNOT_DELETE.getCode(), ex.getCode());
         verify(itemMapper, never()).logicalDeleteByFolderId(any());
         verify(folderMapper, never()).deleteById(any());
     }
@@ -584,8 +575,8 @@ class FavoriteFolderServiceTest {
         BizException other = assertThrows(BizException.class,
                 () -> folderService.deleteFolder(USER_ID, 21L));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), notFound.getCode());
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), other.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), notFound.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), other.getCode());
         verifyNoInteractions(itemMapper, countService);
     }
 
@@ -669,7 +660,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.sortFolders(USER_ID, sortRequest(ids)));
 
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), ex.getCode());
         verifyNoInteractions(folderMapper, itemMapper, countService);
     }
 
@@ -679,8 +670,8 @@ class FavoriteFolderServiceTest {
         BizException empty = assertThrows(BizException.class,
                 () -> folderService.sortFolders(USER_ID, sortRequest(Collections.emptyList())));
 
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), nullRequest.getCode());
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), empty.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), nullRequest.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), empty.getCode());
         verifyNoInteractions(folderMapper, itemMapper);
     }
 
@@ -691,8 +682,8 @@ class FavoriteFolderServiceTest {
         BizException nullId = assertThrows(BizException.class,
                 () -> folderService.sortFolders(USER_ID, sortRequest(Arrays.asList(10L, null))));
 
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), duplicate.getCode());
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), nullId.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), duplicate.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), nullId.getCode());
         verifyNoInteractions(folderMapper, itemMapper);
     }
 
@@ -706,7 +697,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.sortFolders(USER_ID, sortRequest(Collections.singletonList(10L))));
 
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), ex.getCode());
         verify(folderMapper, never()).updateById(any(FavoriteFolder.class));
         verifyNoInteractions(itemMapper);
     }
@@ -721,7 +712,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.sortFolders(USER_ID, sortRequest(Arrays.asList(10L, 99L))));
 
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), ex.getCode());
         verify(folderMapper, never()).updateById(any(FavoriteFolder.class));
         verifyNoInteractions(itemMapper);
     }
@@ -734,7 +725,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.sortFolders(USER_ID, sortRequest(Collections.singletonList(10L))));
 
-        assertEquals(FavoriteErrorCode.INVALID_FOLDER_SORT.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.INVALID_FOLDER_SORT.getCode(), ex.getCode());
     }
 
     // ---------- listPublicFolders ----------
@@ -742,7 +733,7 @@ class FavoriteFolderServiceTest {
     @Test
     void shouldListPublicFoldersWithCountsWithoutEnsuringDefault() {
         FavoriteFolder publicFolder = folder(30L, OTHER_USER_ID, "公开夹", 1, false, 0);
-        when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibility.PUBLIC.getCode()))
+        when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibilityEnum.PUBLIC.getCode()))
                 .thenReturn(Collections.singletonList(publicFolder));
         when(itemMapper.countByFolderIds(Collections.singletonList(30L)))
                 .thenReturn(Collections.singletonList(idCount(30L, 6L)));
@@ -751,7 +742,7 @@ class FavoriteFolderServiceTest {
 
         assertEquals(1, result.size());
         assertEquals(30L, result.get(0).getFolderId());
-        assertEquals(FavoriteVisibility.PUBLIC, result.get(0).getVisibility());
+        assertEquals(FavoriteVisibilityEnum.PUBLIC, result.get(0).getVisibility());
         assertEquals(6L, result.get(0).getItemCount());
         assertNull(result.get(0).getContainsTarget());
         verify(folderMapper, never()).selectDefaultByUserId(any());
@@ -759,7 +750,7 @@ class FavoriteFolderServiceTest {
 
     @Test
     void shouldListPublicFoldersReturnEmptyWhenMapperReturnsNull() {
-        when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibility.PUBLIC.getCode())).thenReturn(null);
+        when(folderMapper.selectPublicByUserId(OTHER_USER_ID, FavoriteVisibilityEnum.PUBLIC.getCode())).thenReturn(null);
 
         List<FavoriteFolderVO> result = folderService.listPublicFolders(OTHER_USER_ID);
 
@@ -825,7 +816,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.listFolderItems(USER_ID, itemQuery(20L, null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), ex.getCode());
         verify(itemMapper, never()).selectPageByFolderId(any(), any());
     }
 
@@ -836,7 +827,7 @@ class FavoriteFolderServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> folderService.listFolderItems(USER_ID, itemQuery(20L, null, null)));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -936,7 +927,7 @@ class FavoriteFolderServiceTest {
     }
 
     private static FolderCreateRequest createRequest(String name, String description,
-                                                     FavoriteVisibility visibility) {
+                                                     FavoriteVisibilityEnum visibility) {
         FolderCreateRequest request = new FolderCreateRequest();
         request.setName(name);
         request.setDescription(description);
@@ -945,7 +936,7 @@ class FavoriteFolderServiceTest {
     }
 
     private static FolderUpdateRequest updateRequest(Long folderId, String name, String description,
-                                                     FavoriteVisibility visibility) {
+                                                     FavoriteVisibilityEnum visibility) {
         FolderUpdateRequest request = new FolderUpdateRequest();
         request.setFolderId(folderId);
         request.setName(name);

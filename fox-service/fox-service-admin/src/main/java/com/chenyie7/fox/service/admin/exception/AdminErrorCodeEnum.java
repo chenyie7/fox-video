@@ -5,7 +5,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
 /**
  * 管理后台模块错误码。
  */
-public enum AdminErrorCode implements ErrorCode {
+public enum AdminErrorCodeEnum implements ErrorCode {
 
     ADMIN_NOT_FOUND("A16001", "管理员不存在"),
 
@@ -39,7 +39,7 @@ public enum AdminErrorCode implements ErrorCode {
 
     private final String message;
 
-    AdminErrorCode(String code, String message) {
+    AdminErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

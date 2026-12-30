@@ -15,12 +15,12 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.admin.dto.MenuCreateRequest;
 import com.chenyie7.fox.service.admin.dto.MenuUpdateRequest;
 import com.chenyie7.fox.service.admin.entity.Menu;
 import com.chenyie7.fox.service.admin.entity.RoleMenu;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.mapper.MenuMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMenuMapper;
 import com.chenyie7.fox.service.admin.security.AdminAccessGuard;
@@ -125,14 +125,14 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.detail(2L));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
     void shouldThrowNotFoundWhenMenuDetailIdIsNull() {
         BizException ex = assertThrows(BizException.class, () -> service.detail(null));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper);
     }
 
@@ -188,7 +188,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -202,7 +202,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_INVALID.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_INVALID.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -214,7 +214,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
         verify(menuMapper, never()).selectById(anyLong());
     }
 
@@ -227,7 +227,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(AdminErrorCode.MENU_PERMS_EXISTS.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PERMS_EXISTS.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -239,7 +239,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(AdminErrorCode.MENU_TYPE_INVALID.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_TYPE_INVALID.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -251,7 +251,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -266,8 +266,8 @@ class AdminMenuServiceTest {
         BizException visibleEx = assertThrows(BizException.class, () -> service.create(invalidVisible));
         BizException statusEx = assertThrows(BizException.class, () -> service.create(invalidStatus));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), visibleEx.getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), statusEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), visibleEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), statusEx.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -280,7 +280,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -379,7 +379,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_CYCLE.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_CYCLE.getCode(), ex.getCode());
         verify(menuMapper, never()).update(any(Menu.class), any());
     }
 
@@ -396,7 +396,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_CYCLE.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_CYCLE.getCode(), ex.getCode());
         verify(menuMapper, never()).update(any(Menu.class), any());
     }
 
@@ -411,7 +411,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -425,7 +425,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_INVALID.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_INVALID.getCode(), ex.getCode());
     }
 
     @Test
@@ -438,7 +438,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -452,7 +452,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.MENU_PERMS_EXISTS.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_PERMS_EXISTS.getCode(), ex.getCode());
         verify(menuMapper, never()).update(any(Menu.class), any());
     }
 
@@ -474,13 +474,13 @@ class AdminMenuServiceTest {
         invalidStatus.setId(5L);
         invalidStatus.setStatus(-1);
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(),
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(),
                 assertThrows(BizException.class, () -> service.update(blankName)).getCode());
-        assertEquals(AdminErrorCode.MENU_TYPE_INVALID.getCode(),
+        assertEquals(AdminErrorCodeEnum.MENU_TYPE_INVALID.getCode(),
                 assertThrows(BizException.class, () -> service.update(invalidType)).getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(),
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(),
                 assertThrows(BizException.class, () -> service.update(invalidVisible)).getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(),
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(),
                 assertThrows(BizException.class, () -> service.update(invalidStatus)).getCode());
         verify(menuMapper, never()).update(any(Menu.class), any());
     }
@@ -495,7 +495,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper);
     }
 
@@ -509,7 +509,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -534,7 +534,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(2L));
 
-        assertEquals(AdminErrorCode.MENU_HAS_CHILDREN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_HAS_CHILDREN.getCode(), ex.getCode());
         verify(adminPermissionService, never()).evictCacheByMenuId(anyLong());
         verifyNoInteractions(roleMenuMapper);
         verify(menuMapper, never()).deleteById(anyLong());
@@ -547,7 +547,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(7L));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(roleMenuMapper);
     }
 
@@ -558,7 +558,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(7L));
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper, roleMenuMapper);
     }
 
@@ -660,7 +660,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 

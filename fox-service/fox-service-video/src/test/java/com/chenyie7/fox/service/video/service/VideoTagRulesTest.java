@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -45,7 +45,7 @@ class VideoTagRulesTest {
         BizException ex = assertThrows(BizException.class,
                 () -> VideoTagRules.normalize(Arrays.asList("1", "2", "3", "4", "5", "6")));
 
-        assertEquals(VideoErrorCode.VIDEO_TAG_COUNT_EXCEEDED.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_COUNT_EXCEEDED.getCode(), ex.getCode());
     }
 
     @Test
@@ -56,7 +56,7 @@ class VideoTagRulesTest {
         BizException ex = assertThrows(BizException.class,
                 () -> VideoTagRules.normalize(Collections.singletonList("a".repeat(21))));
 
-        assertEquals(VideoErrorCode.VIDEO_TAG_INVALID.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_INVALID.getCode(), ex.getCode());
     }
 
     @Test
@@ -64,7 +64,7 @@ class VideoTagRulesTest {
         BizException ex = assertThrows(BizException.class,
                 () -> VideoTagRules.normalize(Collections.singletonList("a\nb")));
 
-        assertEquals(VideoErrorCode.VIDEO_TAG_INVALID.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_INVALID.getCode(), ex.getCode());
     }
 
     @Test
@@ -77,8 +77,8 @@ class VideoTagRulesTest {
         BizException invalid = assertThrows(BizException.class,
                 () -> VideoTagRules.validateStored(new ArrayList<>(Collections.singletonList(" ".repeat(21)))));
 
-        assertEquals(VideoErrorCode.VIDEO_TAG_COUNT_EXCEEDED.getCode(), tooMany.getCode());
-        assertEquals(VideoErrorCode.VIDEO_TAG_INVALID.getCode(), invalid.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_COUNT_EXCEEDED.getCode(), tooMany.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_INVALID.getCode(), invalid.getCode());
         assertTrue(VideoTagRules.normalize(Collections.emptyList()).isEmpty());
     }
 }

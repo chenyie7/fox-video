@@ -29,15 +29,15 @@ import com.chenyie7.fox.service.auth.dto.RegisterRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
 import com.chenyie7.fox.service.auth.entity.UserAuth;
-import com.chenyie7.fox.service.auth.enums.SmsScene;
-import com.chenyie7.fox.service.auth.exception.AuthErrorCode;
+import com.chenyie7.fox.service.auth.enums.SmsSceneEnum;
+import com.chenyie7.fox.service.auth.exception.AuthErrorCodeEnum;
 import com.chenyie7.fox.service.auth.mapper.UserAuthMapper;
 import com.chenyie7.fox.service.auth.security.UserSessionManager;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
 import com.chenyie7.fox.service.interaction.api.CoinAccountApi;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.entity.User;
-import com.chenyie7.fox.service.user.exception.UserErrorCode;
+import com.chenyie7.fox.service.user.exception.UserErrorCodeEnum;
 import com.chenyie7.fox.service.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,11 +101,11 @@ class AuthServiceTest {
         SendSmsCodeRequest req = new SendSmsCodeRequest();
         req.setAreaCode(AREA);
         req.setPhone(PHONE);
-        req.setScene(SmsScene.LOGIN);
+        req.setScene(SmsSceneEnum.LOGIN);
 
         authService.sendSmsCode(req, IP);
 
-        verify(smsCodeService).sendCode(AREA, PHONE, SmsScene.LOGIN, IP);
+        verify(smsCodeService).sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, IP);
     }
 
     @Test
@@ -117,7 +117,7 @@ class AuthServiceTest {
 
         LoginVO vo = authService.loginByCode(req, IP);
 
-        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.LOGIN, "123456", IP);
+        verify(smsCodeService).verifyCode(AREA, PHONE, SmsSceneEnum.LOGIN, "123456", IP);
         ArgumentCaptor<UserAuth> captor = ArgumentCaptor.forClass(UserAuth.class);
         verify(userAuthMapper).insert(captor.capture());
         assertEquals(1L, captor.getValue().getUserId());
@@ -237,11 +237,11 @@ class AuthServiceTest {
         UserAuth auth = auth(1L);
         auth.setUserId(1L);
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
-        when(userService.requireActive(1L)).thenThrow(new BizException(UserErrorCode.USER_DISABLED));
+        when(userService.requireActive(1L)).thenThrow(new BizException(UserErrorCodeEnum.USER_DISABLED));
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByCode(req, IP));
 
-        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
+        assertEquals(UserErrorCodeEnum.USER_DISABLED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
 
@@ -269,7 +269,7 @@ class AuthServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
 
-        assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.LOGIN_FAILED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
         verify(userService, never()).updateLastLoginTime(anyLong());
     }
@@ -283,7 +283,7 @@ class AuthServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
 
-        assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.LOGIN_FAILED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
 
@@ -297,7 +297,7 @@ class AuthServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
 
-        assertEquals(AuthErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.LOGIN_FAILED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
 
@@ -308,11 +308,11 @@ class AuthServiceTest {
         auth.setUserId(1L);
         auth.setPassword(BCrypt.hashpw("password123", BCrypt.gensalt()));
         when(userAuthMapper.selectOne(any())).thenReturn(auth);
-        when(userService.requireActive(1L)).thenThrow(new BizException(UserErrorCode.USER_DISABLED));
+        when(userService.requireActive(1L)).thenThrow(new BizException(UserErrorCodeEnum.USER_DISABLED));
 
         BizException ex = assertThrows(BizException.class, () -> authService.loginByPassword(req));
 
-        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
+        assertEquals(UserErrorCodeEnum.USER_DISABLED.getCode(), ex.getCode());
         verify(userSessionManager, never()).login(anyLong());
     }
 
@@ -325,7 +325,7 @@ class AuthServiceTest {
 
         authService.resetPassword(req, IP);
 
-        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.RESET_PASSWORD, "654321", IP);
+        verify(smsCodeService).verifyCode(AREA, PHONE, SmsSceneEnum.RESET_PASSWORD, "654321", IP);
         ArgumentCaptor<UserAuth> captor = ArgumentCaptor.forClass(UserAuth.class);
         verify(userAuthMapper).updateById(captor.capture());
         assertEquals(7L, captor.getValue().getId());
@@ -341,7 +341,7 @@ class AuthServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> authService.resetPassword(req, IP));
 
-        assertEquals(AuthErrorCode.ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
         verify(userAuthMapper, never()).updateById(any(UserAuth.class));
     }
 
@@ -357,7 +357,7 @@ class AuthServiceTest {
 
         LoginVO vo = authService.register(req, IP);
 
-        verify(smsCodeService).verifyCode(AREA, PHONE, SmsScene.REGISTER, "123456", IP);
+        verify(smsCodeService).verifyCode(AREA, PHONE, SmsSceneEnum.REGISTER, "123456", IP);
         ArgumentCaptor<UserAuth> captor = ArgumentCaptor.forClass(UserAuth.class);
         verify(userAuthMapper).insert(captor.capture());
         assertEquals(1L, captor.getValue().getUserId());
@@ -382,7 +382,7 @@ class AuthServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
 
-        assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
         verify(userService, never()).createDefaultUser(anyString(), any());
         verify(userAuthMapper, never()).insert(any(UserAuth.class));
         verifyNoInteractions(userSessionManager, coinAccountApi);
@@ -397,7 +397,7 @@ class AuthServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> authService.register(req, IP));
 
-        assertEquals(AuthErrorCode.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.PHONE_ALREADY_REGISTERED.getCode(), ex.getCode());
         verify(transactionManager).rollback(transactionStatus);
         verify(userService, never()).deleteById(anyLong());
         verify(userSessionManager, never()).login(anyLong());

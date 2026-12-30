@@ -17,14 +17,14 @@ import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.api.CoinTargetResolver;
 import com.chenyie7.fox.service.interaction.constant.CoinConstants;
 import com.chenyie7.fox.service.interaction.dto.CoinGiveRequest;
 import com.chenyie7.fox.service.interaction.dto.CoinLedgerQuery;
 import com.chenyie7.fox.service.interaction.entity.CoinAccount;
 import com.chenyie7.fox.service.interaction.entity.CoinLedger;
-import com.chenyie7.fox.service.interaction.exception.CoinErrorCode;
+import com.chenyie7.fox.service.interaction.exception.CoinErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.CoinAccountMapper;
 import com.chenyie7.fox.service.interaction.mapper.CoinLedgerMapper;
 import com.chenyie7.fox.service.interaction.vo.CoinAccountVO;
@@ -311,7 +311,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(1)));
 
-        assertEquals(CoinErrorCode.COIN_LIMIT_EXCEEDED.getCode(), ex.getCode());
+        assertEquals(CoinErrorCodeEnum.COIN_LIMIT_EXCEEDED.getCode(), ex.getCode());
         verify(coinAccountMapper, never()).updateBalance(any(), any());
         verify(coinLedgerMapper, never()).insert(any(CoinLedger.class));
     }
@@ -323,7 +323,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(2)));
 
-        assertEquals(CoinErrorCode.COIN_LIMIT_EXCEEDED.getCode(), ex.getCode());
+        assertEquals(CoinErrorCodeEnum.COIN_LIMIT_EXCEEDED.getCode(), ex.getCode());
         verify(coinAccountMapper, never()).updateBalance(any(), any());
     }
 
@@ -334,7 +334,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(1)));
 
-        assertEquals(CoinErrorCode.INSUFFICIENT_COIN.getCode(), ex.getCode());
+        assertEquals(CoinErrorCodeEnum.INSUFFICIENT_COIN.getCode(), ex.getCode());
         verify(coinAccountMapper, never()).updateBalance(any(), any());
         verify(coinLedgerMapper, never()).insert(any(CoinLedger.class));
     }
@@ -346,7 +346,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(1)));
 
-        assertEquals(CoinErrorCode.CANNOT_COIN_SELF.getCode(), ex.getCode());
+        assertEquals(CoinErrorCodeEnum.CANNOT_COIN_SELF.getCode(), ex.getCode());
         verifyNoInteractions(coinAccountMapper, coinLedgerMapper);
     }
 
@@ -358,7 +358,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> serviceWithoutResolver.giveCoin(USER_ID, giveRequest(1)));
 
-        assertEquals(CoinErrorCode.TARGET_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CoinErrorCodeEnum.TARGET_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(coinAccountMapper, coinLedgerMapper);
     }
 
@@ -369,7 +369,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(1)));
 
-        assertEquals(CoinErrorCode.TARGET_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CoinErrorCodeEnum.TARGET_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(coinAccountMapper, coinLedgerMapper);
     }
 
@@ -378,7 +378,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(3)));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -387,7 +387,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(0)));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -399,7 +399,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -411,7 +411,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -423,7 +423,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -435,7 +435,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -447,7 +447,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -456,7 +456,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, null));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
     }
 
@@ -472,7 +472,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(1)));
 
-        assertEquals(CommonErrorCode.BUSINESS_ERROR.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BUSINESS_ERROR.getCode(), ex.getCode());
         verify(coinAccountMapper, never()).updateBalance(any(), any());
     }
 
@@ -513,7 +513,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.getTargetCoins(USER_ID, " ", TARGET_ID));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(coinLedgerMapper);
     }
 
@@ -523,7 +523,7 @@ class CoinServiceTest {
                 () -> coinService.getTargetCoins(USER_ID,
                         "A".repeat(CoinConstants.MAX_TARGET_TYPE_LENGTH + 1), TARGET_ID));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(coinLedgerMapper);
     }
 
@@ -532,7 +532,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.getTargetCoins(USER_ID, VIDEO, null));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(coinLedgerMapper);
     }
 
@@ -541,7 +541,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.getTargetCoins(USER_ID, VIDEO, -1L));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(coinLedgerMapper);
     }
 

@@ -1,6 +1,6 @@
 package com.chenyie7.fox.common.result;
 
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.common.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AccessLevel;
@@ -39,7 +39,7 @@ public class Result<T> {
     }
 
     public static <T> Result<T> ok(T data) {
-        return new Result<>(CommonErrorCode.SUCCESS.getCode(), CommonErrorCode.SUCCESS.getMessage(), data);
+        return new Result<>(CommonErrorCodeEnum.SUCCESS.getCode(), CommonErrorCodeEnum.SUCCESS.getMessage(), data);
     }
 
     public static <T> Result<T> fail(ErrorCode errorCode) {

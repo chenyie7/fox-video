@@ -22,12 +22,12 @@ import lombok.ToString;
 public class RoleAssignMenuRequest {
 
     @Schema(description = "角色ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "角色ID不能为空")
+    @NotNull
     private Long roleId;
 
     @Schema(description = "菜单ID列表，最多 200 个，全量覆盖角色已有菜单；空数组表示清空",
             example = "10001,10002", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "菜单列表不能为空")
-    @Size(max = AdminConstants.MAX_BATCH_SIZE, message = "菜单数量不能超过 " + AdminConstants.MAX_BATCH_SIZE + " 个")
+    @NotNull
+    @Size(max = AdminConstants.MAX_BATCH_SIZE)
     private List<Long> menuIds;
 }

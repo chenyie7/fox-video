@@ -50,9 +50,9 @@ class ErrorCodeUniquenessTest {
         }
 
         List<String> expectedTypes = Arrays.asList(
-                "CommonErrorCode", "AuthErrorCode", "AdminAuthErrorCode", "UserErrorCode",
-                "VideoErrorCode", "FavoriteErrorCode", "CommentErrorCode", "CoinErrorCode",
-                "LikeErrorCode", "FileErrorCode", "AdminErrorCode");
+                "CommonErrorCodeEnum", "AuthErrorCodeEnum", "AdminAuthErrorCodeEnum", "UserErrorCodeEnum",
+                "VideoErrorCodeEnum", "FavoriteErrorCodeEnum", "CommentErrorCodeEnum", "CoinErrorCodeEnum",
+                "LikeErrorCodeEnum", "FileErrorCodeEnum", "AdminErrorCodeEnum");
         assertTrue(foundTypes.containsAll(expectedTypes),
                 "Missing ErrorCode implementations: " + foundTypes);
         assertFalse(owners.isEmpty(), "No ErrorCode implementations found");

@@ -50,7 +50,7 @@ public class RoleController {
      */
     @Operation(summary = "查询角色详情", description = "需要权限码：role:detail。包含角色已分配的菜单 ID 列表（升序去重）。")
     @GetMapping("/detail")
-    public Result<RoleDetailVO> detail(@RequestParam @NotNull(message = "角色ID不能为空")
+    public Result<RoleDetailVO> detail(@RequestParam @NotNull
                                        @Parameter(description = "角色ID", example = "10001", required = true) Long id) {
         return Result.ok(adminRoleService.detail(id));
     }

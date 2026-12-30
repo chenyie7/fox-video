@@ -12,7 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.JacksonConfig;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
-import com.chenyie7.fox.service.interaction.exception.LikeErrorCode;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.service.LikeService;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -58,7 +59,7 @@ class LikeControllerTest {
     @Test
     void shouldLikeAndReturnStatusWhenLikeRequestValid() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(likeService.like(USER_ID, "VIDEO", TARGET_ID)).thenReturn(LikeStatusVO.of(true, 5L));
+        when(likeService.like(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(LikeStatusVO.of(true, 5L));
 
         mockMvc.perform(post("/api/like/like").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"VIDEO\",\"targetId\":123}"))
@@ -67,13 +68,13 @@ class LikeControllerTest {
                 .andExpect(jsonPath("$.data.likeCount").value(5))
                 .andExpect(jsonPath("$.data.targetId").doesNotExist());
 
-        verify(likeService).like(USER_ID, "VIDEO", TARGET_ID);
+        verify(likeService).like(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
     void shouldUnlikeAndReturnStatusWhenUnlikeRequestValid() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(likeService.unlike(USER_ID, "VIDEO", TARGET_ID)).thenReturn(LikeStatusVO.of(false, 4L));
+        when(likeService.unlike(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(LikeStatusVO.of(false, 4L));
 
         mockMvc.perform(post("/api/like/unlike").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"VIDEO\",\"targetId\":123}"))
@@ -82,20 +83,20 @@ class LikeControllerTest {
                 .andExpect(jsonPath("$.data.likeCount").value(4))
                 .andExpect(jsonPath("$.data.targetId").doesNotExist());
 
-        verify(likeService).unlike(USER_ID, "VIDEO", TARGET_ID);
+        verify(likeService).unlike(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
     void shouldReturnLikeStatusWhenStatusRequestValid() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(likeService.status(USER_ID, "VIDEO", TARGET_ID)).thenReturn(LikeStatusVO.of(true, 9L));
+        when(likeService.status(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(LikeStatusVO.of(true, 9L));
 
         mockMvc.perform(get("/api/like/status").param("targetType", "VIDEO").param("targetId", "123"))
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.liked").value(true))
                 .andExpect(jsonPath("$.data.likeCount").value(9));
 
-        verify(likeService).status(USER_ID, "VIDEO", TARGET_ID);
+        verify(likeService).status(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
@@ -118,8 +119,10 @@ class LikeControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"{\"targetType\":\"\",\"targetId\":123}",
-            "{\"targetType\":\"   \",\"targetId\":123}"})
-    void shouldReturnBadRequestWhenLikeTargetTypeBlank(String body) throws Exception {
+            "{\"targetType\":\"   \",\"targetId\":123}",
+            "{\"targetType\":\"video\",\"targetId\":123}",
+            "{\"targetType\":\" video \",\"targetId\":123}"})
+    void shouldReturnBadRequestWhenLikeTargetTypeInvalid(String body) throws Exception {
         mockMvc.perform(post("/api/like/like").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(jsonPath("$.code").value("A10000"));
 
@@ -157,25 +160,23 @@ class LikeControllerTest {
     @Test
     void shouldReturnBizErrorWhenLikeTargetNotLikeable() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(likeService.like(USER_ID, "VIDEO", TARGET_ID))
-                .thenThrow(new BizException(LikeErrorCode.TARGET_NOT_LIKEABLE));
+        when(likeService.like(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID))
+                .thenThrow(new BizException(LikeErrorCodeEnum.TARGET_NOT_LIKEABLE));
 
         mockMvc.perform(post("/api/like/like").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"VIDEO\",\"targetId\":123}"))
-                .andExpect(jsonPath("$.code").value(LikeErrorCode.TARGET_NOT_LIKEABLE.getCode()))
-                .andExpect(jsonPath("$.message").value(LikeErrorCode.TARGET_NOT_LIKEABLE.getMessage()));
+                .andExpect(jsonPath("$.code").value(LikeErrorCodeEnum.TARGET_NOT_LIKEABLE.getCode()))
+                .andExpect(jsonPath("$.message").value(LikeErrorCodeEnum.TARGET_NOT_LIKEABLE.getMessage()));
     }
 
     @Test
-    void shouldReturnBizErrorWhenUnlikeTargetTypeUnsupported() throws Exception {
-        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(likeService.unlike(USER_ID, "UNKNOWN", TARGET_ID))
-                .thenThrow(new BizException(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED));
-
+    void shouldReturnBadRequestWhenUnlikeTargetTypeInvalid() throws Exception {
         mockMvc.perform(post("/api/like/unlike").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"UNKNOWN\",\"targetId\":123}"))
-                .andExpect(jsonPath("$.code").value(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode()))
-                .andExpect(jsonPath("$.message").value(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getMessage()));
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
+
+        verifyNoInteractions(likeService, currentUserProvider);
     }
 
     @Test
@@ -202,6 +203,15 @@ class LikeControllerTest {
         verifyNoInteractions(likeService, currentUserProvider);
     }
 
+    @Test
+    void shouldReturnBadRequestWhenStatusTargetTypeEmpty() throws Exception {
+        mockMvc.perform(get("/api/like/status").param("targetType", "").param("targetId", "123"))
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
+
+        verifyNoInteractions(likeService, currentUserProvider);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"0", "-1"})
     void shouldReturnBadRequestWhenStatusTargetIdNotPositive(String targetId) throws Exception {
@@ -212,14 +222,12 @@ class LikeControllerTest {
     }
 
     @Test
-    void shouldReturnBizErrorWhenStatusTargetTypeUnsupported() throws Exception {
-        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        when(likeService.status(USER_ID, "UNKNOWN", TARGET_ID))
-                .thenThrow(new BizException(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED));
-
+    void shouldReturnBadRequestWhenStatusTargetTypeInvalid() throws Exception {
         mockMvc.perform(get("/api/like/status").param("targetType", "UNKNOWN").param("targetId", "123"))
-                .andExpect(jsonPath("$.code").value(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode()))
-                .andExpect(jsonPath("$.message").value(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getMessage()));
+                .andExpect(jsonPath("$.code").value("A10000"))
+                .andExpect(jsonPath("$.message").value("请求参数错误"));
+
+        verifyNoInteractions(likeService, currentUserProvider);
     }
 
     @Test
@@ -239,6 +247,6 @@ class LikeControllerTest {
                 .andExpect(jsonPath("$.code").value("00000"))
                 .andExpect(jsonPath("$.data.likeCount").value(0));
 
-        verify(likeService).status(USER_ID, "VIDEO", 9007199254740993L);
+        verify(likeService).status(USER_ID, LikeTargetTypeEnum.VIDEO, 9007199254740993L);
     }
 }

@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.framework.validation.ResourcePathValidator;
@@ -21,7 +21,7 @@ import com.chenyie7.fox.service.video.dto.VideoUpdateRequest;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.entity.VideoReviewLog;
 import com.chenyie7.fox.service.video.entity.VideoTag;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;
 import com.chenyie7.fox.service.video.mapper.VideoReviewLogMapper;
 import com.chenyie7.fox.service.video.mapper.VideoTagMapper;
@@ -130,12 +130,12 @@ public class VideoService {
     @Transactional(rollbackFor = Exception.class)
     public void update(Long userId, VideoUpdateRequest request) {
         if (request == null || request.getVideoId() == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         Video video = loadOwnedVideo(userId, request.getVideoId());
         int currentStatus = statusOf(video);
         if (currentStatus == VideoStatus.TAKEN_DOWN) {
-            throw new BizException(VideoErrorCode.VIDEO_STATUS_INVALID);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_STATUS_INVALID);
         }
         String title = normalizeText(request.getTitle());
         validateTitleLength(title);
@@ -173,7 +173,7 @@ public class VideoService {
         int updated = videoMapper.updateForUserEdit(video.getId(), versionOf(video), currentStatus,
                 title, intro, categoryId, coverPath, sourcePath, targetStatus, rejectReason, LocalDateTime.now());
         if (updated == 0) {
-            throw new BizException(VideoErrorCode.VIDEO_VERSION_CONFLICT);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT);
         }
         if (request.getTags() != null) {
             replaceTags(video.getId(), newTags);
@@ -191,31 +191,31 @@ public class VideoService {
         Video video = loadOwnedVideo(userId, videoId);
         int currentStatus = statusOf(video);
         if (currentStatus != VideoStatus.DRAFT && currentStatus != VideoStatus.REJECTED) {
-            throw new BizException(VideoErrorCode.VIDEO_STATUS_INVALID);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_STATUS_INVALID);
         }
         String trimmedTitle = normalizeText(video.getTitle()).trim();
         if (trimmedTitle.isEmpty()) {
-            throw new BizException(VideoErrorCode.VIDEO_TITLE_REQUIRED);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_TITLE_REQUIRED);
         }
         if (trimmedTitle.length() > MAX_TITLE_LENGTH) {
-            throw new BizException(VideoErrorCode.VIDEO_TITLE_TOO_LONG);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_TITLE_TOO_LONG);
         }
         if (!StringUtils.hasText(video.getSourcePath())) {
-            throw new BizException(VideoErrorCode.VIDEO_SOURCE_REQUIRED);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_SOURCE_REQUIRED);
         }
         if (!StringUtils.hasText(video.getCoverPath())) {
-            throw new BizException(VideoErrorCode.VIDEO_COVER_REQUIRED);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_COVER_REQUIRED);
         }
         Long categoryId = video.getCategoryId();
         if (categoryId == null || categoryId == VideoConstants.NO_CATEGORY_ID) {
-            throw new BizException(VideoErrorCode.VIDEO_CATEGORY_INVALID);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_CATEGORY_INVALID);
         }
         categoryService.requireActive(categoryId);
         VideoTagRules.validateStored(loadTagNames(video.getId()));
         int updated = videoMapper.updateStatusTransition(video.getId(), versionOf(video), currentStatus,
                 VideoStatus.PENDING_REVIEW, "", LocalDateTime.now());
         if (updated == 0) {
-            throw new BizException(VideoErrorCode.VIDEO_VERSION_CONFLICT);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT);
         }
         insertReviewLog(video.getId(), VideoReviewAction.SUBMIT, VideoOperatorType.USER, userId, "");
     }
@@ -228,12 +228,12 @@ public class VideoService {
         Video video = loadOwnedVideo(userId, videoId);
         int currentStatus = statusOf(video);
         if (currentStatus != VideoStatus.PENDING_REVIEW) {
-            throw new BizException(VideoErrorCode.VIDEO_STATUS_INVALID);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_STATUS_INVALID);
         }
         int updated = videoMapper.updateStatusTransition(video.getId(), versionOf(video), currentStatus,
                 VideoStatus.DRAFT, normalizeText(video.getRejectReason()), LocalDateTime.now());
         if (updated == 0) {
-            throw new BizException(VideoErrorCode.VIDEO_VERSION_CONFLICT);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT);
         }
         insertReviewLog(video.getId(), VideoReviewAction.WITHDRAW, VideoOperatorType.USER, userId, "");
     }
@@ -310,13 +310,13 @@ public class VideoService {
      */
     public VideoDetailVO getPublicDetail(Long videoId) {
         if (videoId == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         Video video = videoMapper.selectOne(Wrappers.<Video>lambdaQuery()
                 .eq(Video::getId, videoId)
                 .eq(Video::getStatus, VideoStatus.APPROVED));
         if (video == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         VideoDetailVO vo = new VideoDetailVO();
         vo.setVideoId(video.getId());
@@ -339,7 +339,7 @@ public class VideoService {
     public PageVO<VideoCardVO> listByUser(UserVideoQuery query) {
         UserVideoQuery actual = query == null ? new UserVideoQuery() : query;
         if (actual.getUserId() == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "用户ID不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Page<Video> page = actual.toPage();
         LambdaQueryWrapper<Video> wrapper = Wrappers.<Video>lambdaQuery()
@@ -378,13 +378,13 @@ public class VideoService {
 
     private Video loadOwnedVideo(Long userId, Long videoId) {
         if (userId == null || videoId == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         Video video = videoMapper.selectOne(Wrappers.<Video>lambdaQuery()
                 .eq(Video::getId, videoId)
                 .eq(Video::getUserId, userId));
         if (video == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         return video;
     }
@@ -394,7 +394,7 @@ public class VideoService {
         String storagePath = file == null ? null : file.getStoragePath();
         String resourcePath = "/" + (storagePath == null ? "" : storagePath);
         if (!ResourcePathValidator.isValid(resourcePath)) {
-            throw new BizException(VideoErrorCode.VIDEO_RESOURCE_PATH_INVALID);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_RESOURCE_PATH_INVALID);
         }
         return resourcePath;
     }
@@ -447,13 +447,13 @@ public class VideoService {
 
     private void validateTitleLength(String title) {
         if (title.length() > MAX_TITLE_LENGTH) {
-            throw new BizException(VideoErrorCode.VIDEO_TITLE_TOO_LONG);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_TITLE_TOO_LONG);
         }
     }
 
     private void validateIntroLength(String intro) {
         if (intro.length() > MAX_INTRO_LENGTH) {
-            throw new BizException(VideoErrorCode.VIDEO_INTRO_TOO_LONG);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_INTRO_TOO_LONG);
         }
     }
 

@@ -2,7 +2,7 @@ package com.chenyie7.fox.service.interaction.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.api.CoinAccountApi;
 import com.chenyie7.fox.service.interaction.api.CoinTargetResolver;
 import com.chenyie7.fox.service.interaction.constant.CoinConstants;
@@ -10,7 +10,7 @@ import com.chenyie7.fox.service.interaction.dto.CoinGiveRequest;
 import com.chenyie7.fox.service.interaction.dto.CoinLedgerQuery;
 import com.chenyie7.fox.service.interaction.entity.CoinAccount;
 import com.chenyie7.fox.service.interaction.entity.CoinLedger;
-import com.chenyie7.fox.service.interaction.exception.CoinErrorCode;
+import com.chenyie7.fox.service.interaction.exception.CoinErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.CoinAccountMapper;
 import com.chenyie7.fox.service.interaction.mapper.CoinLedgerMapper;
 import com.chenyie7.fox.service.interaction.vo.CoinAccountVO;
@@ -101,7 +101,7 @@ public class CoinService implements CoinAccountApi {
         int coinAmount = request.getCoinAmount();
         Long authorId = resolveTargetAuthor(targetType, targetId);
         if (userId.equals(authorId)) {
-            throw new BizException(CoinErrorCode.CANNOT_COIN_SELF);
+            throw new BizException(CoinErrorCodeEnum.CANNOT_COIN_SELF);
         }
 
         Long lowerUserId = Math.min(userId, authorId);
@@ -113,20 +113,20 @@ public class CoinService implements CoinAccountApi {
         CoinAccount giverAccount = userId.equals(lowerUserId) ? lowerAccount : higherAccount;
         CoinAccount authorAccount = userId.equals(lowerUserId) ? higherAccount : lowerAccount;
         if (giverAccount == null || authorAccount == null) {
-            throw new BizException(CommonErrorCode.BUSINESS_ERROR, "硬币账户不存在");
+            throw new BizException(CommonErrorCodeEnum.BUSINESS_ERROR, "硬币账户不存在");
         }
 
         long alreadyCoins = coinLedgerMapper.sumUserTargetCoins(userId, targetType, targetId,
                 CoinConstants.BIZ_COIN_SPEND);
         if (alreadyCoins + coinAmount > CoinConstants.MAX_COINS_PER_TARGET) {
-            throw new BizException(CoinErrorCode.COIN_LIMIT_EXCEEDED);
+            throw new BizException(CoinErrorCodeEnum.COIN_LIMIT_EXCEEDED);
         }
 
         BigDecimal coin = BigDecimal.valueOf(coinAmount)
                 .setScale(CoinConstants.COIN_SCALE, RoundingMode.UNNECESSARY);
         BigDecimal giverBalance = giverAccount.getCoinBalance();
         if (giverBalance.compareTo(coin) < 0) {
-            throw new BizException(CoinErrorCode.INSUFFICIENT_COIN);
+            throw new BizException(CoinErrorCodeEnum.INSUFFICIENT_COIN);
         }
         BigDecimal earn = coin.multiply(CoinConstants.AUTHOR_EARN_RATE)
                 .setScale(CoinConstants.COIN_SCALE, RoundingMode.HALF_UP);
@@ -167,7 +167,7 @@ public class CoinService implements CoinAccountApi {
         String normalizedTargetType = StringUtils.trimToNull(targetType);
         if (normalizedTargetType == null || normalizedTargetType.length() > CoinConstants.MAX_TARGET_TYPE_LENGTH
                 || targetId == null || targetId <= 0) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "投币目标参数不合法");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         CoinTargetVO vo = new CoinTargetVO();
         vo.setTotalCoins(coinLedgerMapper.sumTargetCoins(normalizedTargetType, targetId,
@@ -202,31 +202,31 @@ public class CoinService implements CoinAccountApi {
 
     private void validateGiveRequest(CoinGiveRequest request) {
         if (request == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "投币请求不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         String targetType = StringUtils.trimToNull(request.getTargetType());
         if (targetType == null || targetType.length() > CoinConstants.MAX_TARGET_TYPE_LENGTH) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "目标类型不合法");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         if (request.getTargetId() == null || request.getTargetId() <= 0) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "目标ID不合法");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Integer coinAmount = request.getCoinAmount();
         if (coinAmount == null
                 || coinAmount < CoinConstants.MIN_COIN_AMOUNT
                 || coinAmount > CoinConstants.MAX_COIN_AMOUNT) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "投币数量只能为 1 或 2");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
     }
 
     private Long resolveTargetAuthor(String targetType, Long targetId) {
         CoinTargetResolver resolver = findResolver(targetType);
         if (resolver == null) {
-            throw new BizException(CoinErrorCode.TARGET_NOT_FOUND);
+            throw new BizException(CoinErrorCodeEnum.TARGET_NOT_FOUND);
         }
         Long authorId = resolver.resolveAuthorId(targetId);
         if (authorId == null) {
-            throw new BizException(CoinErrorCode.TARGET_NOT_FOUND);
+            throw new BizException(CoinErrorCodeEnum.TARGET_NOT_FOUND);
         }
         return authorId;
     }

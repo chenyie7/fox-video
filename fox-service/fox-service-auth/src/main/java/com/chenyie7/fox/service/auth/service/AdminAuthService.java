@@ -6,7 +6,7 @@ import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.admin.entity.Admin;
 import com.chenyie7.fox.service.admin.service.AdminService;
 import com.chenyie7.fox.service.auth.dto.AdminLoginRequest;
-import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCode;
+import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCodeEnum;
 import com.chenyie7.fox.service.admin.security.AdminSessionManager;
 import com.chenyie7.fox.service.auth.vo.AdminLoginVO;
 import com.chenyie7.fox.service.auth.vo.AdminVO;
@@ -36,7 +36,7 @@ public class AdminAuthService {
         String storedHash = found == null ? null : found.getPassword();
         boolean matched = PasswordVerification.matches(request.getPassword(), storedHash);
         if (found == null || !matched) {
-            throw new BizException(AdminAuthErrorCode.ADMIN_LOGIN_FAILED);
+            throw new BizException(AdminAuthErrorCodeEnum.ADMIN_LOGIN_FAILED);
         }
         Admin admin = adminService.requireActive(found.getId());
         String token = adminSessionManager.login(admin.getId());

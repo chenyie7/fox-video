@@ -49,7 +49,7 @@ public class MenuController {
      */
     @Operation(summary = "查询菜单详情", description = "需要权限码：menu:detail。")
     @GetMapping("/detail")
-    public Result<MenuVO> detail(@RequestParam @NotNull(message = "菜单ID不能为空")
+    public Result<MenuVO> detail(@RequestParam @NotNull
                                  @Parameter(description = "菜单ID", example = "10001", required = true) Long id) {
         return Result.ok(adminMenuService.detail(id));
     }

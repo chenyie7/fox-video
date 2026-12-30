@@ -21,7 +21,7 @@ public class VideoIdRequest {
     /**
      * 稿件 ID
      */
-    @NotNull(message = "稿件ID不能为空")
+    @NotNull
     @Schema(description = "稿件 ID，须为当前登录用户名下稿件", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long videoId;
 }

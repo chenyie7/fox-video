@@ -13,10 +13,10 @@ import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.config.SecurityProperties;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
 import com.chenyie7.fox.service.admin.entity.Admin;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.service.AdminService;
 import com.chenyie7.fox.service.auth.dto.AdminLoginRequest;
-import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCode;
+import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCodeEnum;
 import com.chenyie7.fox.service.admin.security.AdminSessionManager;
 import com.chenyie7.fox.service.auth.vo.AdminLoginVO;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,7 +76,7 @@ class AdminAuthServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> adminAuthService.login(loginRequest("nobody", RAW_PASSWORD)));
 
-        assertEquals(AdminAuthErrorCode.ADMIN_LOGIN_FAILED.getCode(), ex.getCode());
+        assertEquals(AdminAuthErrorCodeEnum.ADMIN_LOGIN_FAILED.getCode(), ex.getCode());
         verify(adminSessionManager, never()).login(anyLong());
         verify(adminService, never()).updateLastLoginTime(anyLong());
     }
@@ -88,7 +88,7 @@ class AdminAuthServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> adminAuthService.login(loginRequest("admin", "WrongPass123")));
 
-        assertEquals(AdminAuthErrorCode.ADMIN_LOGIN_FAILED.getCode(), ex.getCode());
+        assertEquals(AdminAuthErrorCodeEnum.ADMIN_LOGIN_FAILED.getCode(), ex.getCode());
         verify(adminSessionManager, never()).login(anyLong());
         verify(adminService, never()).updateLastLoginTime(anyLong());
     }
@@ -102,7 +102,7 @@ class AdminAuthServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> adminAuthService.login(loginRequest("admin", RAW_PASSWORD)));
 
-        assertEquals(AdminAuthErrorCode.ADMIN_LOGIN_FAILED.getCode(), ex.getCode());
+        assertEquals(AdminAuthErrorCodeEnum.ADMIN_LOGIN_FAILED.getCode(), ex.getCode());
         verify(adminSessionManager, never()).login(anyLong());
         verify(adminService, never()).updateLastLoginTime(anyLong());
     }
@@ -111,12 +111,12 @@ class AdminAuthServiceTest {
     void shouldThrowDisabledWhenAdminDisabled() {
         Admin admin = activeAdmin();
         when(adminService.findByUsername("admin")).thenReturn(admin);
-        when(adminService.requireActive(1L)).thenThrow(new BizException(AdminErrorCode.ADMIN_DISABLED));
+        when(adminService.requireActive(1L)).thenThrow(new BizException(AdminErrorCodeEnum.ADMIN_DISABLED));
 
         BizException ex = assertThrows(BizException.class,
                 () -> adminAuthService.login(loginRequest("admin", RAW_PASSWORD)));
 
-        assertEquals(AdminErrorCode.ADMIN_DISABLED.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ADMIN_DISABLED.getCode(), ex.getCode());
         verify(adminSessionManager, never()).login(anyLong());
         verify(adminService, never()).updateLastLoginTime(anyLong());
     }

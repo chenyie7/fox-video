@@ -14,16 +14,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
-import com.chenyie7.fox.service.interaction.cache.LikeCache;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
-import com.chenyie7.fox.service.interaction.entity.Like;
-import com.chenyie7.fox.service.interaction.entity.LikeCount;
-import com.chenyie7.fox.service.interaction.exception.LikeErrorCode;
-import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
-import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
+import com.chenyie7.fox.service.interaction.cache.LikeCache;
+import com.chenyie7.fox.service.interaction.entity.Like;
+import com.chenyie7.fox.service.interaction.entity.LikeCount;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
+import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
+import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -56,7 +56,7 @@ class LikeServiceImplTest {
 
     private static final Long USER_ID = 7L;
     private static final Long TARGET_ID = 123L;
-    private static final String VIDEO = "VIDEO";
+    private static final LikeTargetTypeEnum VIDEO = LikeTargetTypeEnum.VIDEO;
 
     @Mock
     private LikeMapper likeMapper;
@@ -105,8 +105,8 @@ class LikeServiceImplTest {
         assertEquals(TARGET_ID, savedCount.getTargetId());
         assertNotNull(savedCount.getCreateTime());
         assertNotNull(savedCount.getUpdateTime());
-        verify(likeCache).incrementCountIfPresent(LikeTargetType.VIDEO, TARGET_ID, 1L);
-        verify(likeCache).addLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID);
+        verify(likeCache).incrementCountIfPresent(LikeTargetTypeEnum.VIDEO, TARGET_ID, 1L);
+        verify(likeCache).addLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
@@ -121,7 +121,7 @@ class LikeServiceImplTest {
         assertEquals(3L, result.getLikeCount());
         verify(likeCountMapper, never()).increment(any(LikeCount.class));
         verify(likeCache, never()).incrementCountIfPresent(any(), any(), anyLong());
-        verify(likeCache).addLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID);
+        verify(likeCache).addLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
@@ -137,25 +137,11 @@ class LikeServiceImplTest {
     }
 
     @Test
-    void shouldNormalizeTargetTypeNameWhenLiking() {
-        when(snowflakeId.generate()).thenReturn(100L);
-        when(likeMapper.insertIgnoreDuplicate(any(Like.class))).thenReturn(0);
-        when(likeCountMapper.selectLikeCount(1, TARGET_ID)).thenReturn(0L);
-
-        LikeStatusVO result = likeService.like(USER_ID, " video ", TARGET_ID);
-
-        assertTrue(result.isLiked());
-        verify(likeCache).addLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID);
-    }
-
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {"", "   ", "COMMENT", "UNKNOWN"})
-    void shouldRejectUnsupportedTargetTypeWhenLiking(String targetType) {
+    void shouldRejectNullTargetTypeWhenLiking() {
         BizException ex = assertThrows(BizException.class,
-                () -> likeService.like(USER_ID, targetType, TARGET_ID));
+                () -> likeService.like(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache, snowflakeId);
     }
 
@@ -166,7 +152,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> serviceWithoutValidator.like(USER_ID, VIDEO, TARGET_ID));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache, snowflakeId);
     }
 
@@ -177,7 +163,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.like(USER_ID, VIDEO, TARGET_ID));
 
-        assertEquals(LikeErrorCode.TARGET_NOT_LIKEABLE.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_NOT_LIKEABLE.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache, snowflakeId);
     }
 
@@ -188,7 +174,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.like(USER_ID, VIDEO, targetId));
 
-        assertEquals(LikeErrorCode.TARGET_ID_INVALID.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_ID_INVALID.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache, snowflakeId);
     }
 
@@ -197,7 +183,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.like(null, VIDEO, TARGET_ID));
 
-        assertEquals(CommonErrorCode.UNAUTHORIZED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.UNAUTHORIZED.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache, snowflakeId);
     }
 
@@ -213,8 +199,8 @@ class LikeServiceImplTest {
         assertFalse(result.isLiked());
         assertEquals(2L, result.getLikeCount());
         verify(likeCountMapper).decrement(eq(1), eq(TARGET_ID), any(LocalDateTime.class));
-        verify(likeCache).removeLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID);
-        verify(likeCache).incrementCountIfPresent(LikeTargetType.VIDEO, TARGET_ID, -1L);
+        verify(likeCache).removeLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
+        verify(likeCache).incrementCountIfPresent(LikeTargetTypeEnum.VIDEO, TARGET_ID, -1L);
     }
 
     @Test
@@ -227,16 +213,16 @@ class LikeServiceImplTest {
         assertFalse(result.isLiked());
         assertEquals(0L, result.getLikeCount());
         verify(likeCountMapper, never()).decrement(any(), any(), any());
-        verify(likeCache).removeLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID);
+        verify(likeCache).removeLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
         verify(likeCache, never()).incrementCountIfPresent(any(), any(), anyLong());
     }
 
     @Test
-    void shouldRejectUnsupportedTargetTypeWhenUnliking() {
+    void shouldRejectNullTargetTypeWhenUnliking() {
         BizException ex = assertThrows(BizException.class,
-                () -> likeService.unlike(USER_ID, "UNKNOWN", TARGET_ID));
+                () -> likeService.unlike(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache);
     }
 
@@ -245,7 +231,7 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.unlike(USER_ID, VIDEO, 0L));
 
-        assertEquals(LikeErrorCode.TARGET_ID_INVALID.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_ID_INVALID.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache);
     }
 
@@ -254,14 +240,14 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.unlike(null, VIDEO, TARGET_ID));
 
-        assertEquals(CommonErrorCode.UNAUTHORIZED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.UNAUTHORIZED.getCode(), ex.getCode());
         verifyNoInteractions(likeMapper, likeCountMapper, likeCache);
     }
 
     @Test
     void shouldReturnCachedLikedStateAndCountWhenStatusCacheHit() {
-        when(likeCache.findLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID)).thenReturn(Boolean.TRUE);
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(7L);
+        when(likeCache.findLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(Boolean.TRUE);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(7L);
 
         LikeStatusVO result = likeService.status(USER_ID, VIDEO, TARGET_ID);
 
@@ -272,8 +258,8 @@ class LikeServiceImplTest {
 
     @Test
     void shouldReturnCachedNotLikedStateWhenStatusCacheHit() {
-        when(likeCache.findLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID)).thenReturn(Boolean.FALSE);
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(0L);
+        when(likeCache.findLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(Boolean.FALSE);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(0L);
 
         LikeStatusVO result = likeService.status(USER_ID, VIDEO, TARGET_ID);
 
@@ -284,7 +270,7 @@ class LikeServiceImplTest {
 
     @Test
     void shouldReturnNotLikedForAnonymousStatusWithoutTouchingLikedCache() {
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(4L);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(4L);
 
         LikeStatusVO result = likeService.status(null, VIDEO, TARGET_ID);
 
@@ -297,41 +283,40 @@ class LikeServiceImplTest {
 
     @Test
     void shouldBackfillLikedSetAndCountWhenStatusCacheMiss() {
-        when(likeCache.findLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID)).thenReturn(null);
+        when(likeCache.findLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(null);
         when(likeMapper.selectTargetIdsByUser(USER_ID, 1)).thenReturn(List.of(TARGET_ID, 456L));
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(null);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(null);
         when(likeCountMapper.selectLikeCount(1, TARGET_ID)).thenReturn(3L);
 
         LikeStatusVO result = likeService.status(USER_ID, VIDEO, TARGET_ID);
 
         assertTrue(result.isLiked());
         assertEquals(3L, result.getLikeCount());
-        verify(likeCache).putLiked(USER_ID, LikeTargetType.VIDEO, Set.of(TARGET_ID, 456L));
-        verify(likeCache).putCount(LikeTargetType.VIDEO, TARGET_ID, 3L);
+        verify(likeCache).putLiked(USER_ID, LikeTargetTypeEnum.VIDEO, Set.of(TARGET_ID, 456L));
+        verify(likeCache).putCount(LikeTargetTypeEnum.VIDEO, TARGET_ID, 3L);
     }
 
     @Test
     void shouldReturnDefaultEmptyLikedSetAndZeroCountWhenDatabaseHasNoData() {
-        when(likeCache.findLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID)).thenReturn(null);
+        when(likeCache.findLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(null);
         when(likeMapper.selectTargetIdsByUser(USER_ID, 1)).thenReturn(null);
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(null);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(null);
         when(likeCountMapper.selectLikeCount(1, TARGET_ID)).thenReturn(null);
 
         LikeStatusVO result = likeService.status(USER_ID, VIDEO, TARGET_ID);
 
         assertFalse(result.isLiked());
         assertEquals(0L, result.getLikeCount());
-        verify(likeCache).putLiked(USER_ID, LikeTargetType.VIDEO, Collections.emptySet());
-        verify(likeCache).putCount(LikeTargetType.VIDEO, TARGET_ID, 0L);
+        verify(likeCache).putLiked(USER_ID, LikeTargetTypeEnum.VIDEO, Collections.emptySet());
+        verify(likeCache).putCount(LikeTargetTypeEnum.VIDEO, TARGET_ID, 0L);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"", "UNKNOWN"})
-    void shouldRejectUnsupportedTargetTypeWhenQueryingStatus(String targetType) {
+    @Test
+    void shouldRejectNullTargetTypeWhenQueryingStatus() {
         BizException ex = assertThrows(BizException.class,
-                () -> likeService.status(USER_ID, targetType, TARGET_ID));
+                () -> likeService.status(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(likeCache, likeMapper, likeCountMapper);
     }
 
@@ -340,16 +325,16 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.status(USER_ID, VIDEO, null));
 
-        assertEquals(LikeErrorCode.TARGET_ID_INVALID.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_ID_INVALID.getCode(), ex.getCode());
         verifyNoInteractions(likeCache, likeMapper, likeCountMapper);
     }
 
     @Test
     void shouldQuerySingleTargetViaLikeQueryApi() {
-        when(likeCache.findLiked(USER_ID, LikeTargetType.VIDEO, TARGET_ID)).thenReturn(Boolean.TRUE);
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(2L);
+        when(likeCache.findLiked(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(Boolean.TRUE);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(2L);
 
-        LikeStatusVO result = likeService.query(USER_ID, LikeTargetType.VIDEO, TARGET_ID);
+        LikeStatusVO result = likeService.query(USER_ID, LikeTargetTypeEnum.VIDEO, TARGET_ID);
 
         assertTrue(result.isLiked());
         assertEquals(2L, result.getLikeCount());
@@ -357,9 +342,9 @@ class LikeServiceImplTest {
 
     @Test
     void shouldReturnNotLikedForAnonymousQuery() {
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(0L);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(0L);
 
-        LikeStatusVO result = likeService.query(null, LikeTargetType.VIDEO, TARGET_ID);
+        LikeStatusVO result = likeService.query(null, LikeTargetTypeEnum.VIDEO, TARGET_ID);
 
         assertFalse(result.isLiked());
         assertEquals(0L, result.getLikeCount());
@@ -371,21 +356,21 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.query(USER_ID, null, TARGET_ID));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
     }
 
     @Test
     void shouldRejectInvalidTargetIdInQuery() {
         BizException ex = assertThrows(BizException.class,
-                () -> likeService.query(USER_ID, LikeTargetType.VIDEO, 0L));
+                () -> likeService.query(USER_ID, LikeTargetTypeEnum.VIDEO, 0L));
 
-        assertEquals(LikeErrorCode.TARGET_ID_INVALID.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_ID_INVALID.getCode(), ex.getCode());
     }
 
     @Test
     void shouldReturnEmptyMapWhenBatchQueryTargetIdsNullOrEmpty() {
-        assertTrue(likeService.batchQuery(USER_ID, LikeTargetType.VIDEO, null).isEmpty());
-        assertTrue(likeService.batchQuery(USER_ID, LikeTargetType.VIDEO, Collections.emptyList()).isEmpty());
+        assertTrue(likeService.batchQuery(USER_ID, LikeTargetTypeEnum.VIDEO, null).isEmpty());
+        assertTrue(likeService.batchQuery(USER_ID, LikeTargetTypeEnum.VIDEO, Collections.emptyList()).isEmpty());
         verifyNoInteractions(likeCache, likeMapper, likeCountMapper);
     }
 
@@ -394,15 +379,15 @@ class LikeServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> likeService.batchQuery(USER_ID, null, List.of(TARGET_ID)));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
     }
 
     @Test
     void shouldRejectInvalidTargetIdInBatchQuery() {
         BizException ex = assertThrows(BizException.class,
-                () -> likeService.batchQuery(USER_ID, LikeTargetType.VIDEO, List.of(TARGET_ID, 0L)));
+                () -> likeService.batchQuery(USER_ID, LikeTargetTypeEnum.VIDEO, List.of(TARGET_ID, 0L)));
 
-        assertEquals(LikeErrorCode.TARGET_ID_INVALID.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_ID_INVALID.getCode(), ex.getCode());
         verifyNoInteractions(likeCache, likeMapper, likeCountMapper);
     }
 
@@ -412,13 +397,13 @@ class LikeServiceImplTest {
         Map<Long, Boolean> likedMap = new LinkedHashMap<>();
         likedMap.put(TARGET_ID, Boolean.TRUE);
         likedMap.put(456L, Boolean.FALSE);
-        when(likeCache.findLikedBatch(USER_ID, LikeTargetType.VIDEO, distinctIds))
+        when(likeCache.findLikedBatch(USER_ID, LikeTargetTypeEnum.VIDEO, distinctIds))
                 .thenReturn(Optional.of(likedMap));
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(5L);
-        when(likeCache.getCount(LikeTargetType.VIDEO, 456L)).thenReturn(null);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(5L);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, 456L)).thenReturn(null);
         when(likeCountMapper.selectByTargets(1, List.of(456L))).thenReturn(List.of(countRow(456L, 8L)));
 
-        Map<Long, LikeStatusVO> result = likeService.batchQuery(USER_ID, LikeTargetType.VIDEO,
+        Map<Long, LikeStatusVO> result = likeService.batchQuery(USER_ID, LikeTargetTypeEnum.VIDEO,
                 List.of(TARGET_ID, 456L, TARGET_ID));
 
         assertEquals(List.of(TARGET_ID, 456L), new ArrayList<>(result.keySet()));
@@ -426,8 +411,8 @@ class LikeServiceImplTest {
         assertEquals(5L, result.get(TARGET_ID).getLikeCount());
         assertFalse(result.get(456L).isLiked());
         assertEquals(8L, result.get(456L).getLikeCount());
-        verify(likeCache).putCount(LikeTargetType.VIDEO, 456L, 8L);
-        verify(likeCache, never()).putCount(eq(LikeTargetType.VIDEO), eq(TARGET_ID), anyLong());
+        verify(likeCache).putCount(LikeTargetTypeEnum.VIDEO, 456L, 8L);
+        verify(likeCache, never()).putCount(eq(LikeTargetTypeEnum.VIDEO), eq(TARGET_ID), anyLong());
         verify(likeMapper, never()).selectTargetIdsByUser(any(), any());
         verify(likeCache, never()).putLiked(any(), any(), any());
     }
@@ -435,35 +420,35 @@ class LikeServiceImplTest {
     @Test
     void shouldBatchQueryLoadLikedSetFromDatabaseWhenCacheMisses() {
         List<Long> ids = List.of(TARGET_ID, 456L);
-        when(likeCache.findLikedBatch(USER_ID, LikeTargetType.VIDEO, ids)).thenReturn(Optional.empty());
+        when(likeCache.findLikedBatch(USER_ID, LikeTargetTypeEnum.VIDEO, ids)).thenReturn(Optional.empty());
         when(likeMapper.selectTargetIdsByUser(USER_ID, 1)).thenReturn(List.of(TARGET_ID));
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(0L);
-        when(likeCache.getCount(LikeTargetType.VIDEO, 456L)).thenReturn(2L);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(0L);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, 456L)).thenReturn(2L);
 
-        Map<Long, LikeStatusVO> result = likeService.batchQuery(USER_ID, LikeTargetType.VIDEO, ids);
+        Map<Long, LikeStatusVO> result = likeService.batchQuery(USER_ID, LikeTargetTypeEnum.VIDEO, ids);
 
         assertTrue(result.get(TARGET_ID).isLiked());
         assertEquals(0L, result.get(TARGET_ID).getLikeCount());
         assertFalse(result.get(456L).isLiked());
         assertEquals(2L, result.get(456L).getLikeCount());
-        verify(likeCache).putLiked(USER_ID, LikeTargetType.VIDEO, Set.of(TARGET_ID));
+        verify(likeCache).putLiked(USER_ID, LikeTargetTypeEnum.VIDEO, Set.of(TARGET_ID));
         verify(likeCountMapper, never()).selectByTargets(any(), any());
     }
 
     @Test
     void shouldBatchQueryReturnNotLikedForAnonymousWithoutLikedCache() {
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(null);
-        when(likeCache.getCount(LikeTargetType.VIDEO, 456L)).thenReturn(4L);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(null);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, 456L)).thenReturn(4L);
         when(likeCountMapper.selectByTargets(1, List.of(TARGET_ID))).thenReturn(null);
 
-        Map<Long, LikeStatusVO> result = likeService.batchQuery(null, LikeTargetType.VIDEO,
+        Map<Long, LikeStatusVO> result = likeService.batchQuery(null, LikeTargetTypeEnum.VIDEO,
                 List.of(TARGET_ID, 456L));
 
         assertFalse(result.get(TARGET_ID).isLiked());
         assertEquals(0L, result.get(TARGET_ID).getLikeCount());
         assertFalse(result.get(456L).isLiked());
         assertEquals(4L, result.get(456L).getLikeCount());
-        verify(likeCache).putCount(LikeTargetType.VIDEO, TARGET_ID, 0L);
+        verify(likeCache).putCount(LikeTargetTypeEnum.VIDEO, TARGET_ID, 0L);
         verify(likeCache, never()).findLikedBatch(any(), any(), any());
         verify(likeCache, never()).putLiked(any(), any(), any());
         verify(likeMapper, never()).selectTargetIdsByUser(any(), any());
@@ -476,23 +461,23 @@ class LikeServiceImplTest {
         likedMap.put(TARGET_ID, Boolean.FALSE);
         likedMap.put(456L, Boolean.FALSE);
         likedMap.put(789L, Boolean.FALSE);
-        when(likeCache.findLikedBatch(USER_ID, LikeTargetType.VIDEO, ids))
+        when(likeCache.findLikedBatch(USER_ID, LikeTargetTypeEnum.VIDEO, ids))
                 .thenReturn(Optional.of(likedMap));
-        when(likeCache.getCount(LikeTargetType.VIDEO, TARGET_ID)).thenReturn(null);
-        when(likeCache.getCount(LikeTargetType.VIDEO, 456L)).thenReturn(null);
-        when(likeCache.getCount(LikeTargetType.VIDEO, 789L)).thenReturn(null);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(null);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, 456L)).thenReturn(null);
+        when(likeCache.getCount(LikeTargetTypeEnum.VIDEO, 789L)).thenReturn(null);
         LikeCount nullCountRow = countRow(TARGET_ID, null);
         LikeCount negativeCountRow = countRow(456L, -2L);
         LikeCount nullTargetRow = countRow(null, 9L);
         when(likeCountMapper.selectByTargets(1, ids))
                 .thenReturn(Arrays.asList(null, nullCountRow, negativeCountRow, nullTargetRow));
 
-        Map<Long, LikeStatusVO> result = likeService.batchQuery(USER_ID, LikeTargetType.VIDEO, ids);
+        Map<Long, LikeStatusVO> result = likeService.batchQuery(USER_ID, LikeTargetTypeEnum.VIDEO, ids);
 
         for (Long id : ids) {
             assertFalse(result.get(id).isLiked());
             assertEquals(0L, result.get(id).getLikeCount());
-            verify(likeCache).putCount(LikeTargetType.VIDEO, id, 0L);
+            verify(likeCache).putCount(LikeTargetTypeEnum.VIDEO, id, 0L);
         }
     }
 
@@ -519,8 +504,8 @@ class LikeServiceImplTest {
         }
 
         @Override
-        public LikeTargetType targetType() {
-            return LikeTargetType.VIDEO;
+        public LikeTargetTypeEnum targetType() {
+            return LikeTargetTypeEnum.VIDEO;
         }
 
         @Override

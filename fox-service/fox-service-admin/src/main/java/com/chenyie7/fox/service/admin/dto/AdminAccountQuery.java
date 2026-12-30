@@ -26,7 +26,7 @@ public class AdminAccountQuery extends PageQuery {
      */
     @Schema(description = "用户名或昵称前缀关键字，最大 50 位，可空", example = "admin",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    @Size(max = 50, message = "关键字长度不能超过 50 位")
+    @Size(max = 50)
     private String keyword;
 
     /**
@@ -34,7 +34,7 @@ public class AdminAccountQuery extends PageQuery {
      */
     @Schema(description = "状态：1 正常，0 禁用，可空", example = "1",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    @Min(value = 0, message = "状态只能为 0 或 1")
-    @Max(value = 1, message = "状态只能为 0 或 1")
+    @Min(value = 0)
+    @Max(value = 1)
     private Integer status;
 }

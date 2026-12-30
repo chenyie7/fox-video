@@ -6,7 +6,7 @@ import com.chenyie7.fox.service.video.constant.VideoConstants;
 import com.chenyie7.fox.service.video.dto.CategoryCreateRequest;
 import com.chenyie7.fox.service.video.dto.CategoryUpdateRequest;
 import com.chenyie7.fox.service.video.entity.Category;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import com.chenyie7.fox.service.video.mapper.CategoryMapper;
 import com.chenyie7.fox.service.video.vo.CategoryVO;
 import java.util.ArrayList;
@@ -66,7 +66,7 @@ public class CategoryService {
         Long count = categoryMapper.selectCount(Wrappers.<Category>lambdaQuery()
                 .eq(Category::getName, name));
         if (count != null && count > 0) {
-            throw new BizException(VideoErrorCode.CATEGORY_NAME_DUPLICATE);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE);
         }
         Category category = new Category();
         category.setName(name);
@@ -75,7 +75,7 @@ public class CategoryService {
             categoryMapper.insert(category);
         } catch (DuplicateKeyException ex) {
             log.warn("创建分类触发名称唯一约束冲突, name={}", name, ex);
-            throw new BizException(VideoErrorCode.CATEGORY_NAME_DUPLICATE);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE);
         }
         return CategoryVO.from(category);
     }
@@ -85,11 +85,11 @@ public class CategoryService {
      */
     public CategoryVO update(CategoryUpdateRequest request) {
         if (request == null || request.getId() == null) {
-            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND);
         }
         Category existing = categoryMapper.selectById(request.getId());
         if (existing == null) {
-            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND);
         }
         String name = normalizeName(request.getName());
         Integer sortOrder = request.getSortOrder() == null
@@ -98,7 +98,7 @@ public class CategoryService {
                 .eq(Category::getName, name)
                 .ne(Category::getId, request.getId()));
         if (count != null && count > 0) {
-            throw new BizException(VideoErrorCode.CATEGORY_NAME_DUPLICATE);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE);
         }
         Category update = new Category();
         update.setId(existing.getId());
@@ -108,7 +108,7 @@ public class CategoryService {
             categoryMapper.updateById(update);
         } catch (DuplicateKeyException ex) {
             log.warn("更新分类触发名称唯一约束冲突, id={}, name={}", existing.getId(), name, ex);
-            throw new BizException(VideoErrorCode.CATEGORY_NAME_DUPLICATE);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE);
         }
         existing.setName(name);
         existing.setSortOrder(sortOrder);
@@ -120,11 +120,11 @@ public class CategoryService {
      */
     public void delete(Long id) {
         if (id == null) {
-            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND);
         }
         Category existing = categoryMapper.selectById(id);
         if (existing == null) {
-            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND);
         }
         categoryMapper.deleteById(id);
     }
@@ -134,11 +134,11 @@ public class CategoryService {
      */
     public Category requireActive(Long id) {
         if (id == null || id == VideoConstants.NO_CATEGORY_ID) {
-            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND);
         }
         Category category = categoryMapper.selectById(id);
         if (category == null) {
-            throw new BizException(VideoErrorCode.CATEGORY_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND);
         }
         return category;
     }
@@ -184,11 +184,11 @@ public class CategoryService {
 
     private String normalizeName(String name) {
         if (name == null) {
-            throw new BizException(VideoErrorCode.CATEGORY_NAME_INVALID);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NAME_INVALID);
         }
         String trimmed = name.trim();
         if (trimmed.isEmpty() || trimmed.length() > MAX_NAME_LENGTH) {
-            throw new BizException(VideoErrorCode.CATEGORY_NAME_INVALID);
+            throw new BizException(VideoErrorCodeEnum.CATEGORY_NAME_INVALID);
         }
         return trimmed;
     }

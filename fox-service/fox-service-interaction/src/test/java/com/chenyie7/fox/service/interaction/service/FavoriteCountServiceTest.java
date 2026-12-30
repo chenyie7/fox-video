@@ -16,7 +16,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.framework.util.RedisUtils;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.model.IdCount;
 import java.time.Duration;
@@ -56,14 +56,14 @@ class FavoriteCountServiceTest {
 
     @Test
     void shouldBuildCacheKeyFromTargetTypeAndId() {
-        assertEquals("fox:favorite:count:VIDEO:123", FavoriteCountService.key(FavoriteTargetType.VIDEO, 123L));
+        assertEquals("fox:favorite:count:VIDEO:123", FavoriteCountService.key(FavoriteTargetTypeEnum.VIDEO, 123L));
     }
 
     @Test
     void shouldReturnCachedCountWithoutQueryingDbWhenCacheHit() {
         when(redisUtils.get(KEY_10, Long.class)).thenReturn(5L);
 
-        long count = countService.getCount(FavoriteTargetType.VIDEO, 10L);
+        long count = countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertEquals(5L, count);
         verifyNoInteractions(itemMapper);
@@ -75,7 +75,7 @@ class FavoriteCountServiceTest {
         when(redisUtils.get(KEY_10, Long.class)).thenReturn(null);
         when(itemMapper.countDistinctUsersByTarget(1, 10L)).thenReturn(3L);
 
-        long count = countService.getCount(FavoriteTargetType.VIDEO, 10L);
+        long count = countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertEquals(3L, count);
         ArgumentCaptor<Duration> ttlCaptor = ArgumentCaptor.forClass(Duration.class);
@@ -90,7 +90,7 @@ class FavoriteCountServiceTest {
         when(redisUtils.get(KEY_10, Long.class)).thenReturn(null);
         when(itemMapper.countDistinctUsersByTarget(1, 10L)).thenReturn(0L);
 
-        long count = countService.getCount(FavoriteTargetType.VIDEO, 10L);
+        long count = countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertEquals(0L, count);
         verify(redisUtils).set(eq(KEY_10), eq(0L), any(Duration.class));
@@ -101,7 +101,7 @@ class FavoriteCountServiceTest {
         when(redisUtils.get(KEY_10, Long.class)).thenThrow(new IllegalStateException("redis down"));
         when(itemMapper.countDistinctUsersByTarget(1, 10L)).thenReturn(4L);
 
-        long count = countService.getCount(FavoriteTargetType.VIDEO, 10L);
+        long count = countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertEquals(4L, count);
         verify(redisUtils).set(eq(KEY_10), eq(4L), any(Duration.class));
@@ -114,7 +114,7 @@ class FavoriteCountServiceTest {
         doThrow(new IllegalStateException("redis down"))
                 .when(redisUtils).set(eq(KEY_10), eq(7L), any(Duration.class));
 
-        long count = countService.getCount(FavoriteTargetType.VIDEO, 10L);
+        long count = countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertEquals(7L, count);
     }
@@ -124,7 +124,7 @@ class FavoriteCountServiceTest {
         when(redisUtils.get(KEY_10, Long.class)).thenThrow(new IllegalArgumentException("invalid"));
         when(itemMapper.countDistinctUsersByTarget(1, 10L)).thenReturn(2L);
 
-        assertEquals(2L, countService.getCount(FavoriteTargetType.VIDEO, 10L));
+        assertEquals(2L, countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L));
         verify(redisUtils).set(eq(KEY_10), eq(2L), any(Duration.class));
     }
 
@@ -133,7 +133,7 @@ class FavoriteCountServiceTest {
         when(redisUtils.get(KEY_10, Long.class)).thenReturn(-1L);
         when(itemMapper.countDistinctUsersByTarget(1, 10L)).thenReturn(1L);
 
-        assertEquals(1L, countService.getCount(FavoriteTargetType.VIDEO, 10L));
+        assertEquals(1L, countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L));
         verify(redisUtils).set(eq(KEY_10), eq(1L), any(Duration.class));
     }
 
@@ -142,20 +142,20 @@ class FavoriteCountServiceTest {
         when(redisUtils.get(KEY_10, Long.class)).thenReturn(null);
         when(itemMapper.countDistinctUsersByTarget(1, 10L)).thenReturn(0L);
 
-        assertEquals(0L, countService.getCount(FavoriteTargetType.VIDEO, 10L));
+        assertEquals(0L, countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L));
         verify(redisUtils).set(eq(KEY_10), eq(0L), any(Duration.class));
     }
 
     @Test
     void shouldReturnZeroWhenTypeOrTargetIdNull() {
         assertEquals(0L, countService.getCount(null, 10L));
-        assertEquals(0L, countService.getCount(FavoriteTargetType.VIDEO, null));
+        assertEquals(0L, countService.getCount(FavoriteTargetTypeEnum.VIDEO, null));
         verifyNoInteractions(redisUtils, itemMapper);
     }
 
     @Test
     void shouldEvictCache() {
-        countService.evict(FavoriteTargetType.VIDEO, 10L);
+        countService.evict(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         verify(redisUtils).delete(KEY_10);
     }
@@ -164,21 +164,21 @@ class FavoriteCountServiceTest {
     void shouldSwallowRedisExceptionWhenEvict() {
         when(redisUtils.delete(KEY_10)).thenThrow(new IllegalStateException("redis down"));
 
-        assertDoesNotThrow(() -> countService.evict(FavoriteTargetType.VIDEO, 10L));
+        assertDoesNotThrow(() -> countService.evict(FavoriteTargetTypeEnum.VIDEO, 10L));
         verify(redisUtils).delete(KEY_10);
     }
 
     @Test
     void shouldIgnoreEvictWhenTypeOrTargetIdNull() {
         countService.evict(null, 10L);
-        countService.evict(FavoriteTargetType.VIDEO, null);
+        countService.evict(FavoriteTargetTypeEnum.VIDEO, null);
 
         verifyNoInteractions(redisUtils);
     }
 
     @Test
     void shouldEvictImmediatelyWhenNoTransaction() {
-        countService.evictAfterCommit(FavoriteTargetType.VIDEO, 10L);
+        countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         verify(redisUtils).delete(KEY_10);
     }
@@ -187,14 +187,14 @@ class FavoriteCountServiceTest {
     void shouldEvictAgainAfterDelayedRetryWhenDelayConfigured() {
         FavoriteCountService delayedService = new FavoriteCountService(redisUtils, itemMapper, 20L);
 
-        delayedService.evictAfterCommit(FavoriteTargetType.VIDEO, 10L);
+        delayedService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 10L);
 
         verify(redisUtils, timeout(1000).times(2)).delete(KEY_10);
     }
 
     @Test
     void shouldEvictMultipleDistinctTargetsImmediatelyWhenNoTransaction() {
-        countService.evictAfterCommit(FavoriteTargetType.VIDEO, Arrays.asList(1L, 2L, 1L, null));
+        countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, Arrays.asList(1L, 2L, 1L, null));
 
         verify(redisUtils).delete("fox:favorite:count:VIDEO:1");
         verify(redisUtils).delete("fox:favorite:count:VIDEO:2");
@@ -204,11 +204,11 @@ class FavoriteCountServiceTest {
     @Test
     void shouldIgnoreEmptyEvictAfterCommitInputs() {
         countService.evictAfterCommit(null, 10L);
-        countService.evictAfterCommit(FavoriteTargetType.VIDEO, (Long) null);
+        countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, (Long) null);
         countService.evictAfterCommit(null, Collections.singletonList(10L));
-        countService.evictAfterCommit(FavoriteTargetType.VIDEO, Collections.emptyList());
-        countService.evictAfterCommit(FavoriteTargetType.VIDEO, (List<Long>) null);
-        countService.evictAfterCommit(FavoriteTargetType.VIDEO, Collections.singletonList(null));
+        countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, Collections.emptyList());
+        countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, (List<Long>) null);
+        countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, Collections.singletonList(null));
 
         verifyNoInteractions(redisUtils);
     }
@@ -217,7 +217,7 @@ class FavoriteCountServiceTest {
     void shouldEvictOnlyAfterTransactionCommitWhenSynchronizationActive() {
         TransactionSynchronizationManager.initSynchronization();
         try {
-            countService.evictAfterCommit(FavoriteTargetType.VIDEO, 10L);
+            countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 10L);
             verifyNoInteractions(redisUtils);
 
             List<TransactionSynchronization> synchronizations =
@@ -233,10 +233,10 @@ class FavoriteCountServiceTest {
 
     @Test
     void shouldReturnEmptyBatchWhenNoTargets() {
-        assertTrue(countService.getCounts(FavoriteTargetType.VIDEO, null).isEmpty());
-        assertTrue(countService.getCounts(FavoriteTargetType.VIDEO, Collections.emptyList()).isEmpty());
+        assertTrue(countService.getCounts(FavoriteTargetTypeEnum.VIDEO, null).isEmpty());
+        assertTrue(countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Collections.emptyList()).isEmpty());
         assertTrue(countService.getCounts(null, Collections.singletonList(1L)).isEmpty());
-        assertTrue(countService.getCounts(FavoriteTargetType.VIDEO, Collections.singletonList(null)).isEmpty());
+        assertTrue(countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Collections.singletonList(null)).isEmpty());
 
         verifyNoInteractions(redisUtils, itemMapper);
     }
@@ -246,7 +246,7 @@ class FavoriteCountServiceTest {
         when(redisUtils.get("fox:favorite:count:VIDEO:1", Long.class)).thenReturn(2L);
         when(redisUtils.get("fox:favorite:count:VIDEO:2", Long.class)).thenReturn(0L);
 
-        Map<Long, Long> counts = countService.getCounts(FavoriteTargetType.VIDEO, Arrays.asList(1L, 2L, 1L));
+        Map<Long, Long> counts = countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Arrays.asList(1L, 2L, 1L));
 
         assertEquals(2, counts.size());
         assertEquals(2L, counts.get(1L));
@@ -266,7 +266,7 @@ class FavoriteCountServiceTest {
         when(itemMapper.countDistinctUsersByTargetIds(1, Arrays.asList(2L, 3L)))
                 .thenReturn(Arrays.asList(row, null, nullCountRow, nullIdRow));
 
-        Map<Long, Long> counts = countService.getCounts(FavoriteTargetType.VIDEO, Arrays.asList(1L, 2L, 3L));
+        Map<Long, Long> counts = countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Arrays.asList(1L, 2L, 3L));
 
         assertEquals(Arrays.asList(1L, 2L, 3L), new ArrayList<>(counts.keySet()));
         assertEquals(2L, counts.get(1L));
@@ -281,7 +281,7 @@ class FavoriteCountServiceTest {
         when(redisUtils.get("fox:favorite:count:VIDEO:1", Long.class)).thenReturn(null);
         when(itemMapper.countDistinctUsersByTargetIds(1, Collections.singletonList(1L))).thenReturn(null);
 
-        Map<Long, Long> counts = countService.getCounts(FavoriteTargetType.VIDEO, Collections.singletonList(1L));
+        Map<Long, Long> counts = countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Collections.singletonList(1L));
 
         assertEquals(1, counts.size());
         assertEquals(0L, counts.get(1L));
@@ -294,7 +294,7 @@ class FavoriteCountServiceTest {
         when(itemMapper.countDistinctUsersByTargetIds(1, Collections.singletonList(1L)))
                 .thenReturn(Collections.singletonList(idCount(1L, 6L)));
 
-        Map<Long, Long> counts = countService.getCounts(FavoriteTargetType.VIDEO, Collections.singletonList(1L));
+        Map<Long, Long> counts = countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Collections.singletonList(1L));
 
         assertEquals(6L, counts.get(1L));
     }

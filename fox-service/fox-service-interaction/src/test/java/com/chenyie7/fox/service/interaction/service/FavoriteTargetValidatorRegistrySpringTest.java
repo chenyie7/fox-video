@@ -3,7 +3,7 @@ package com.chenyie7.fox.service.interaction.service;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
@@ -22,7 +22,7 @@ class FavoriteTargetValidatorRegistrySpringTest {
             FavoriteTargetValidatorRegistry registry = context.getBean(FavoriteTargetValidatorRegistry.class);
 
             assertNotNull(registry);
-            assertFalse(registry.isFavoritable(FavoriteTargetType.VIDEO, 100L));
+            assertFalse(registry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, 100L));
         }
     }
 }

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.file.constant.FileUploadStatus;
 import com.chenyie7.fox.service.file.entity.FileUploadTask;
-import com.chenyie7.fox.service.file.exception.FileErrorCode;
+import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
 import com.chenyie7.fox.service.file.mapper.FileUploadTaskMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class FileApiImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, "  ", "VIDEO_SOURCE"));
 
-        assertEquals(FileErrorCode.FILE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(taskMapper);
     }
 
@@ -72,7 +72,7 @@ class FileApiImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, FILE_NO, "VIDEO_SOURCE"));
 
-        assertEquals(FileErrorCode.FILE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NOT_FOUND.getCode(), ex.getCode());
         assertEquals("文件不存在", ex.getMessage());
     }
 
@@ -84,7 +84,7 @@ class FileApiImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, FILE_NO, "VIDEO_SOURCE"));
 
-        assertEquals(FileErrorCode.FILE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NOT_FOUND.getCode(), ex.getCode());
         assertEquals("文件不存在", ex.getMessage());
     }
 
@@ -95,7 +95,7 @@ class FileApiImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, FILE_NO, "VIDEO_COVER"));
 
-        assertEquals(FileErrorCode.SCENE_MISMATCH.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.SCENE_MISMATCH.getCode(), ex.getCode());
     }
 
     @Test
@@ -105,7 +105,7 @@ class FileApiImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, FILE_NO, "VIDEO_SOURCE"));
 
-        assertEquals(FileErrorCode.FILE_NOT_COMPLETED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NOT_COMPLETED.getCode(), ex.getCode());
     }
 
     @Test
@@ -115,7 +115,7 @@ class FileApiImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, FILE_NO, "VIDEO_SOURCE"));
 
-        assertEquals(FileErrorCode.FILE_NOT_COMPLETED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NOT_COMPLETED.getCode(), ex.getCode());
     }
 
     @Test
@@ -125,7 +125,7 @@ class FileApiImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileApi.getCompletedFile(USER_ID, FILE_NO, "VIDEO_SOURCE"));
 
-        assertEquals(FileErrorCode.FILE_NOT_COMPLETED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NOT_COMPLETED.getCode(), ex.getCode());
     }
 
     @Test

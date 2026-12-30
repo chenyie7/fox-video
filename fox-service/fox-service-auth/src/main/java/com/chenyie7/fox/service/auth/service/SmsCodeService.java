@@ -2,8 +2,8 @@ package com.chenyie7.fox.service.auth.service;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.util.RedisUtils;
-import com.chenyie7.fox.service.auth.enums.SmsScene;
-import com.chenyie7.fox.service.auth.exception.AuthErrorCode;
+import com.chenyie7.fox.service.auth.enums.SmsSceneEnum;
+import com.chenyie7.fox.service.auth.exception.AuthErrorCodeEnum;
 import com.chenyie7.fox.service.auth.sms.SmsSender;
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -145,7 +145,7 @@ public class SmsCodeService {
     /**
      * 发送验证码。冷却与 IP、手机号日、全局配额在同一 Lua 脚本内原子校验并占额，并发请求只有一个能发出。
      */
-    public void sendCode(String areaCode, String phone, SmsScene scene, String clientIp) {
+    public void sendCode(String areaCode, String phone, SmsSceneEnum scene, String clientIp) {
         String code = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
         String codeKey = codeKey(scene, areaCode, phone);
         String cooldownKey = cooldownKey(scene, areaCode, phone);
@@ -165,7 +165,7 @@ public class SmsCodeService {
                 String.valueOf(MAX_SENDS_GLOBAL),
                 String.valueOf(GLOBAL_SEND_WINDOW.toSeconds()));
         if (reserved == null || reserved != 2L) {
-            throw new BizException(AuthErrorCode.SMS_CODE_TOO_FREQUENT);
+            throw new BizException(AuthErrorCodeEnum.SMS_CODE_TOO_FREQUENT);
         }
         try {
             smsSender.send(areaCode, phone, code);
@@ -191,7 +191,7 @@ public class SmsCodeService {
     /**
      * 校验验证码；比对、失败计数与达上限作废在单一脚本内原子完成，并限制单 IP 与单手机号的失败次数。
      */
-    public void verifyCode(String areaCode, String phone, SmsScene scene, String code, String clientIp) {
+    public void verifyCode(String areaCode, String phone, SmsSceneEnum scene, String code, String clientIp) {
         Long result = redisUtils.execute(VERIFY_CODE_SCRIPT,
                 List.of(codeKey(scene, areaCode, phone),
                         attemptsKey(scene, areaCode, phone),
@@ -205,13 +205,13 @@ public class SmsCodeService {
                 String.valueOf(MAX_VERIFY_FAILURES_PER_PHONE),
                 String.valueOf(PHONE_VERIFY_FAILURE_WINDOW.toSeconds()));
         if (result == null || result == 0L) {
-            throw new BizException(AuthErrorCode.SMS_CODE_INVALID);
+            throw new BizException(AuthErrorCodeEnum.SMS_CODE_INVALID);
         }
         if (result == -2L) {
-            throw new BizException(AuthErrorCode.SMS_CODE_TOO_FREQUENT);
+            throw new BizException(AuthErrorCodeEnum.SMS_CODE_TOO_FREQUENT);
         }
         if (result != 1L) {
-            throw new BizException(AuthErrorCode.SMS_CODE_INVALID);
+            throw new BizException(AuthErrorCodeEnum.SMS_CODE_INVALID);
         }
     }
 
@@ -222,15 +222,15 @@ public class SmsCodeService {
         return clientIp.trim();
     }
 
-    static String codeKey(SmsScene scene, String areaCode, String phone) {
+    static String codeKey(SmsSceneEnum scene, String areaCode, String phone) {
         return KEY_PREFIX + "code:" + scene.name() + ":" + areaCode + ":" + phone;
     }
 
-    static String cooldownKey(SmsScene scene, String areaCode, String phone) {
+    static String cooldownKey(SmsSceneEnum scene, String areaCode, String phone) {
         return KEY_PREFIX + "cooldown:" + scene.name() + ":" + areaCode + ":" + phone;
     }
 
-    static String attemptsKey(SmsScene scene, String areaCode, String phone) {
+    static String attemptsKey(SmsSceneEnum scene, String areaCode, String phone) {
         return KEY_PREFIX + "attempts:" + scene.name() + ":" + areaCode + ":" + phone;
     }
 
@@ -250,7 +250,7 @@ public class SmsCodeService {
         return KEY_PREFIX + "verify-fail:ip:" + normalizeIp(clientIp);
     }
 
-    static String phoneVerifyFailuresKey(SmsScene scene, String areaCode, String phone) {
+    static String phoneVerifyFailuresKey(SmsSceneEnum scene, String areaCode, String phone) {
         return KEY_PREFIX + "verify-fail:phone:" + scene.name() + ":" + areaCode + ":" + phone;
     }
 }

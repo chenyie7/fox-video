@@ -18,12 +18,12 @@ public class AvatarProperties {
     /**
      * 头像访问地址前缀（CDN 或对象存储域名），与数据库保存的相对路径拼接后返回给前端
      */
-    @NotBlank(message = "头像访问地址前缀不能为空")
+    @NotBlank
     private String baseUrl;
 
     /**
      * 新用户和管理员的默认头像相对路径
      */
-    @NotBlank(message = "默认头像路径不能为空")
+    @NotBlank
     private String defaultPath;
 }

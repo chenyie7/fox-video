@@ -8,7 +8,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
  * @author chenyie7
  * @since 2026-12-27
  */
-public enum FavoriteErrorCode implements ErrorCode {
+public enum FavoriteErrorCodeEnum implements ErrorCode {
 
     FOLDER_NOT_FOUND("A14001", "收藏夹不存在或无权查看"),
 
@@ -20,8 +20,6 @@ public enum FavoriteErrorCode implements ErrorCode {
 
     FOLDER_ITEM_LIMIT_EXCEEDED("A14005", "收藏夹内容已达上限"),
 
-    TARGET_TYPE_UNSUPPORTED("A14006", "不支持的收藏目标类型"),
-
     TARGET_NOT_FOUND("A14007", "收藏目标不存在或暂不可收藏"),
 
     INVALID_FOLDER_SORT("A14008", "收藏夹排序列表不合法");
@@ -30,7 +28,7 @@ public enum FavoriteErrorCode implements ErrorCode {
 
     private final String message;
 
-    FavoriteErrorCode(String code, String message) {
+    FavoriteErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

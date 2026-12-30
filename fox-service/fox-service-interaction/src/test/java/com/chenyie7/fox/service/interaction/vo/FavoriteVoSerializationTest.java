@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.chenyie7.fox.framework.config.JacksonConfig;
-import com.chenyie7.fox.service.interaction.enums.FavoriteVisibility;
+import com.chenyie7.fox.service.interaction.enums.FavoriteVisibilityEnum;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,7 +24,7 @@ class FavoriteVoSerializationTest {
         FavoriteFolderVO folder = FavoriteFolderVO.builder()
                 .folderId(927309179838791681L)
                 .name("默认收藏夹")
-                .visibility(FavoriteVisibility.PRIVATE)
+                .visibility(FavoriteVisibilityEnum.PRIVATE)
                 .defaultFlag(true)
                 .sortOrder(0)
                 .itemCount(3L)

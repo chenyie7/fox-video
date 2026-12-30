@@ -36,15 +36,15 @@ public class PageQuery {
     /**
      * 页码，从 1 开始
      */
-    @Min(value = 1, message = "页码最小为 1")
+    @Min(value = 1)
     @Schema(description = "页码，从 1 开始，默认 1", example = "1", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer pageNum;
 
     /**
      * 每页条数
      */
-    @Min(value = 1, message = "每页条数最小为 1")
-    @Max(value = MAX_PAGE_SIZE, message = "每页条数最大为 100")
+    @Min(value = 1)
+    @Max(value = MAX_PAGE_SIZE)
     @Schema(description = "每页条数，默认 20，最大 100", example = "20", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer pageSize;
 

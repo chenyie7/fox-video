@@ -1,7 +1,7 @@
 package com.chenyie7.fox.service.admin.security;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.admin.service.AdminPermissionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -46,7 +46,7 @@ public class AdminAccessGuard {
      */
     public void requireCurrentSuperAdmin() {
         if (!isCurrentSuperAdmin()) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "仅超级管理员可执行该操作");
+            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "仅超级管理员可执行该操作");
         }
     }
 
@@ -55,7 +55,7 @@ public class AdminAccessGuard {
      */
     public void requireCanOperateAdmin(Long targetAdminId) {
         if (!isCurrentSuperAdmin() && isSuperAdmin(targetAdminId)) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "无权操作超级管理员账号");
+            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权操作超级管理员账号");
         }
     }
 }

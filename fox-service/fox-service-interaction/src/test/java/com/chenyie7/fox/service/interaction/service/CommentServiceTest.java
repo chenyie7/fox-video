@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.api.CommentTargetResolver;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
@@ -26,7 +26,7 @@ import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.RootCommentQuery;
 import com.chenyie7.fox.service.interaction.entity.Comment;
-import com.chenyie7.fox.service.interaction.exception.CommentErrorCode;
+import com.chenyie7.fox.service.interaction.exception.CommentErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.CommentMapper;
 import com.chenyie7.fox.service.interaction.vo.ReplyCommentVO;
 import com.chenyie7.fox.service.interaction.vo.RootCommentVO;
@@ -140,7 +140,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.publish(1L, request));
 
-        assertEquals(CommentErrorCode.TARGET_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.TARGET_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
         verifyNoInteractions(userQueryApi);
     }
@@ -153,7 +153,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.publish(1L, publishRequest(VIDEO_ID, "hello")));
 
-        assertEquals(CommentErrorCode.TARGET_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.TARGET_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
     }
 
@@ -166,9 +166,9 @@ class CommentServiceTest {
         BizException longEx = assertThrows(BizException.class,
                 () -> commentService.publish(1L, publishRequest(VIDEO_ID, "a".repeat(1001))));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), nullEx.getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), blankEx.getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), longEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), nullEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), blankEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), longEx.getCode());
         verifyNoInteractions(targetResolverProvider, commentMapper, userQueryApi);
     }
 
@@ -177,7 +177,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.publish(1L, publishRequest(null, "hello")));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(commentMapper);
     }
 
@@ -330,7 +330,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "hi")));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(targetResolverProvider, userQueryApi);
         verify(commentMapper, never()).insert(any(Comment.class));
     }
@@ -344,7 +344,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "hi")));
 
-        assertEquals(CommentErrorCode.TARGET_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.TARGET_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
     }
 
@@ -355,7 +355,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "hi")));
 
-        assertEquals(CommentErrorCode.TARGET_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.TARGET_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
     }
 
@@ -367,7 +367,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, 150L, "hi")));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
     }
 
@@ -380,7 +380,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, 150L, "hi")));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
     }
 
@@ -392,7 +392,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, ROOT_ID, "hi")));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
     }
 
@@ -405,7 +405,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, 150L, "hi")));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
     }
 
@@ -417,7 +417,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "hi")));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).insert(any(Comment.class));
         verify(commentMapper, never()).incrementRootReplyCount(any());
         verifyNoInteractions(targetResolverProvider, userQueryApi);
@@ -432,9 +432,9 @@ class CommentServiceTest {
         BizException longEx = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "a".repeat(1001))));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), nullRootEx.getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), blankEx.getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), longEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), nullRootEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), blankEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), longEx.getCode());
         verifyNoInteractions(commentMapper);
     }
 
@@ -532,7 +532,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, ROOT_ID));
 
-        assertEquals(CommentErrorCode.NO_PERMISSION.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.NO_PERMISSION.getCode(), ex.getCode());
         verify(commentMapper, never()).deleteRootWithReplies(any());
     }
 
@@ -543,7 +543,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, ROOT_ID));
 
-        assertEquals(CommentErrorCode.NO_PERMISSION.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.NO_PERMISSION.getCode(), ex.getCode());
         verify(commentMapper, never()).deleteRootWithReplies(any());
     }
 
@@ -556,7 +556,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, ROOT_ID));
 
-        assertEquals(CommentErrorCode.NO_PERMISSION.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.NO_PERMISSION.getCode(), ex.getCode());
     }
 
     @Test
@@ -565,7 +565,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, ROOT_ID));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(targetResolverProvider);
     }
 
@@ -573,7 +573,7 @@ class CommentServiceTest {
     void shouldRejectNullCommentIdWhenDeleting() {
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, null));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(commentMapper);
     }
 
@@ -608,7 +608,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, REPLY_ID));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).deleteReply(any());
     }
 
@@ -622,7 +622,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, REPLY_ID));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).deleteReply(any());
     }
 
@@ -634,7 +634,7 @@ class CommentServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> commentService.delete(1L, ROOT_ID));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
     }
 
     // ---------- listRoots ----------
@@ -758,7 +758,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.listRoots(rootQuery(null, 1, 20)));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(commentMapper);
     }
 
@@ -815,7 +815,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.listReplies(replyQuery(ROOT_ID, 1, 20)));
 
-        assertEquals(CommentErrorCode.COMMENT_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(CommentErrorCodeEnum.COMMENT_NOT_FOUND.getCode(), ex.getCode());
         verify(commentMapper, never()).selectReplyPage(any(), any());
         verifyNoInteractions(userQueryApi);
     }
@@ -852,7 +852,7 @@ class CommentServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.listReplies(replyQuery(null, 1, 20)));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(commentMapper);
     }
 

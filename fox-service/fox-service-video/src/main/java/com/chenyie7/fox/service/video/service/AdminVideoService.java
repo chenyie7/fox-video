@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.video.constant.VideoConstants;
@@ -15,7 +15,7 @@ import com.chenyie7.fox.service.video.dto.AdminVideoQuery;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.entity.VideoReviewLog;
 import com.chenyie7.fox.service.video.entity.VideoTag;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;
 import com.chenyie7.fox.service.video.mapper.VideoReviewLogMapper;
 import com.chenyie7.fox.service.video.mapper.VideoTagMapper;
@@ -108,11 +108,11 @@ public class AdminVideoService {
      */
     public AdminVideoDetailVO detail(Long videoId) {
         if (videoId == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         Video video = videoMapper.selectById(videoId);
         if (video == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         AdminVideoDetailVO vo = new AdminVideoDetailVO();
         vo.setVideoId(video.getId());
@@ -158,7 +158,7 @@ public class AdminVideoService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void reject(Long adminId, Long videoId, Integer version, String reason) {
-        String normalizedReason = normalizeReason(reason, VideoErrorCode.VIDEO_REJECT_REASON_REQUIRED, "驳回理由");
+        String normalizedReason = normalizeReason(reason, VideoErrorCodeEnum.VIDEO_REJECT_REASON_REQUIRED);
         executeReview(adminId, videoId, version, VideoStatus.PENDING_REVIEW, VideoStatus.REJECTED,
                 normalizedReason, false, VideoReviewAction.REJECT);
     }
@@ -168,8 +168,7 @@ public class AdminVideoService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void takedown(Long adminId, Long videoId, Integer version, String reason) {
-        String normalizedReason = normalizeReason(reason,
-                VideoErrorCode.VIDEO_TAKEDOWN_REASON_REQUIRED, "下架原因");
+        String normalizedReason = normalizeReason(reason, VideoErrorCodeEnum.VIDEO_TAKEDOWN_REASON_REQUIRED);
         executeReview(adminId, videoId, version, VideoStatus.APPROVED, VideoStatus.TAKEN_DOWN,
                 normalizedReason, false, VideoReviewAction.TAKEDOWN);
     }
@@ -186,10 +185,10 @@ public class AdminVideoService {
     private void executeReview(Long adminId, Long videoId, Integer version, int expectedStatus, int targetStatus,
                                String rejectReason, boolean updatePublishTime, int action) {
         if (videoId == null) {
-            throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
         }
         if (version == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "版本号不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime publishTime = updatePublishTime ? now : null;
@@ -198,9 +197,9 @@ public class AdminVideoService {
         if (updated == 0) {
             Video latest = videoMapper.selectById(videoId);
             if (latest == null) {
-                throw new BizException(VideoErrorCode.VIDEO_NOT_FOUND);
+                throw new BizException(VideoErrorCodeEnum.VIDEO_NOT_FOUND);
             }
-            throw new BizException(VideoErrorCode.VIDEO_VERSION_CONFLICT);
+            throw new BizException(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT);
         }
         VideoReviewLog reviewLog = new VideoReviewLog();
         reviewLog.setVideoId(videoId);
@@ -211,7 +210,7 @@ public class AdminVideoService {
         reviewLogMapper.insert(reviewLog);
     }
 
-    private String normalizeReason(String reason, VideoErrorCode requiredCode, String fieldName) {
+    private String normalizeReason(String reason, VideoErrorCodeEnum requiredCode) {
         if (reason == null) {
             throw new BizException(requiredCode);
         }
@@ -220,7 +219,7 @@ public class AdminVideoService {
             throw new BizException(requiredCode);
         }
         if (trimmed.length() > MAX_REASON_LENGTH) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, fieldName + "长度不能超过 500 字");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         return trimmed;
     }

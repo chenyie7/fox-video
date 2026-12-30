@@ -23,7 +23,7 @@ public class VideoUpdateRequest {
     /**
      * 稿件 ID
      */
-    @NotNull(message = "稿件ID不能为空")
+    @NotNull
     @Schema(description = "稿件 ID，须为当前登录用户名下稿件，已下架稿件不可编辑",
             example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long videoId;
@@ -31,7 +31,7 @@ public class VideoUpdateRequest {
     /**
      * 标题最终值
      */
-    @Size(max = 100, message = "标题长度不能超过 100 位")
+    @Size(max = 100)
     @Schema(description = "标题最终值（覆盖原值），可为空，最长 100 字",
             example = "更新后的标题", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String title;
@@ -39,7 +39,7 @@ public class VideoUpdateRequest {
     /**
      * 简介最终值
      */
-    @Size(max = 2000, message = "简介长度不能超过 2000 位")
+    @Size(max = 2000)
     @Schema(description = "简介最终值（覆盖原值），可为空，最长 2000 字",
             example = "更新后的简介", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String intro;

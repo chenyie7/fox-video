@@ -15,7 +15,7 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.interaction.dto.CoinGiveRequest;
 import com.chenyie7.fox.service.interaction.dto.CoinLedgerQuery;
-import com.chenyie7.fox.service.interaction.exception.CoinErrorCode;
+import com.chenyie7.fox.service.interaction.exception.CoinErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.service.CoinService;
 import com.chenyie7.fox.service.interaction.vo.CoinAccountVO;
 import com.chenyie7.fox.service.interaction.vo.CoinGiveVO;
@@ -122,7 +122,7 @@ class CoinControllerTest {
     void shouldReturnBizErrorCodeWhenGiveCoinFails() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(coinService.giveCoin(eq(USER_ID), any(CoinGiveRequest.class)))
-                .thenThrow(new BizException(CoinErrorCode.COIN_LIMIT_EXCEEDED));
+                .thenThrow(new BizException(CoinErrorCodeEnum.COIN_LIMIT_EXCEEDED));
 
         mockMvc.perform(post("/api/coin/give").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"VIDEO\",\"targetId\":100,\"coinAmount\":1}"))

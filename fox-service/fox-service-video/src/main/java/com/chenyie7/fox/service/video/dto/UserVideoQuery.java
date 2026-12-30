@@ -22,7 +22,7 @@ public class UserVideoQuery extends PageQuery {
     /**
      * 目标用户 ID
      */
-    @NotNull(message = "用户ID不能为空")
+    @NotNull
     @Schema(description = "目标用户 ID，仅返回该用户已通过的稿件", example = "10002", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long userId;
 }

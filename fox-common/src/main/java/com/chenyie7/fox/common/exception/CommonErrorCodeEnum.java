@@ -3,7 +3,7 @@ package com.chenyie7.fox.common.exception;
 /**
  * 通用错误码。
  */
-public enum CommonErrorCode implements ErrorCode {
+public enum CommonErrorCodeEnum implements ErrorCode {
 
     SUCCESS("00000", "成功"),
 
@@ -25,7 +25,7 @@ public enum CommonErrorCode implements ErrorCode {
     private final String code;
     private final String message;
 
-    CommonErrorCode(String code, String message) {
+    CommonErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

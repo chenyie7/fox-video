@@ -17,7 +17,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.framework.util.RedisUtils;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
@@ -37,7 +37,7 @@ import org.mockito.InOrder;
  */
 class LikeCacheTest {
 
-    private static final LikeTargetType TYPE = LikeTargetType.VIDEO;
+    private static final LikeTargetTypeEnum TYPE = LikeTargetTypeEnum.VIDEO;
     private static final Long USER_ID = 7L;
     private static final Long TARGET_ID = 123L;
     private static final String COUNT_KEY = "fox:like:count:VIDEO:123";

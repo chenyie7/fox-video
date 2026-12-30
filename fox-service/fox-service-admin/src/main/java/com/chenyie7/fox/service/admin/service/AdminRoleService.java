@@ -3,7 +3,7 @@ package com.chenyie7.fox.service.admin.service;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.dto.RoleAssignMenuRequest;
 import com.chenyie7.fox.service.admin.dto.RoleCreateRequest;
@@ -12,7 +12,7 @@ import com.chenyie7.fox.service.admin.entity.AdminRole;
 import com.chenyie7.fox.service.admin.entity.Menu;
 import com.chenyie7.fox.service.admin.entity.Role;
 import com.chenyie7.fox.service.admin.entity.RoleMenu;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.mapper.AdminRoleMapper;
 import com.chenyie7.fox.service.admin.mapper.MenuMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMapper;
@@ -102,22 +102,22 @@ public class AdminRoleService {
     public RoleVO create(RoleCreateRequest request) {
         String roleCode = request.getRoleCode().trim();
         if (roleCode.isEmpty()) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "角色编码不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         if (!roleCode.matches(AdminConstants.ROLE_CODE_REGEX)) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "角色编码格式不正确");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         String roleName = request.getRoleName().trim();
         if (roleName.isEmpty()) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "角色名称不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         if (AdminConstants.SUPER_ADMIN_ROLE_CODE.equals(roleCode)) {
-            throw new BizException(AdminErrorCode.ROLE_CODE_EXISTS);
+            throw new BizException(AdminErrorCodeEnum.ROLE_CODE_EXISTS);
         }
         Role existing = roleMapper.selectOne(Wrappers.<Role>lambdaQuery()
                 .eq(Role::getRoleCode, roleCode));
         if (existing != null) {
-            throw new BizException(AdminErrorCode.ROLE_CODE_EXISTS);
+            throw new BizException(AdminErrorCodeEnum.ROLE_CODE_EXISTS);
         }
         List<Long> menuIds = distinctMenuIds(request.getMenuIds());
         Map<Long, Menu> menus = loadAndValidateMenus(menuIds);
@@ -152,7 +152,7 @@ public class AdminRoleService {
         if (request.getRoleName() != null) {
             String roleName = request.getRoleName().trim();
             if (roleName.isEmpty()) {
-                throw new BizException(CommonErrorCode.BAD_REQUEST, "角色名称不能为空");
+                throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
             }
             role.setRoleName(roleName);
             update.setRoleName(roleName);
@@ -199,7 +199,7 @@ public class AdminRoleService {
         Long assigned = adminRoleMapper.selectCount(Wrappers.<AdminRole>lambdaQuery()
                 .eq(AdminRole::getRoleId, id));
         if (assigned != null && assigned > 0) {
-            throw new BizException(AdminErrorCode.ROLE_IN_USE);
+            throw new BizException(AdminErrorCodeEnum.ROLE_IN_USE);
         }
         roleMenuMapper.delete(Wrappers.<RoleMenu>lambdaQuery()
                 .eq(RoleMenu::getRoleId, id));
@@ -247,11 +247,11 @@ public class AdminRoleService {
 
     private Role requireRole(Long id) {
         if (id == null) {
-            throw new BizException(AdminErrorCode.ROLE_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.ROLE_NOT_FOUND);
         }
         Role role = roleMapper.selectById(id);
         if (role == null) {
-            throw new BizException(AdminErrorCode.ROLE_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.ROLE_NOT_FOUND);
         }
         return role;
     }
@@ -259,7 +259,7 @@ public class AdminRoleService {
     private void requireNotBuiltin(Role role) {
         boolean builtin = role.getIsBuiltin() != null && role.getIsBuiltin() == AdminConstants.BUILTIN;
         if (builtin || AdminConstants.SUPER_ADMIN_ROLE_CODE.equals(role.getRoleCode())) {
-            throw new BizException(AdminErrorCode.ROLE_BUILTIN);
+            throw new BizException(AdminErrorCodeEnum.ROLE_BUILTIN);
         }
     }
 
@@ -268,13 +268,12 @@ public class AdminRoleService {
             return Collections.emptyList();
         }
         if (menuIds.size() > AdminConstants.MAX_BATCH_SIZE) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST,
-                    "菜单数量不能超过 " + AdminConstants.MAX_BATCH_SIZE + " 个");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Set<Long> distinct = new LinkedHashSet<>(menuIds.size());
         for (Long menuId : menuIds) {
             if (menuId == null) {
-                throw new BizException(AdminErrorCode.MENU_NOT_FOUND);
+                throw new BizException(AdminErrorCodeEnum.MENU_NOT_FOUND);
             }
             distinct.add(menuId);
         }
@@ -296,7 +295,7 @@ public class AdminRoleService {
         }
         for (Long menuId : menuIds) {
             if (!menuMap.containsKey(menuId)) {
-                throw new BizException(AdminErrorCode.MENU_NOT_FOUND);
+                throw new BizException(AdminErrorCodeEnum.MENU_NOT_FOUND);
             }
         }
         return menuMap;
@@ -314,7 +313,7 @@ public class AdminRoleService {
         for (Menu menu : menus.values()) {
             String perm = menu.getPerms();
             if (perm != null && !perm.trim().isEmpty() && !ownedPerms.contains(perm.trim())) {
-                throw new BizException(CommonErrorCode.FORBIDDEN, "无权授予未拥有的权限: " + perm.trim());
+                throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权授予未拥有的权限: " + perm.trim());
             }
         }
     }

@@ -3,7 +3,7 @@ package com.chenyie7.fox.service.file.api;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.file.constant.FileUploadStatus;
 import com.chenyie7.fox.service.file.entity.FileUploadTask;
-import com.chenyie7.fox.service.file.exception.FileErrorCode;
+import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
 import com.chenyie7.fox.service.file.mapper.FileUploadTaskMapper;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -25,17 +25,17 @@ public class FileApiImpl implements FileApi {
     @Override
     public CompletedFileVO getCompletedFile(Long userId, String fileNo, String scene) {
         if (userId == null || !StringUtils.hasText(fileNo)) {
-            throw new BizException(FileErrorCode.FILE_NOT_FOUND);
+            throw new BizException(FileErrorCodeEnum.FILE_NOT_FOUND);
         }
         FileUploadTask task = taskMapper.selectByFileNo(fileNo.trim());
         if (task == null || !Objects.equals(task.getUserId(), userId)) {
-            throw new BizException(FileErrorCode.FILE_NOT_FOUND);
+            throw new BizException(FileErrorCodeEnum.FILE_NOT_FOUND);
         }
         if (scene == null || !Objects.equals(scene, task.getScene())) {
-            throw new BizException(FileErrorCode.SCENE_MISMATCH);
+            throw new BizException(FileErrorCodeEnum.SCENE_MISMATCH);
         }
         if (task.getStatus() == null || task.getStatus() != FileUploadStatus.COMPLETED) {
-            throw new BizException(FileErrorCode.FILE_NOT_COMPLETED);
+            throw new BizException(FileErrorCodeEnum.FILE_NOT_COMPLETED);
         }
         CompletedFileVO vo = new CompletedFileVO();
         vo.setFileNo(task.getFileNo());

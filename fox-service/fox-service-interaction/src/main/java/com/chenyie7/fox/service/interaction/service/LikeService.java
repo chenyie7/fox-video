@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.interaction.service;
 
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 
 /**
@@ -18,7 +19,7 @@ public interface LikeService {
      * @param targetId   目标 ID
      * @return 点赞后的状态与点赞数
      */
-    LikeStatusVO like(Long userId, String targetType, Long targetId);
+    LikeStatusVO like(Long userId, LikeTargetTypeEnum targetType, Long targetId);
 
     /**
      * 取消点赞：未点赞时取消幂等成功，计数不出现负数。
@@ -28,7 +29,7 @@ public interface LikeService {
      * @param targetId   目标 ID
      * @return 取消后的状态与点赞数
      */
-    LikeStatusVO unlike(Long userId, String targetType, Long targetId);
+    LikeStatusVO unlike(Long userId, LikeTargetTypeEnum targetType, Long targetId);
 
     /**
      * 查询当前用户对目标的点赞状态与点赞数。
@@ -38,5 +39,5 @@ public interface LikeService {
      * @param targetId   目标 ID
      * @return 点赞状态与点赞数
      */
-    LikeStatusVO status(Long userId, String targetType, Long targetId);
+    LikeStatusVO status(Long userId, LikeTargetTypeEnum targetType, Long targetId);
 }

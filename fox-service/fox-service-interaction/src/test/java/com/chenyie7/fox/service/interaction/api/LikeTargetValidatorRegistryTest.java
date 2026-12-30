@@ -8,8 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
-import com.chenyie7.fox.service.interaction.exception.LikeErrorCode;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
@@ -27,33 +27,33 @@ class LikeTargetValidatorRegistryTest {
 
     @Test
     void shouldReturnRegisteredValidatorWhenTargetTypeSupported() {
-        LikeTargetValidator validator = validator(LikeTargetType.VIDEO);
+        LikeTargetValidator validator = validator(LikeTargetTypeEnum.VIDEO);
         LikeTargetValidatorRegistry registry = new LikeTargetValidatorRegistry(List.of(validator));
 
-        assertSame(validator, registry.require(LikeTargetType.VIDEO));
+        assertSame(validator, registry.require(LikeTargetTypeEnum.VIDEO));
     }
 
     @Test
     void shouldThrowTargetTypeNotSupportedWhenValidatorMissing() {
         LikeTargetValidatorRegistry registry = new LikeTargetValidatorRegistry(Collections.emptyList());
 
-        BizException ex = assertThrows(BizException.class, () -> registry.require(LikeTargetType.VIDEO));
+        BizException ex = assertThrows(BizException.class, () -> registry.require(LikeTargetTypeEnum.VIDEO));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
     }
 
     @Test
     void shouldThrowTargetTypeNotSupportedWhenTargetTypeNull() {
-        LikeTargetValidatorRegistry registry = new LikeTargetValidatorRegistry(List.of(validator(LikeTargetType.VIDEO)));
+        LikeTargetValidatorRegistry registry = new LikeTargetValidatorRegistry(List.of(validator(LikeTargetTypeEnum.VIDEO)));
 
         BizException ex = assertThrows(BizException.class, () -> registry.require(null));
 
-        assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
     }
 
     @Test
     void shouldThrowIllegalStateWhenDuplicateValidatorRegisteredForSameType() {
-        List<LikeTargetValidator> validators = List.of(validator(LikeTargetType.VIDEO), validator(LikeTargetType.VIDEO));
+        List<LikeTargetValidator> validators = List.of(validator(LikeTargetTypeEnum.VIDEO), validator(LikeTargetTypeEnum.VIDEO));
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> new LikeTargetValidatorRegistry(validators));
@@ -71,25 +71,25 @@ class LikeTargetValidatorRegistryTest {
 
     @Test
     void shouldIgnoreNullValidatorAndAcceptNullList() {
-        LikeTargetValidator validator = validator(LikeTargetType.VIDEO);
+        LikeTargetValidator validator = validator(LikeTargetTypeEnum.VIDEO);
         LikeTargetValidatorRegistry registry = new LikeTargetValidatorRegistry(
                 java.util.Arrays.asList(null, validator));
 
-        assertSame(validator, registry.require(LikeTargetType.VIDEO));
+        assertSame(validator, registry.require(LikeTargetTypeEnum.VIDEO));
         LikeTargetValidatorRegistry emptyRegistry = new LikeTargetValidatorRegistry((List<LikeTargetValidator>) null);
-        assertThrows(BizException.class, () -> emptyRegistry.require(LikeTargetType.VIDEO));
+        assertThrows(BizException.class, () -> emptyRegistry.require(LikeTargetTypeEnum.VIDEO));
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void shouldDiscoverValidatorsFromObjectProvider() {
-        LikeTargetValidator validator = validator(LikeTargetType.VIDEO);
+        LikeTargetValidator validator = validator(LikeTargetTypeEnum.VIDEO);
         ObjectProvider<LikeTargetValidator> provider = mock(ObjectProvider.class);
         when(provider.orderedStream()).thenReturn(Stream.of(validator));
 
         LikeTargetValidatorRegistry registry = new LikeTargetValidatorRegistry(provider);
 
-        assertSame(validator, registry.require(LikeTargetType.VIDEO));
+        assertSame(validator, registry.require(LikeTargetTypeEnum.VIDEO));
     }
 
     @Test
@@ -99,15 +99,15 @@ class LikeTargetValidatorRegistryTest {
             context.refresh();
 
             LikeTargetValidatorRegistry registry = context.getBean(LikeTargetValidatorRegistry.class);
-            BizException ex = assertThrows(BizException.class, () -> registry.require(LikeTargetType.VIDEO));
-            assertEquals(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
+            BizException ex = assertThrows(BizException.class, () -> registry.require(LikeTargetTypeEnum.VIDEO));
+            assertEquals(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED.getCode(), ex.getCode());
         }
     }
 
-    private LikeTargetValidator validator(LikeTargetType targetType) {
+    private LikeTargetValidator validator(LikeTargetTypeEnum targetType) {
         return new LikeTargetValidator() {
             @Override
-            public LikeTargetType targetType() {
+            public LikeTargetTypeEnum targetType() {
                 return targetType;
             }
 

@@ -21,7 +21,7 @@ import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.RootCommentQuery;
-import com.chenyie7.fox.service.interaction.exception.CommentErrorCode;
+import com.chenyie7.fox.service.interaction.exception.CommentErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.service.CommentService;
 import com.chenyie7.fox.service.interaction.vo.ReplyCommentVO;
 import com.chenyie7.fox.service.interaction.vo.RootCommentVO;
@@ -127,7 +127,7 @@ class CommentControllerTest {
     void shouldReturnTargetNotFoundWhenPublishRejectedByService() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
         when(commentService.publish(eq(USER_ID), any(PublishCommentRequest.class)))
-                .thenThrow(new BizException(CommentErrorCode.TARGET_NOT_FOUND));
+                .thenThrow(new BizException(CommentErrorCodeEnum.TARGET_NOT_FOUND));
 
         mockMvc.perform(post("/api/comment/publish").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"videoId\":123,\"content\":\"hello\"}"))
@@ -243,7 +243,7 @@ class CommentControllerTest {
     @Test
     void shouldReturnNoPermissionWhenDeleteRejectedByService() throws Exception {
         when(currentUserProvider.getUserId()).thenReturn(USER_ID);
-        doThrow(new BizException(CommentErrorCode.NO_PERMISSION))
+        doThrow(new BizException(CommentErrorCodeEnum.NO_PERMISSION))
                 .when(commentService).delete(USER_ID, 456L);
 
         mockMvc.perform(post("/api/comment/delete").contentType(MediaType.APPLICATION_JSON)
@@ -364,7 +364,7 @@ class CommentControllerTest {
     @Test
     void shouldReturnCommentNotFoundWhenReplyListRootMissing() throws Exception {
         when(commentService.listReplies(any(ReplyCommentQuery.class)))
-                .thenThrow(new BizException(CommentErrorCode.COMMENT_NOT_FOUND));
+                .thenThrow(new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND));
 
         mockMvc.perform(get("/api/comment/reply/list").param("rootId", "456"))
                 .andExpect(jsonPath("$.code").value("A14201"));

@@ -12,11 +12,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.dto.FavoriteAddRequest;
 import com.chenyie7.fox.service.interaction.dto.FavoriteRemoveRequest;
 import com.chenyie7.fox.service.interaction.entity.FavoriteFolder;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
-import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCode;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteFolderMapper;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.vo.FavoriteStatusVO;
@@ -78,7 +79,7 @@ class FavoriteServiceTest {
     @Test
     void shouldAddToDefaultFolderWhenFolderIdsMissing() {
         FavoriteFolder defaultFolder = folder(DEFAULT_FOLDER_ID, USER_ID);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(defaultFolder);
         when(itemMapper.selectFolderIdsByUserAndTarget(USER_ID, 1, TARGET_ID))
                 .thenReturn(Collections.emptyList(), Collections.singletonList(DEFAULT_FOLDER_ID));
@@ -94,13 +95,13 @@ class FavoriteServiceTest {
         assertEquals(3L, result.getFavoriteCount());
         assertEquals(Collections.singletonList(DEFAULT_FOLDER_ID), result.getFolderIds());
         verify(itemMapper).insertIgnore(777L, DEFAULT_FOLDER_ID, USER_ID, 1, TARGET_ID);
-        verify(countService).evictAfterCommit(FavoriteTargetType.VIDEO, TARGET_ID);
+        verify(countService).evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
     void shouldAddToEmptyFolderListAsDefaultFolder() {
         FavoriteFolder defaultFolder = folder(DEFAULT_FOLDER_ID, USER_ID);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(defaultFolder);
         when(itemMapper.selectFolderIdsByUserAndTarget(USER_ID, 1, TARGET_ID))
                 .thenReturn(Collections.emptyList(), Collections.singletonList(DEFAULT_FOLDER_ID));
@@ -120,7 +121,7 @@ class FavoriteServiceTest {
     void shouldAddToMultipleFoldersSortedAndDeduplicated() {
         FavoriteFolder folder20 = folder(20L, USER_ID);
         FavoriteFolder folder30 = folder(30L, USER_ID);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(folderMapper.selectByIdsForUpdate(Arrays.asList(20L, 30L)))
                 .thenReturn(Arrays.asList(folder20, folder30));
@@ -143,7 +144,7 @@ class FavoriteServiceTest {
     @Test
     void shouldBeIdempotentAndSkipInsertWhenTargetAlreadyInFolder() {
         FavoriteFolder folder20 = folder(20L, USER_ID);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(folderMapper.selectByIdsForUpdate(Collections.singletonList(20L)))
                 .thenReturn(Collections.singletonList(folder20));
@@ -159,13 +160,13 @@ class FavoriteServiceTest {
         verify(itemMapper, never()).countByFolder(20L);
         verify(itemMapper, never()).insertIgnore(any(), any(), any(), any(), any());
         verifyNoInteractions(snowflakeId);
-        verify(countService).evictAfterCommit(FavoriteTargetType.VIDEO, TARGET_ID);
+        verify(countService).evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
     void shouldRejectWhenFolderItemLimitReached() {
         FavoriteFolder folder20 = folder(20L, USER_ID);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(folderMapper.selectByIdsForUpdate(Collections.singletonList(20L)))
                 .thenReturn(Collections.singletonList(folder20));
@@ -175,7 +176,7 @@ class FavoriteServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, addRequest(TARGET_ID, Collections.singletonList(20L))));
 
-        assertEquals(FavoriteErrorCode.FOLDER_ITEM_LIMIT_EXCEEDED.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_ITEM_LIMIT_EXCEEDED.getCode(), ex.getCode());
         verify(itemMapper, never()).insertIgnore(any(), any(), any(), any(), any());
         verifyNoInteractions(countService);
     }
@@ -183,7 +184,7 @@ class FavoriteServiceTest {
     @Test
     void shouldAllowAddWhenFolderHasNineHundredNinetyNineItems() {
         FavoriteFolder folder20 = folder(20L, USER_ID);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(folderMapper.selectByIdsForUpdate(Collections.singletonList(20L)))
                 .thenReturn(Collections.singletonList(folder20));
@@ -202,24 +203,24 @@ class FavoriteServiceTest {
 
     @Test
     void shouldRejectAddWhenTargetValidatorRejectsTarget() {
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(false);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(false);
 
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, addRequest(TARGET_ID, null)));
 
-        assertEquals(FavoriteErrorCode.TARGET_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.TARGET_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(folderService, folderMapper, itemMapper, countService, snowflakeId);
     }
 
     @Test
-    void shouldRejectAddWhenTargetTypeUnsupported() {
+    void shouldRejectAddWhenTargetTypeNull() {
         FavoriteAddRequest request = addRequest(TARGET_ID, null);
-        request.setTargetType("AUDIO");
+        request.setTargetType(null);
 
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, request));
 
-        assertEquals(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(validatorRegistry, folderService, itemMapper);
     }
 
@@ -230,7 +231,7 @@ class FavoriteServiceTest {
         BizException nullTarget = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, addRequest(null, null)));
 
-        assertEquals(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED.getCode(), nullRequest.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), nullRequest.getCode());
         assertEquals("A10000", nullTarget.getCode());
         verifyNoInteractions(validatorRegistry, folderService);
     }
@@ -238,7 +239,7 @@ class FavoriteServiceTest {
     @Test
     void shouldRejectAddWhenFolderNotOwnedOrMissing() {
         FavoriteFolder otherUserFolder = folder(20L, 2L);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(folderMapper.selectByIdsForUpdate(Collections.singletonList(20L)))
                 .thenReturn(Collections.singletonList(otherUserFolder));
@@ -246,14 +247,14 @@ class FavoriteServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, addRequest(TARGET_ID, Collections.singletonList(20L))));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(itemMapper, countService);
     }
 
     @Test
     void shouldRejectAddWhenSomeFoldersMissing() {
         FavoriteFolder folder20 = folder(20L, USER_ID);
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(folderMapper.selectByIdsForUpdate(Arrays.asList(20L, 30L)))
                 .thenReturn(Collections.singletonList(folder20));
@@ -261,25 +262,25 @@ class FavoriteServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, addRequest(TARGET_ID, Arrays.asList(20L, 30L))));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(itemMapper);
     }
 
     @Test
     void shouldRejectAddWhenLockReturnsNull() {
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(folderMapper.selectByIdsForUpdate(Collections.singletonList(20L))).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.addFavorite(USER_ID, addRequest(TARGET_ID, Collections.singletonList(20L))));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
     void shouldRejectAddWhenFolderIdsExceedFolderLimit() {
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
 
         BizException ex = assertThrows(BizException.class,
@@ -292,7 +293,7 @@ class FavoriteServiceTest {
 
     @Test
     void shouldRejectAddWhenFolderIdsContainsNull() {
-        when(validatorRegistry.isFavoritable(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(true);
+        when(validatorRegistry.isFavoritable(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(true);
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
 
         BizException ex = assertThrows(BizException.class,
@@ -319,7 +320,7 @@ class FavoriteServiceTest {
         verify(itemMapper).logicalDeleteByUserAndTarget(USER_ID, 1, TARGET_ID);
         verify(folderMapper, never()).selectByIdsForUpdate(any());
         verifyNoInteractions(validatorRegistry);
-        verify(countService).evictAfterCommit(FavoriteTargetType.VIDEO, TARGET_ID);
+        verify(countService).evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, TARGET_ID);
     }
 
     @Test
@@ -378,19 +379,19 @@ class FavoriteServiceTest {
                 () -> favoriteService.removeFavorite(USER_ID,
                         removeRequest(TARGET_ID, Collections.singletonList(20L))));
 
-        assertEquals(FavoriteErrorCode.FOLDER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(itemMapper, countService);
     }
 
     @Test
-    void shouldRejectRemoveWhenTargetTypeUnsupported() {
+    void shouldRejectRemoveWhenTargetTypeNull() {
         FavoriteRemoveRequest request = removeRequest(TARGET_ID, null);
-        request.setTargetType("AUDIO");
+        request.setTargetType(null);
 
         BizException ex = assertThrows(BizException.class,
                 () -> favoriteService.removeFavorite(USER_ID, request));
 
-        assertEquals(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(folderService, itemMapper);
     }
 
@@ -401,7 +402,7 @@ class FavoriteServiceTest {
         BizException nullTarget = assertThrows(BizException.class,
                 () -> favoriteService.removeFavorite(USER_ID, removeRequest(null, null)));
 
-        assertEquals(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED.getCode(), nullRequest.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), nullRequest.getCode());
         assertEquals("A10000", nullTarget.getCode());
         verifyNoInteractions(folderService, itemMapper);
     }
@@ -437,9 +438,9 @@ class FavoriteServiceTest {
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(itemMapper.selectFolderIdsByUserAndTarget(USER_ID, 1, TARGET_ID))
                 .thenReturn(Arrays.asList(10L, 20L));
-        when(countService.getCount(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(8L);
+        when(countService.getCount(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(8L);
 
-        FavoriteStatusVO result = favoriteService.getStatus(USER_ID, "VIDEO", TARGET_ID);
+        FavoriteStatusVO result = favoriteService.getStatus(USER_ID, FavoriteTargetTypeEnum.VIDEO, TARGET_ID);
 
         assertTrue(result.isFavorited());
         assertEquals(8L, result.getFavoriteCount());
@@ -451,9 +452,9 @@ class FavoriteServiceTest {
     void shouldReturnNotFavoritedStatusWhenNoFoldersContainTarget() {
         when(folderService.ensureDefaultFolder(USER_ID)).thenReturn(folder(DEFAULT_FOLDER_ID, USER_ID));
         when(itemMapper.selectFolderIdsByUserAndTarget(USER_ID, 1, TARGET_ID)).thenReturn(null);
-        when(countService.getCount(FavoriteTargetType.VIDEO, TARGET_ID)).thenReturn(0L);
+        when(countService.getCount(FavoriteTargetTypeEnum.VIDEO, TARGET_ID)).thenReturn(0L);
 
-        FavoriteStatusVO result = favoriteService.getStatus(USER_ID, "VIDEO", TARGET_ID);
+        FavoriteStatusVO result = favoriteService.getStatus(USER_ID, FavoriteTargetTypeEnum.VIDEO, TARGET_ID);
 
         assertFalse(result.isFavorited());
         assertEquals(0L, result.getFavoriteCount());
@@ -461,18 +462,18 @@ class FavoriteServiceTest {
     }
 
     @Test
-    void shouldRejectStatusWhenTargetTypeUnsupported() {
+    void shouldRejectStatusWhenTargetTypeNull() {
         BizException ex = assertThrows(BizException.class,
-                () -> favoriteService.getStatus(USER_ID, "AUDIO", TARGET_ID));
+                () -> favoriteService.getStatus(USER_ID, null, TARGET_ID));
 
-        assertEquals(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(folderService, itemMapper, countService);
     }
 
     @Test
     void shouldRejectStatusWhenTargetIdNull() {
         BizException ex = assertThrows(BizException.class,
-                () -> favoriteService.getStatus(USER_ID, "VIDEO", null));
+                () -> favoriteService.getStatus(USER_ID, FavoriteTargetTypeEnum.VIDEO, null));
 
         assertEquals("A10000", ex.getCode());
         verifyNoInteractions(folderService, itemMapper, countService);
@@ -480,7 +481,7 @@ class FavoriteServiceTest {
 
     private static FavoriteAddRequest addRequest(Long targetId, List<Long> folderIds) {
         FavoriteAddRequest request = new FavoriteAddRequest();
-        request.setTargetType("VIDEO");
+        request.setTargetType(FavoriteTargetTypeEnum.VIDEO);
         request.setTargetId(targetId);
         request.setFolderIds(folderIds);
         return request;
@@ -488,7 +489,7 @@ class FavoriteServiceTest {
 
     private static FavoriteRemoveRequest removeRequest(Long targetId, List<Long> folderIds) {
         FavoriteRemoveRequest request = new FavoriteRemoveRequest();
-        request.setTargetType("VIDEO");
+        request.setTargetType(FavoriteTargetTypeEnum.VIDEO);
         request.setTargetId(targetId);
         request.setFolderIds(folderIds);
         return request;

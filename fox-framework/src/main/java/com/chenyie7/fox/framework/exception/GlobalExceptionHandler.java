@@ -4,17 +4,21 @@ import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.common.result.Result;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
+import org.springframework.validation.Errors;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -45,10 +49,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public Result<Void> handleMethodArgumentNotValid(MethodArgumentNotValidException e) {
-        String message = e.getBindingResult().getFieldErrors().stream()
-                .map(GlobalExceptionHandler::formatFieldError)
-                .collect(Collectors.joining("; "));
-        return Result.fail(CommonErrorCode.BAD_REQUEST, defaultIfBlank(message, CommonErrorCode.BAD_REQUEST.getMessage()));
+        log.warn("请求体参数校验失败: {}", describeBindingErrors(e.getBindingResult()));
+        return Result.fail(CommonErrorCodeEnum.BAD_REQUEST);
     }
 
     /**
@@ -56,10 +58,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BindException.class)
     public Result<Void> handleBindException(BindException e) {
-        String message = e.getBindingResult().getFieldErrors().stream()
-                .map(GlobalExceptionHandler::formatFieldError)
-                .collect(Collectors.joining("; "));
-        return Result.fail(CommonErrorCode.BAD_REQUEST, defaultIfBlank(message, CommonErrorCode.BAD_REQUEST.getMessage()));
+        log.warn("请求参数绑定校验失败: {}", describeBindingErrors(e.getBindingResult()));
+        return Result.fail(CommonErrorCodeEnum.BAD_REQUEST);
     }
 
     /**
@@ -67,11 +67,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(HandlerMethodValidationException.class)
     public Result<Void> handleHandlerMethodValidation(HandlerMethodValidationException e) {
-        String message = e.getAllErrors().stream()
-                .map(MessageSourceResolvable::getDefaultMessage)
-                .filter(msg -> msg != null && !msg.isBlank())
-                .collect(Collectors.joining("; "));
-        return Result.fail(CommonErrorCode.BAD_REQUEST, defaultIfBlank(message, CommonErrorCode.BAD_REQUEST.getMessage()));
+        log.warn("方法参数校验失败: {}", describeMethodValidationErrors(e));
+        return Result.fail(CommonErrorCodeEnum.BAD_REQUEST);
     }
 
     /**
@@ -79,10 +76,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(ConstraintViolationException.class)
     public Result<Void> handleConstraintViolation(ConstraintViolationException e) {
-        String message = e.getConstraintViolations().stream()
-                .map(GlobalExceptionHandler::formatConstraintViolation)
-                .collect(Collectors.joining("; "));
-        return Result.fail(CommonErrorCode.BAD_REQUEST, defaultIfBlank(message, CommonErrorCode.BAD_REQUEST.getMessage()));
+        log.warn("约束校验失败: {}", describeConstraintViolations(e));
+        return Result.fail(CommonErrorCodeEnum.BAD_REQUEST);
     }
 
     /**
@@ -90,7 +85,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public Result<Void> handleMissingParameter(MissingServletRequestParameterException e) {
-        return Result.fail(CommonErrorCode.BAD_REQUEST, "缺少请求参数: " + e.getParameterName());
+        log.warn("缺少必填请求参数: {}", e.getParameterName());
+        return Result.fail(CommonErrorCodeEnum.BAD_REQUEST);
     }
 
     /**
@@ -98,7 +94,10 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
-        return Result.fail(CommonErrorCode.BAD_REQUEST, "参数类型错误: " + e.getName());
+        Class<?> requiredType = e.getRequiredType();
+        log.warn("请求参数类型不匹配: {}，期望类型: {}", e.getName(),
+                requiredType == null ? "未知" : requiredType.getSimpleName());
+        return Result.fail(CommonErrorCodeEnum.BAD_REQUEST);
     }
 
     /**
@@ -106,7 +105,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public Result<Void> handleMessageNotReadable(HttpMessageNotReadableException e) {
-        return Result.fail(CommonErrorCode.BAD_REQUEST, "请求体格式错误");
+        log.warn("请求体解析失败: {}", e.getMostSpecificCause().getClass().getSimpleName());
+        return Result.fail(CommonErrorCodeEnum.BAD_REQUEST);
     }
 
     /**
@@ -114,7 +114,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public Result<Void> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
-        return Result.fail(CommonErrorCode.METHOD_NOT_ALLOWED, "请求方法不支持: " + e.getMethod());
+        return Result.fail(CommonErrorCodeEnum.METHOD_NOT_ALLOWED);
     }
 
     /**
@@ -122,7 +122,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     public Result<Void> handleNotFound(Exception e) {
-        return Result.fail(CommonErrorCode.NOT_FOUND);
+        return Result.fail(CommonErrorCodeEnum.NOT_FOUND);
     }
 
     /**
@@ -131,7 +131,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public Result<Void> handleDataIntegrityViolation(DataIntegrityViolationException e) {
         log.warn("数据约束冲突: {}", e.getMostSpecificCause().getMessage());
-        return Result.fail(CommonErrorCode.CONFLICT, "数据冲突或违反约束");
+        return Result.fail(CommonErrorCodeEnum.CONFLICT);
     }
 
     /**
@@ -139,7 +139,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NotLoginException.class)
     public Result<Void> handleNotLogin(NotLoginException e) {
-        return Result.fail(CommonErrorCode.UNAUTHORIZED);
+        return Result.fail(CommonErrorCodeEnum.UNAUTHORIZED);
     }
 
     /**
@@ -147,7 +147,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NotRoleException.class)
     public Result<Void> handleNotRole(NotRoleException e) {
-        return Result.fail(CommonErrorCode.FORBIDDEN);
+        return Result.fail(CommonErrorCodeEnum.FORBIDDEN);
     }
 
     /**
@@ -155,7 +155,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NotPermissionException.class)
     public Result<Void> handleNotPermission(NotPermissionException e) {
-        return Result.fail(CommonErrorCode.FORBIDDEN);
+        return Result.fail(CommonErrorCodeEnum.FORBIDDEN);
     }
 
     /**
@@ -164,18 +164,39 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public Result<Void> handleException(Exception e) {
         log.error("未捕获异常", e);
-        return Result.fail(CommonErrorCode.INTERNAL_ERROR);
+        return Result.fail(CommonErrorCodeEnum.INTERNAL_ERROR);
     }
 
-    private static String formatFieldError(FieldError error) {
-        return error.getField() + ": " + error.getDefaultMessage();
+    private static String describeBindingErrors(Errors errors) {
+        List<String> details = new ArrayList<>();
+        for (ObjectError error : errors.getAllErrors()) {
+            String field = error instanceof FieldError
+                    ? ((FieldError) error).getField() : error.getObjectName();
+            details.add(field + ":" + error.getCode());
+        }
+        return details.toString();
     }
 
-    private static String formatConstraintViolation(ConstraintViolation<?> violation) {
-        return violation.getPropertyPath() + ": " + violation.getMessage();
+    private static String describeMethodValidationErrors(HandlerMethodValidationException e) {
+        List<String> details = new ArrayList<>();
+        for (ParameterValidationResult result : e.getParameterValidationResults()) {
+            String name = result.getMethodParameter().getParameterName();
+            for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                String[] codes = error.getCodes();
+                String code = codes == null || codes.length == 0 ? "invalid" : codes[0];
+                details.add(name + ":" + code);
+            }
+        }
+        return details.toString();
     }
 
-    private static String defaultIfBlank(String value, String defaultValue) {
-        return value == null || value.isBlank() ? defaultValue : value;
+    private static String describeConstraintViolations(ConstraintViolationException e) {
+        List<String> details = new ArrayList<>();
+        for (ConstraintViolation<?> violation : e.getConstraintViolations()) {
+            String code = violation.getConstraintDescriptor().getAnnotation()
+                    .annotationType().getSimpleName();
+            details.add(violation.getPropertyPath() + ":" + code);
+        }
+        return details.toString();
     }
 }

@@ -2,7 +2,7 @@ package com.chenyie7.fox.service.interaction.service;
 
 import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.framework.util.RedisUtils;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.model.IdCount;
 import java.time.Duration;
@@ -65,7 +65,7 @@ public class FavoriteCountService {
     /**
      * 读取收藏数；缓存未命中时查库回填，Redis 异常降级为直接查库。
      */
-    public long getCount(FavoriteTargetType type, Long targetId) {
+    public long getCount(FavoriteTargetTypeEnum type, Long targetId) {
         if (type == null || targetId == null) {
             return 0L;
         }
@@ -82,7 +82,7 @@ public class FavoriteCountService {
     /**
      * 批量读取收藏数；逐项命中缓存，未命中的目标一次查库并分别回填缓存。
      */
-    public Map<Long, Long> getCounts(FavoriteTargetType type, Collection<Long> targetIds) {
+    public Map<Long, Long> getCounts(FavoriteTargetTypeEnum type, Collection<Long> targetIds) {
         Map<Long, Long> result = new LinkedHashMap<>();
         if (type == null || targetIds == null || targetIds.isEmpty()) {
             return result;
@@ -133,7 +133,7 @@ public class FavoriteCountService {
     /**
      * 立即删除目标收藏数缓存，Redis 异常只记 warn。
      */
-    public void evict(FavoriteTargetType type, Long targetId) {
+    public void evict(FavoriteTargetTypeEnum type, Long targetId) {
         if (type == null || targetId == null) {
             return;
         }
@@ -148,7 +148,7 @@ public class FavoriteCountService {
     /**
      * 事务提交后删除单个目标的收藏数缓存并延迟二次删除；无事务时立即执行。
      */
-    public void evictAfterCommit(FavoriteTargetType type, Long targetId) {
+    public void evictAfterCommit(FavoriteTargetTypeEnum type, Long targetId) {
         if (type == null || targetId == null) {
             return;
         }
@@ -161,7 +161,7 @@ public class FavoriteCountService {
     /**
      * 事务提交后删除多个目标的收藏数缓存并延迟二次删除；无事务时立即执行。
      */
-    public void evictAfterCommit(FavoriteTargetType type, Collection<Long> targetIds) {
+    public void evictAfterCommit(FavoriteTargetTypeEnum type, Collection<Long> targetIds) {
         if (type == null || targetIds == null || targetIds.isEmpty()) {
             return;
         }
@@ -181,11 +181,11 @@ public class FavoriteCountService {
     /**
      * 收藏数缓存 key。
      */
-    public static String key(FavoriteTargetType type, Long targetId) {
+    public static String key(FavoriteTargetTypeEnum type, Long targetId) {
         return KEY_PREFIX + type.name() + ":" + targetId;
     }
 
-    private void scheduleDelayedEvict(FavoriteTargetType type, Long targetId) {
+    private void scheduleDelayedEvict(FavoriteTargetTypeEnum type, Long targetId) {
         if (evictRetryDelayMillis <= 0L) {
             return;
         }

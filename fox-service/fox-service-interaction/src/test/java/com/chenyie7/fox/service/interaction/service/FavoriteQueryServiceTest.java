@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.service.interaction.api.FavoriteQueryResult;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,10 +46,10 @@ class FavoriteQueryServiceTest {
 
     @Test
     void shouldReturnFavoritedAndCachedCountWhenUserHasFavoritedTarget() {
-        when(countService.getCount(FavoriteTargetType.VIDEO, 10L)).thenReturn(5L);
+        when(countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L)).thenReturn(5L);
         when(itemMapper.existsByUserAndTarget(1L, 1, 10L)).thenReturn(1);
 
-        FavoriteQueryResult result = queryService.query(1L, "VIDEO", 10L);
+        FavoriteQueryResult result = queryService.query(1L, FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertTrue(result.isFavorited());
         assertEquals(5L, result.getFavoriteCount());
@@ -57,10 +57,10 @@ class FavoriteQueryServiceTest {
 
     @Test
     void shouldReturnNotFavoritedWhenUserHasNotFavoritedTarget() {
-        when(countService.getCount(FavoriteTargetType.VIDEO, 10L)).thenReturn(3L);
+        when(countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L)).thenReturn(3L);
         when(itemMapper.existsByUserAndTarget(1L, 1, 10L)).thenReturn(null);
 
-        FavoriteQueryResult result = queryService.query(1L, "VIDEO", 10L);
+        FavoriteQueryResult result = queryService.query(1L, FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertFalse(result.isFavorited());
         assertEquals(3L, result.getFavoriteCount());
@@ -68,9 +68,9 @@ class FavoriteQueryServiceTest {
 
     @Test
     void shouldReturnNotFavoritedButCountWhenUserIdNull() {
-        when(countService.getCount(FavoriteTargetType.VIDEO, 10L)).thenReturn(8L);
+        when(countService.getCount(FavoriteTargetTypeEnum.VIDEO, 10L)).thenReturn(8L);
 
-        FavoriteQueryResult result = queryService.query(null, "VIDEO", 10L);
+        FavoriteQueryResult result = queryService.query(null, FavoriteTargetTypeEnum.VIDEO, 10L);
 
         assertFalse(result.isFavorited());
         assertEquals(8L, result.getFavoriteCount());
@@ -78,8 +78,8 @@ class FavoriteQueryServiceTest {
     }
 
     @Test
-    void shouldReturnFalseAndZeroWhenTargetTypeUnknown() {
-        FavoriteQueryResult result = queryService.query(1L, "AUDIO", 10L);
+    void shouldReturnFalseAndZeroWhenTargetTypeNull() {
+        FavoriteQueryResult result = queryService.query(1L, null, 10L);
 
         assertFalse(result.isFavorited());
         assertEquals(0L, result.getFavoriteCount());
@@ -88,7 +88,7 @@ class FavoriteQueryServiceTest {
 
     @Test
     void shouldReturnFalseAndZeroWhenTargetIdOrTypeNull() {
-        FavoriteQueryResult nullTarget = queryService.query(1L, "VIDEO", null);
+        FavoriteQueryResult nullTarget = queryService.query(1L, FavoriteTargetTypeEnum.VIDEO, null);
         FavoriteQueryResult nullType = queryService.query(1L, null, 10L);
 
         assertFalse(nullTarget.isFavorited());
@@ -100,13 +100,13 @@ class FavoriteQueryServiceTest {
 
     @Test
     void shouldReturnBatchResultsWithFavoritedFlagsAndCounts() {
-        when(countService.getCounts(FavoriteTargetType.VIDEO, Arrays.asList(1L, 2L, 3L)))
+        when(countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Arrays.asList(1L, 2L, 3L)))
                 .thenReturn(counts(1L, 4L, 2L, 4L, 3L, 0L));
         when(itemMapper.selectFavoritedTargetIds(1L, 1, Arrays.asList(1L, 2L, 3L)))
                 .thenReturn(Arrays.asList(1L, 3L));
 
         Map<Long, FavoriteQueryResult> result =
-                queryService.batchQuery(1L, "VIDEO", Arrays.asList(1L, 2L, 3L, 1L));
+                queryService.batchQuery(1L, FavoriteTargetTypeEnum.VIDEO, Arrays.asList(1L, 2L, 3L, 1L));
 
         assertEquals(Arrays.asList(1L, 2L, 3L), Arrays.asList(result.keySet().toArray(new Long[0])));
         assertTrue(result.get(1L).isFavorited());
@@ -119,10 +119,10 @@ class FavoriteQueryServiceTest {
 
     @Test
     void shouldReturnBatchResultsWithoutFavoritedWhenUserIdNull() {
-        when(countService.getCounts(FavoriteTargetType.VIDEO, Arrays.asList(1L, 2L)))
+        when(countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Arrays.asList(1L, 2L)))
                 .thenReturn(counts(1L, 4L, 2L, 6L));
 
-        Map<Long, FavoriteQueryResult> result = queryService.batchQuery(null, "VIDEO", Arrays.asList(1L, 2L));
+        Map<Long, FavoriteQueryResult> result = queryService.batchQuery(null, FavoriteTargetTypeEnum.VIDEO, Arrays.asList(1L, 2L));
 
         assertFalse(result.get(1L).isFavorited());
         assertEquals(4L, result.get(1L).getFavoriteCount());
@@ -132,8 +132,8 @@ class FavoriteQueryServiceTest {
     }
 
     @Test
-    void shouldReturnFalseAndZeroForEveryTargetWhenBatchTargetTypeUnknown() {
-        Map<Long, FavoriteQueryResult> result = queryService.batchQuery(1L, "AUDIO", Arrays.asList(1L, 2L));
+    void shouldReturnFalseAndZeroForEveryTargetWhenBatchTargetTypeNull() {
+        Map<Long, FavoriteQueryResult> result = queryService.batchQuery(1L, null, Arrays.asList(1L, 2L));
 
         assertEquals(2, result.size());
         assertFalse(result.get(1L).isFavorited());
@@ -145,23 +145,23 @@ class FavoriteQueryServiceTest {
 
     @Test
     void shouldReturnEmptyBatchMapWhenNoTargets() {
-        assertTrue(queryService.batchQuery(1L, "VIDEO", null).isEmpty());
-        assertTrue(queryService.batchQuery(1L, "VIDEO", Collections.emptyList()).isEmpty());
-        assertTrue(queryService.batchQuery(1L, "VIDEO", Arrays.asList(null, null)).isEmpty());
+        assertTrue(queryService.batchQuery(1L, FavoriteTargetTypeEnum.VIDEO, null).isEmpty());
+        assertTrue(queryService.batchQuery(1L, FavoriteTargetTypeEnum.VIDEO, Collections.emptyList()).isEmpty());
+        assertTrue(queryService.batchQuery(1L, FavoriteTargetTypeEnum.VIDEO, Arrays.asList(null, null)).isEmpty());
 
         verifyNoInteractions(itemMapper, countService);
     }
 
     @Test
     void shouldHandleNullFavoritedIdsAndMissingCountsInBatch() {
-        when(countService.getCounts(FavoriteTargetType.VIDEO, Collections.singletonList(1L))).thenReturn(new HashMap<>());
+        when(countService.getCounts(FavoriteTargetTypeEnum.VIDEO, Collections.singletonList(1L))).thenReturn(new HashMap<>());
         when(itemMapper.selectFavoritedTargetIds(1L, 1, Collections.singletonList(1L))).thenReturn(null);
 
-        Map<Long, FavoriteQueryResult> result = queryService.batchQuery(1L, "VIDEO", Collections.singletonList(1L));
+        Map<Long, FavoriteQueryResult> result = queryService.batchQuery(1L, FavoriteTargetTypeEnum.VIDEO, Collections.singletonList(1L));
 
         assertFalse(result.get(1L).isFavorited());
         assertEquals(0L, result.get(1L).getFavoriteCount());
-        verify(countService).getCounts(FavoriteTargetType.VIDEO, Collections.singletonList(1L));
+        verify(countService).getCounts(FavoriteTargetTypeEnum.VIDEO, Collections.singletonList(1L));
         verify(itemMapper).selectFavoritedTargetIds(1L, 1, Collections.singletonList(1L));
         verifyNoMoreInteractions(itemMapper, countService);
     }

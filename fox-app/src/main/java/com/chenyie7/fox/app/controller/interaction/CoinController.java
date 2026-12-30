@@ -77,12 +77,12 @@ public class CoinController {
     public Result<CoinTargetVO> target(
             @Parameter(description = "投币目标类型，目前仅支持 VIDEO（视频），最长 32 位",
                     example = "VIDEO", required = true)
-            @RequestParam("targetType") @NotBlank(message = "目标类型不能为空")
-            @Size(max = CoinConstants.MAX_TARGET_TYPE_LENGTH, message = "目标类型长度不能超过 32 位")
+            @RequestParam("targetType") @NotBlank
+            @Size(max = CoinConstants.MAX_TARGET_TYPE_LENGTH)
             String targetType,
             @Parameter(description = "投币目标 ID，须为正数", example = "10001", required = true)
-            @RequestParam("targetId") @NotNull(message = "目标ID不能为空")
-            @Positive(message = "目标ID必须为正数") Long targetId) {
+            @RequestParam("targetId") @NotNull
+            @Positive Long targetId) {
         Long userId = currentUserProvider.getUserId();
         return Result.ok(coinService.getTargetCoins(userId, targetType, targetId));
     }

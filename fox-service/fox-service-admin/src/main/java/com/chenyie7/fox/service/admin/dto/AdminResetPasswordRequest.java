@@ -21,12 +21,12 @@ import lombok.ToString;
 public class AdminResetPasswordRequest {
 
     @Schema(description = "管理员ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "管理员ID不能为空")
+    @NotNull
     private Long id;
 
     @Schema(description = "新密码，长度 8-32 位", example = "Abc123456",
             requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "新密码不能为空")
-    @Size(min = 8, max = 32, message = "密码长度为 8-32 位")
+    @NotBlank
+    @Size(min = 8, max = 32)
     private String newPassword;
 }

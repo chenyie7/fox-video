@@ -1,7 +1,7 @@
 package com.chenyie7.fox.service.interaction.cache;
 
 import com.chenyie7.fox.framework.util.RedisUtils;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -85,7 +85,7 @@ public class LikeCache {
     /**
      * 读取点赞数缓存，未命中或异常时返回 null。
      */
-    public Long getCount(LikeTargetType type, Long targetId) {
+    public Long getCount(LikeTargetTypeEnum type, Long targetId) {
         String key = countKey(type, targetId);
         Long count;
         try {
@@ -109,7 +109,7 @@ public class LikeCache {
     /**
      * 回填点赞数缓存并设置带抖动的 TTL。
      */
-    public void putCount(LikeTargetType type, Long targetId, long likeCount) {
+    public void putCount(LikeTargetTypeEnum type, Long targetId, long likeCount) {
         String key = countKey(type, targetId);
         try {
             redisUtils.set(key, likeCount, countTtl());
@@ -122,7 +122,7 @@ public class LikeCache {
     /**
      * 点赞数缓存存在时原子增减；不存在时不创建。
      */
-    public void incrementCountIfPresent(LikeTargetType type, Long targetId, long delta) {
+    public void incrementCountIfPresent(LikeTargetTypeEnum type, Long targetId, long delta) {
         String key = countKey(type, targetId);
         try {
             redisUtils.execute(INCREMENT_IF_PRESENT_SCRIPT,
@@ -136,7 +136,7 @@ public class LikeCache {
     /**
      * 查询单个目标是否已赞；未命中或异常时返回 null（由调用方回源）。
      */
-    public Boolean findLiked(Long userId, LikeTargetType type, Long targetId) {
+    public Boolean findLiked(Long userId, LikeTargetTypeEnum type, Long targetId) {
         String key = userKey(userId, type);
         try {
             Boolean member = redisUtils.isMember(key, targetId);
@@ -157,7 +157,7 @@ public class LikeCache {
     /**
      * 批量查询目标是否已赞；集合缓存未命中或异常时返回 empty（由调用方回源）。
      */
-    public Optional<Map<Long, Boolean>> findLikedBatch(Long userId, LikeTargetType type,
+    public Optional<Map<Long, Boolean>> findLikedBatch(Long userId, LikeTargetTypeEnum type,
                                                        Collection<Long> targetIds) {
         if (targetIds == null || targetIds.isEmpty()) {
             return Optional.of(Collections.emptyMap());
@@ -184,7 +184,7 @@ public class LikeCache {
     /**
      * 原子回填用户已赞集合缓存：覆盖旧集合、空集合写入哨兵成员 0，并设置带抖动的过期时间。
      */
-    public void putLiked(Long userId, LikeTargetType type, Collection<Long> likedTargetIds) {
+    public void putLiked(Long userId, LikeTargetTypeEnum type, Collection<Long> likedTargetIds) {
         String key = userKey(userId, type);
         try {
             List<Object> args = new ArrayList<>();
@@ -206,7 +206,7 @@ public class LikeCache {
     /**
      * 点赞提交后更新用户已赞集合缓存；集合 key 不存在时不创建，由后续读取回源。
      */
-    public void addLiked(Long userId, LikeTargetType type, Long targetId) {
+    public void addLiked(Long userId, LikeTargetTypeEnum type, Long targetId) {
         String key = userKey(userId, type);
         try {
             redisUtils.execute(ADD_LIKED_IF_PRESENT_SCRIPT,
@@ -220,7 +220,7 @@ public class LikeCache {
     /**
      * 取消点赞提交后从用户已赞集合缓存移除目标。
      */
-    public void removeLiked(Long userId, LikeTargetType type, Long targetId) {
+    public void removeLiked(Long userId, LikeTargetTypeEnum type, Long targetId) {
         String key = userKey(userId, type);
         try {
             redisUtils.removeFromSet(key, targetId);
@@ -233,14 +233,14 @@ public class LikeCache {
     /**
      * 点赞数缓存 key。
      */
-    public static String countKey(LikeTargetType type, Long targetId) {
+    public static String countKey(LikeTargetTypeEnum type, Long targetId) {
         return COUNT_KEY_PREFIX + type.name() + ":" + targetId;
     }
 
     /**
      * 用户已赞集合缓存 key。
      */
-    public static String userKey(Long userId, LikeTargetType type) {
+    public static String userKey(Long userId, LikeTargetTypeEnum type) {
         return USER_KEY_PREFIX + userId + ":" + type.name();
     }
 

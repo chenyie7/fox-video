@@ -59,7 +59,7 @@ public class VideoController {
     @GetMapping("/detail")
     public Result<AdminVideoDetailVO> detail(
             @Parameter(description = "稿件ID", example = "10001", required = true)
-            @RequestParam("id") @NotNull(message = "稿件ID不能为空") Long id) {
+            @RequestParam("id") @NotNull Long id) {
         return Result.ok(adminVideoService.detail(id));
     }
 
@@ -71,7 +71,7 @@ public class VideoController {
     @GetMapping("/play-url")
     public Result<PlayUrlVO> getPlayUrl(
             @Parameter(description = "稿件ID", example = "10001", required = true)
-            @RequestParam("id") @NotNull(message = "稿件ID不能为空") Long id) {
+            @RequestParam("id") @NotNull Long id) {
         return Result.ok(adminVideoService.getPlayUrl(id));
     }
 

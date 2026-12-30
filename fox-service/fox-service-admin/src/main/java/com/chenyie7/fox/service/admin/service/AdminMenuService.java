@@ -3,13 +3,13 @@ package com.chenyie7.fox.service.admin.service;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.dto.MenuCreateRequest;
 import com.chenyie7.fox.service.admin.dto.MenuUpdateRequest;
 import com.chenyie7.fox.service.admin.entity.Menu;
 import com.chenyie7.fox.service.admin.entity.RoleMenu;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.mapper.MenuMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMenuMapper;
 import com.chenyie7.fox.service.admin.security.AdminAccessGuard;
@@ -82,14 +82,14 @@ public class AdminMenuService {
         adminAccessGuard.requireCurrentSuperAdmin();
         String menuName = request.getMenuName().trim();
         if (menuName.isEmpty()) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "菜单名称不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         String menuType = request.getMenuType();
         if (!AdminConstants.isValidMenuType(menuType)) {
-            throw new BizException(AdminErrorCode.MENU_TYPE_INVALID);
+            throw new BizException(AdminErrorCodeEnum.MENU_TYPE_INVALID);
         }
-        validateStatusValue(request.getVisible(), "可见状态只能为 0 或 1");
-        validateStatusValue(request.getStatus(), "状态只能为 0 或 1");
+        validateStatusValue(request.getVisible());
+        validateStatusValue(request.getStatus());
         Long parentId = request.getParentId() == null
                 ? AdminConstants.ROOT_PARENT_ID : request.getParentId();
         validateParentForCreate(parentId);
@@ -126,14 +126,14 @@ public class AdminMenuService {
         if (request.getMenuName() != null) {
             String menuName = request.getMenuName().trim();
             if (menuName.isEmpty()) {
-                throw new BizException(CommonErrorCode.BAD_REQUEST, "菜单名称不能为空");
+                throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
             }
             menu.setMenuName(menuName);
             update.setMenuName(menuName);
         }
         if (request.getMenuType() != null) {
             if (!AdminConstants.isValidMenuType(request.getMenuType())) {
-                throw new BizException(AdminErrorCode.MENU_TYPE_INVALID);
+                throw new BizException(AdminErrorCodeEnum.MENU_TYPE_INVALID);
             }
             menu.setMenuType(request.getMenuType());
             update.setMenuType(request.getMenuType());
@@ -181,12 +181,12 @@ public class AdminMenuService {
                 update.setPerms(perms);
             }
         }
-        validateStatusValue(request.getVisible(), "可见状态只能为 0 或 1");
+        validateStatusValue(request.getVisible());
         if (request.getVisible() != null) {
             menu.setVisible(request.getVisible());
             update.setVisible(request.getVisible());
         }
-        validateStatusValue(request.getStatus(), "状态只能为 0 或 1");
+        validateStatusValue(request.getStatus());
         if (request.getStatus() != null) {
             menu.setStatus(request.getStatus());
             update.setStatus(request.getStatus());
@@ -210,7 +210,7 @@ public class AdminMenuService {
         Long children = menuMapper.selectCount(Wrappers.<Menu>lambdaQuery()
                 .eq(Menu::getParentId, id));
         if (children != null && children > 0) {
-            throw new BizException(AdminErrorCode.MENU_HAS_CHILDREN);
+            throw new BizException(AdminErrorCodeEnum.MENU_HAS_CHILDREN);
         }
         adminPermissionService.evictCacheByMenuId(id);
         roleMenuMapper.delete(Wrappers.<RoleMenu>lambdaQuery()
@@ -282,11 +282,11 @@ public class AdminMenuService {
 
     private Menu requireMenu(Long id) {
         if (id == null) {
-            throw new BizException(AdminErrorCode.MENU_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.MENU_NOT_FOUND);
         }
         Menu menu = menuMapper.selectById(id);
         if (menu == null) {
-            throw new BizException(AdminErrorCode.MENU_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.MENU_NOT_FOUND);
         }
         return menu;
     }
@@ -296,14 +296,14 @@ public class AdminMenuService {
             return;
         }
         if (parentId < AdminConstants.ROOT_PARENT_ID) {
-            throw new BizException(AdminErrorCode.MENU_PARENT_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND);
         }
         Menu parent = menuMapper.selectById(parentId);
         if (parent == null) {
-            throw new BizException(AdminErrorCode.MENU_PARENT_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND);
         }
         if (AdminConstants.MENU_TYPE_BUTTON.equals(parent.getMenuType())) {
-            throw new BizException(AdminErrorCode.MENU_PARENT_INVALID);
+            throw new BizException(AdminErrorCodeEnum.MENU_PARENT_INVALID);
         }
     }
 
@@ -312,30 +312,30 @@ public class AdminMenuService {
             return;
         }
         if (parentId < AdminConstants.ROOT_PARENT_ID) {
-            throw new BizException(AdminErrorCode.MENU_PARENT_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND);
         }
         Long cursor = parentId;
         boolean directParent = true;
         int depth = 0;
         while (cursor != null && cursor != AdminConstants.ROOT_PARENT_ID) {
             if (cursor.equals(menuId)) {
-                throw new BizException(AdminErrorCode.MENU_PARENT_CYCLE);
+                throw new BizException(AdminErrorCodeEnum.MENU_PARENT_CYCLE);
             }
             Menu parent = menuMapper.selectById(cursor);
             if (parent == null) {
                 if (directParent) {
-                    throw new BizException(AdminErrorCode.MENU_PARENT_NOT_FOUND);
+                    throw new BizException(AdminErrorCodeEnum.MENU_PARENT_NOT_FOUND);
                 }
                 break;
             }
             if (directParent && AdminConstants.MENU_TYPE_BUTTON.equals(parent.getMenuType())) {
-                throw new BizException(AdminErrorCode.MENU_PARENT_INVALID);
+                throw new BizException(AdminErrorCodeEnum.MENU_PARENT_INVALID);
             }
             directParent = false;
             cursor = parent.getParentId();
             depth++;
             if (depth > MAX_PARENT_DEPTH) {
-                throw new BizException(AdminErrorCode.MENU_PARENT_CYCLE);
+                throw new BizException(AdminErrorCodeEnum.MENU_PARENT_CYCLE);
             }
         }
     }
@@ -351,13 +351,13 @@ public class AdminMenuService {
         }
         Long count = menuMapper.selectCount(wrapper);
         if (count != null && count > 0) {
-            throw new BizException(AdminErrorCode.MENU_PERMS_EXISTS);
+            throw new BizException(AdminErrorCodeEnum.MENU_PERMS_EXISTS);
         }
     }
 
     private static void validatePerms(String perms) {
         if (perms != null && !perms.matches(AdminConstants.PERM_CODE_REGEX)) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "权限标识格式不正确");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
     }
 
@@ -381,9 +381,9 @@ public class AdminMenuService {
         return roots;
     }
 
-    private static void validateStatusValue(Integer value, String message) {
+    private static void validateStatusValue(Integer value) {
         if (value != null && !AdminConstants.isValidStatus(value)) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, message);
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
     }
 

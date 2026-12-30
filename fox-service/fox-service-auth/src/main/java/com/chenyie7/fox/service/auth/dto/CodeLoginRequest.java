@@ -14,20 +14,20 @@ import lombok.Setter;
 @Schema(description = "验证码登录请求")
 public class CodeLoginRequest {
 
-    @NotBlank(message = "区号不能为空")
-    @Pattern(regexp = "^\\+\\d{1,6}$", message = "区号格式不正确")
+    @NotBlank
+    @Pattern(regexp = "^\\+\\d{1,6}$")
     @Schema(description = "手机号区号，「+」加 1-6 位数字", example = "+86",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private String areaCode;
 
-    @NotBlank(message = "手机号不能为空")
-    @Pattern(regexp = "^\\d{1,20}$", message = "手机号格式不正确")
+    @NotBlank
+    @Pattern(regexp = "^\\d{1,20}$")
     @Schema(description = "手机号，1-20 位数字", example = "13800138000",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private String phone;
 
-    @NotBlank(message = "验证码不能为空")
-    @Pattern(regexp = "^\\d{6}$", message = "验证码格式不正确")
+    @NotBlank
+    @Pattern(regexp = "^\\d{6}$")
     @Schema(description = "短信验证码，6 位数字，需为 LOGIN 场景验证码", example = "123456",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private String code;

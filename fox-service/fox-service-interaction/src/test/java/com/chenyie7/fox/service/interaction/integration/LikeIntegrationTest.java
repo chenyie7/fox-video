@@ -8,15 +8,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.framework.util.RedisUtils;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
+import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.cache.LikeCache;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
 import com.chenyie7.fox.service.interaction.entity.Like;
 import com.chenyie7.fox.service.interaction.entity.LikeCount;
+import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
 import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
 import com.chenyie7.fox.service.interaction.service.LikeServiceImpl;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
-import com.chenyie7.fox.service.interaction.api.LikeTargetValidatorRegistry;
 import com.chenyie7.fox.service.interaction.vo.LikeStatusVO;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -67,7 +67,7 @@ class LikeIntegrationTest {
 
     private static final Long NOT_LIKEABLE_TARGET_ID = 999999L;
 
-    private static final int VIDEO_TYPE_CODE = LikeTargetType.VIDEO.getCode();
+    private static final int VIDEO_TYPE_CODE = LikeTargetTypeEnum.VIDEO.getCode();
 
     private static final long COUNT_TTL_MIN_SECONDS = 30L * 60L;
 
@@ -181,39 +181,39 @@ class LikeIntegrationTest {
     @Test
     void shouldUpdateCacheAfterCommitWhenLikeAndUnlikeCommit() {
         Long targetId = 2001L;
-        LikeStatusVO before = likeService.status(USER_ID, "VIDEO", targetId);
+        LikeStatusVO before = likeService.status(USER_ID, LikeTargetTypeEnum.VIDEO, targetId);
         assertFalse(before.isLiked());
         assertEquals(0L, before.getLikeCount());
-        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetType.VIDEO, targetId)));
+        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetTypeEnum.VIDEO, targetId)));
         assertTrue(redisTemplate.opsForSet().isMember(
-                LikeCache.userKey(USER_ID, LikeTargetType.VIDEO), LikeCache.EMPTY_SENTINEL));
+                LikeCache.userKey(USER_ID, LikeTargetTypeEnum.VIDEO), LikeCache.EMPTY_SENTINEL));
 
         LikeStatusVO liked = transactionTemplate.execute(
-                status -> likeService.like(USER_ID, "VIDEO", targetId));
+                status -> likeService.like(USER_ID, LikeTargetTypeEnum.VIDEO, targetId));
         assertTrue(liked.isLiked());
         assertEquals(1L, liked.getLikeCount());
-        assertEquals("1", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetType.VIDEO, targetId)));
+        assertEquals("1", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetTypeEnum.VIDEO, targetId)));
         assertTrue(redisTemplate.opsForSet().isMember(
-                LikeCache.userKey(USER_ID, LikeTargetType.VIDEO), String.valueOf(targetId)));
+                LikeCache.userKey(USER_ID, LikeTargetTypeEnum.VIDEO), String.valueOf(targetId)));
         assertEquals(1L, likeCountMapper.selectLikeCount(VIDEO_TYPE_CODE, targetId));
 
         LikeStatusVO duplicate = transactionTemplate.execute(
-                status -> likeService.like(USER_ID, "VIDEO", targetId));
+                status -> likeService.like(USER_ID, LikeTargetTypeEnum.VIDEO, targetId));
         assertTrue(duplicate.isLiked());
         assertEquals(1L, duplicate.getLikeCount());
         assertEquals(1L, likeCountMapper.selectLikeCount(VIDEO_TYPE_CODE, targetId));
 
         LikeStatusVO unliked = transactionTemplate.execute(
-                status -> likeService.unlike(USER_ID, "VIDEO", targetId));
+                status -> likeService.unlike(USER_ID, LikeTargetTypeEnum.VIDEO, targetId));
         assertFalse(unliked.isLiked());
         assertEquals(0L, unliked.getLikeCount());
-        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetType.VIDEO, targetId)));
+        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetTypeEnum.VIDEO, targetId)));
         assertFalse(redisTemplate.opsForSet().isMember(
-                LikeCache.userKey(USER_ID, LikeTargetType.VIDEO), String.valueOf(targetId)));
+                LikeCache.userKey(USER_ID, LikeTargetTypeEnum.VIDEO), String.valueOf(targetId)));
         assertEquals(0L, likeCountMapper.selectLikeCount(VIDEO_TYPE_CODE, targetId));
 
         LikeStatusVO unlikedAgain = transactionTemplate.execute(
-                status -> likeService.unlike(USER_ID, "VIDEO", targetId));
+                status -> likeService.unlike(USER_ID, LikeTargetTypeEnum.VIDEO, targetId));
         assertFalse(unlikedAgain.isLiked());
         assertEquals(0L, unlikedAgain.getLikeCount());
         assertEquals(0L, likeCountMapper.selectLikeCount(VIDEO_TYPE_CODE, targetId));
@@ -222,17 +222,17 @@ class LikeIntegrationTest {
     @Test
     void shouldNotUpdateCacheWhenLikeTransactionRollsBack() {
         Long targetId = 2002L;
-        likeService.status(USER_ID, "VIDEO", targetId);
-        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetType.VIDEO, targetId)));
+        likeService.status(USER_ID, LikeTargetTypeEnum.VIDEO, targetId);
+        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetTypeEnum.VIDEO, targetId)));
 
         Boolean rolledBack = transactionTemplate.execute(status -> {
-            LikeStatusVO result = likeService.like(USER_ID, "VIDEO", targetId);
+            LikeStatusVO result = likeService.like(USER_ID, LikeTargetTypeEnum.VIDEO, targetId);
             assertTrue(result.isLiked());
             assertEquals(1L, result.getLikeCount());
             assertEquals("0", redisTemplate.opsForValue()
-                    .get(LikeCache.countKey(LikeTargetType.VIDEO, targetId)));
+                    .get(LikeCache.countKey(LikeTargetTypeEnum.VIDEO, targetId)));
             assertFalse(redisTemplate.opsForSet().isMember(
-                    LikeCache.userKey(USER_ID, LikeTargetType.VIDEO), String.valueOf(targetId)));
+                    LikeCache.userKey(USER_ID, LikeTargetTypeEnum.VIDEO), String.valueOf(targetId)));
             status.setRollbackOnly();
             return Boolean.TRUE;
         });
@@ -240,17 +240,17 @@ class LikeIntegrationTest {
 
         assertNull(likeCountMapper.selectLikeCount(VIDEO_TYPE_CODE, targetId));
         assertTrue(likeMapper.selectTargetIdsByUser(USER_ID, VIDEO_TYPE_CODE).isEmpty());
-        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetType.VIDEO, targetId)));
+        assertEquals("0", redisTemplate.opsForValue().get(LikeCache.countKey(LikeTargetTypeEnum.VIDEO, targetId)));
         assertFalse(redisTemplate.opsForSet().isMember(
-                LikeCache.userKey(USER_ID, LikeTargetType.VIDEO), String.valueOf(targetId)));
-        LikeStatusVO after = likeService.status(USER_ID, "VIDEO", targetId);
+                LikeCache.userKey(USER_ID, LikeTargetTypeEnum.VIDEO), String.valueOf(targetId)));
+        LikeStatusVO after = likeService.status(USER_ID, LikeTargetTypeEnum.VIDEO, targetId);
         assertFalse(after.isLiked());
         assertEquals(0L, after.getLikeCount());
     }
 
     @Test
     void shouldIncrementCountOnlyWhenCacheKeyExistsInRealRedis() {
-        LikeTargetType type = LikeTargetType.VIDEO;
+        LikeTargetTypeEnum type = LikeTargetTypeEnum.VIDEO;
         Long targetId = 3001L;
         String key = LikeCache.countKey(type, targetId);
 
@@ -269,7 +269,7 @@ class LikeIntegrationTest {
 
     @Test
     void shouldManageLikedSetWithRealRedisScripts() {
-        LikeTargetType type = LikeTargetType.VIDEO;
+        LikeTargetTypeEnum type = LikeTargetTypeEnum.VIDEO;
         Long userId = 7001L;
         String key = LikeCache.userKey(userId, type);
 
@@ -304,8 +304,8 @@ class LikeIntegrationTest {
     private LikeTargetValidatorRegistry validatorRegistry() {
         return new LikeTargetValidatorRegistry(Collections.singletonList(new LikeTargetValidator() {
             @Override
-            public LikeTargetType targetType() {
-                return LikeTargetType.VIDEO;
+            public LikeTargetTypeEnum targetType() {
+                return LikeTargetTypeEnum.VIDEO;
             }
 
             @Override
