@@ -1,6 +1,6 @@
 # 开发规范
 
-- 包结构统一采用 **Package by Layer（按层分包）**：`controller / service / mapper / entity / dto / vo`（以及 `api / constant / cache / exception / enums / model / support` 等层），所有业务类平铺在同一模块的对应层包下，用类名前缀区分功能，不再按功能拆分子包（如 `interaction/coin/**`、`interaction/like/**`）。本项目 `auth`、`user`、`video`、`admin`、`interaction` 的评论/收藏夹均为这种方式。跨模块契约（如 `*QueryApi`、`*TargetResolver`、`*TargetValidator`）统一放在模块的 `api` 包下。
+- 包结构统一采用 **Package by Layer（按层分包）**：`controller / service / mapper / entity / dto / vo`（以及 `api / constant / cache / exception / enums / model / support` 等层），非 Controller 层的业务类平铺在同一模块的对应层包下，用类名前缀区分功能，不再按功能拆分子包（如 `interaction/coin/**`、`interaction/like/**`）。本项目 `auth`、`user`、`video`、`admin`、`interaction` 的评论/收藏夹均为这种方式。跨模块契约（如 `*QueryApi`、`*TargetResolver`、`*TargetValidator`）统一放在模块的 `api` 包下。Controller 层例外：只能位于 `fox-app` / `fox-admin` 应用模块，按业务域分组成子包（如 `controller/account`、`controller/interaction`）。
 - 开发前先拉取最新 `main`：先执行 `git checkout main && git pull` 同步远程 `main` 内容，再基于最新 `main` 新建分支进行开发（`git checkout -b <branch>`），禁止基于滞后的本地 `main` 切分支。
 - 分支命名根据 Issue 内容命名，格式 `<type>/<简短描述>`（`type` 与 Issue 标题的 Conventional Commits 类型一致，如 `feature`、`fix`、`refactor`、`chore`），描述用全小写 kebab-case，例如 Issue「refactor(interaction): 统一包结构为 Package by Layer」对应分支 `refactor/interaction-package-by-layer`。
 - 接口只用 GET 和 POST：查询用 GET，写操作和动作一律用 POST + JSON body，不使用 PUT/DELETE/PATCH；查询参数超过 3 个时，改用 POST + `@RequestBody` 传递查询 DTO。
