@@ -8,6 +8,7 @@
 - 路径风格：用户端 `/api/{模块}/{动作}`，管理端 `/admin/{模块}/{动作}`，全小写 kebab-case。
 - 返回统一 `Result<T>`，HTTP 状态码恒为 200，业务结果看 `code`，异常由 `GlobalExceptionHandler` 统一处理。
 - Controller 只做参数校验和转调 Service，不写业务逻辑。
+- Controller 只能写在 fox-app 与 fox-admin 应用模块中，按业务域分组成子包；fox-service-* 领域模块禁止编写任何 Controller。
 - Java 代码以 Java 8 写法为主，禁止 `record`、`sealed`、`switch` 表达式、模式匹配 `instanceof`、`var`。
 - 数据类、DTO、VO、Entity 一律用普通 `class` 加 Lombok（`@Getter`、`@Setter`、`@Builder` 等），不手写 getter/setter。
 - 依赖注入用构造器（`@RequiredArgsConstructor` + `final` 字段），不用字段 `@Autowired`。
