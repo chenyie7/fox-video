@@ -1,10 +1,10 @@
 package com.chenyie7.fox.service.interaction.service;
 
+import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
 import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.model.IdCount;
-import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;

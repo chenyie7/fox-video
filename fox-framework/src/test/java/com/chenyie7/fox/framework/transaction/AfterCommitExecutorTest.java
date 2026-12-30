@@ -1,9 +1,12 @@
 package com.chenyie7.fox.framework.transaction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -14,7 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * AfterCommitExecutorTest。
  *
  * @author chenyie7
- * @since 2026-12-27
+ * @since 2026-12-30
  */
 class AfterCommitExecutorTest {
 
@@ -28,15 +31,26 @@ class AfterCommitExecutorTest {
     @Test
     void shouldRunImmediatelyWhenNoTransaction() {
         AtomicInteger counter = new AtomicInteger();
+        AtomicBoolean committed = new AtomicBoolean();
         AfterCommitExecutor.execute(counter::incrementAndGet);
-        assertEquals(1, counter.get());
+        AfterCommitExecutor.executeBeforeCommit(counter::incrementAndGet);
+        AfterCommitExecutor.executeAfterCompletion(counter::incrementAndGet);
+        AfterCommitExecutor.executeAfterCompletion(committed::set);
+
+        assertEquals(3, counter.get());
+        assertTrue(committed.get());
     }
 
     @Test
-    void shouldIgnoreNullAction() {
+    void shouldIgnoreNullActions() {
         TransactionSynchronizationManager.initSynchronization();
+
         AfterCommitExecutor.execute(null);
-        assertEquals(0, TransactionSynchronizationManager.getSynchronizations().size());
+        AfterCommitExecutor.executeBeforeCommit(null);
+        AfterCommitExecutor.executeAfterCompletion((Runnable) null);
+        AfterCommitExecutor.executeAfterCompletion((java.util.function.Consumer<Boolean>) null);
+
+        assertTrue(TransactionSynchronizationManager.getSynchronizations().isEmpty());
     }
 
     @Test
@@ -44,11 +58,44 @@ class AfterCommitExecutorTest {
         TransactionSynchronizationManager.initSynchronization();
         AtomicInteger counter = new AtomicInteger();
         AfterCommitExecutor.execute(counter::incrementAndGet);
+
         assertEquals(0, counter.get());
         List<TransactionSynchronization> synchronizations =
                 new ArrayList<>(TransactionSynchronizationManager.getSynchronizations());
         assertEquals(1, synchronizations.size());
         synchronizations.get(0).afterCommit();
         assertEquals(1, counter.get());
+    }
+
+    @Test
+    void shouldRunOnlyBeforeCommitWhenSynchronizationActive() {
+        TransactionSynchronizationManager.initSynchronization();
+        AtomicInteger counter = new AtomicInteger();
+        AfterCommitExecutor.executeBeforeCommit(counter::incrementAndGet);
+
+        assertEquals(0, counter.get());
+        List<TransactionSynchronization> synchronizations =
+                new ArrayList<>(TransactionSynchronizationManager.getSynchronizations());
+        assertEquals(1, synchronizations.size());
+        synchronizations.get(0).beforeCommit(false);
+        assertEquals(1, counter.get());
+    }
+
+    @Test
+    void shouldPassCommitStatusToAfterCompletionAction() {
+        TransactionSynchronizationManager.initSynchronization();
+        List<Boolean> statuses = new ArrayList<>();
+        AfterCommitExecutor.executeAfterCompletion(statuses::add);
+
+        assertTrue(statuses.isEmpty());
+        List<TransactionSynchronization> synchronizations =
+                new ArrayList<>(TransactionSynchronizationManager.getSynchronizations());
+        assertEquals(1, synchronizations.size());
+        synchronizations.get(0).afterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+        synchronizations.get(0).afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+
+        assertEquals(2, statuses.size());
+        assertTrue(statuses.get(0));
+        assertFalse(statuses.get(1));
     }
 }
