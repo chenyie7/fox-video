@@ -1,6 +1,6 @@
 package com.chenyie7.fox.service.interaction.service;
 
-import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
+import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
@@ -152,7 +152,7 @@ public class FavoriteCountService {
         if (type == null || targetId == null) {
             return;
         }
-        AfterCommitExecutor.execute(() -> {
+        TransactionUtils.afterCommit(() -> {
             evict(type, targetId);
             scheduleDelayedEvict(type, targetId);
         });
@@ -170,7 +170,7 @@ public class FavoriteCountService {
         if (ids.isEmpty()) {
             return;
         }
-        AfterCommitExecutor.execute(() -> {
+        TransactionUtils.afterCommit(() -> {
             for (Long targetId : ids) {
                 evict(type, targetId);
                 scheduleDelayedEvict(type, targetId);

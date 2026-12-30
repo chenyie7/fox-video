@@ -4,6 +4,8 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -12,8 +14,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>
  * 提交后与事务结束后的回调在 {@link TransactionTemplate#execute} 返回后执行，此时 Spring 已完成
  * {@code cleanupAfterCompletion}（事务资源清理、数据库连接归还连接池），与
- * {@link org.springframework.transaction.support.TransactionSynchronization} 的
- * {@code afterCommit} / {@code afterCompletion} 执行时机不同。
+ * {@link TransactionSynchronization} 的 {@code afterCommit} / {@code afterCompletion} 执行时机不同。
+ * <p>
+ * 对于 {@code @Transactional} 声明的注解事务，可通过本类的静态方法
+ * {@link #beforeCommit(Runnable)}、{@link #afterCommit(Runnable)}、{@link #afterCompletion(Runnable)}
+ * 注册 TransactionSynchronization 回调；这些回调执行时数据库连接可能尚未归还连接池，只应执行轻量非数据库操作。
  *
  * @author chenyie7
  * @since 2026-12-30
@@ -77,6 +82,76 @@ public class TransactionUtils {
             action.run();
             return null;
         }, callbacks);
+    }
+
+    /**
+     * 在当前事务提交前执行指定动作；无活动事务时立即执行。
+     */
+    public static void beforeCommit(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void beforeCommit(boolean readOnly) {
+                    action.run();
+                }
+            });
+            return;
+        }
+        action.run();
+    }
+
+    /**
+     * 在当前事务提交后执行指定动作；无活动事务时立即执行。
+     * <p>
+     * 注意：该回调由 TransactionSynchronization 触发，执行时数据库连接可能尚未归还连接池，
+     * 仅适合轻量非数据库操作；需要在连接归还后执行请使用编程式事务的 afterCommit 回调。
+     */
+    public static void afterCommit(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+            return;
+        }
+        action.run();
+    }
+
+    /**
+     * 在当前事务结束后（提交或回滚）执行指定动作；无活动事务时立即执行。
+     */
+    public static void afterCompletion(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        afterCompletion(committed -> action.run());
+    }
+
+    /**
+     * 在当前事务结束后（提交或回滚）执行指定动作，参数表示是否提交成功；无活动事务时以 {@code true} 立即执行。
+     */
+    public static void afterCompletion(Consumer<Boolean> action) {
+        if (action == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    action.accept(status == TransactionSynchronization.STATUS_COMMITTED);
+                }
+            });
+            return;
+        }
+        action.accept(true);
     }
 
     /**

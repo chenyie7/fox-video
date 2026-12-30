@@ -1,16 +1,23 @@
 package com.chenyie7.fox.framework.transaction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.chenyie7.fox.framework.transaction.TransactionUtils.TransactionCallbacks;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.AbstractPlatformTransactionManager;
 import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -20,6 +27,66 @@ import org.springframework.transaction.support.TransactionTemplate;
  * @since 2026-12-30
  */
 class TransactionUtilsTest {
+
+    @AfterEach
+    void tearDown() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void shouldRunSynchronizationCallbacksImmediatelyWhenNoTransaction() {
+        AtomicInteger counter = new AtomicInteger();
+        AtomicBoolean committed = new AtomicBoolean();
+        TransactionUtils.afterCommit(counter::incrementAndGet);
+        TransactionUtils.beforeCommit(counter::incrementAndGet);
+        TransactionUtils.afterCompletion(counter::incrementAndGet);
+        TransactionUtils.afterCompletion(committed::set);
+
+        assertEquals(3, counter.get());
+        assertTrue(committed.get());
+    }
+
+    @Test
+    void shouldIgnoreNullSynchronizationCallbacks() {
+        TransactionSynchronizationManager.initSynchronization();
+
+        TransactionUtils.afterCommit(null);
+        TransactionUtils.beforeCommit(null);
+        TransactionUtils.afterCompletion((Runnable) null);
+        TransactionUtils.afterCompletion((java.util.function.Consumer<Boolean>) null);
+
+        assertTrue(TransactionSynchronizationManager.getSynchronizations().isEmpty());
+    }
+
+    @Test
+    void shouldDeferSynchronizationCallbacksUntilTransactionPhase() {
+        TransactionSynchronizationManager.initSynchronization();
+        AtomicInteger afterCommitCount = new AtomicInteger();
+        AtomicInteger beforeCommitCount = new AtomicInteger();
+        List<Boolean> completionStatuses = new ArrayList<>();
+        TransactionUtils.afterCommit(afterCommitCount::incrementAndGet);
+        TransactionUtils.beforeCommit(beforeCommitCount::incrementAndGet);
+        TransactionUtils.afterCompletion(completionStatuses::add);
+
+        assertEquals(0, afterCommitCount.get());
+        assertEquals(0, beforeCommitCount.get());
+        assertTrue(completionStatuses.isEmpty());
+        List<TransactionSynchronization> synchronizations =
+                new ArrayList<>(TransactionSynchronizationManager.getSynchronizations());
+        assertEquals(3, synchronizations.size());
+        synchronizations.get(0).afterCommit();
+        synchronizations.get(1).beforeCommit(false);
+        synchronizations.get(2).afterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+        synchronizations.get(2).afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+
+        assertEquals(1, afterCommitCount.get());
+        assertEquals(1, beforeCommitCount.get());
+        assertEquals(2, completionStatuses.size());
+        assertTrue(completionStatuses.get(0));
+        assertFalse(completionStatuses.get(1));
+    }
 
     @Test
     void shouldRunCallbacksAfterTransactionCleanupWhenCommit() {

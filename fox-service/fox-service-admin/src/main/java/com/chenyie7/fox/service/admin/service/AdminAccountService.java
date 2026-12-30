@@ -7,7 +7,7 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCode;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
-import com.chenyie7.fox.framework.transaction.AfterCommitExecutor;
+import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.framework.validation.ResourcePathValidator;
 import com.chenyie7.fox.service.admin.constant.AdminConstants;
 import com.chenyie7.fox.service.admin.dto.AdminAccountQuery;
@@ -209,7 +209,7 @@ public class AdminAccountService {
         update.setStatus(AdminConstants.DISABLED);
         adminMapper.updateById(update);
         adminPermissionService.evictCache(id);
-        AfterCommitExecutor.execute(() -> kickoutQuietly(id));
+        TransactionUtils.afterCommit(() -> kickoutQuietly(id));
     }
 
     /**
