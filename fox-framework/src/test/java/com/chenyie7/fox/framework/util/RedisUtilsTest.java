@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -18,7 +19,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,18 +63,19 @@ class RedisUtilsTest {
 
     private RedisUtils redisUtils;
 
-    @BeforeAll
-    static void initJsonUtils() {
-        JsonUtils.init(JsonMapper.builder().build());
-    }
-
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
+        JsonUtils.init(JsonMapper.builder().build());
         lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         lenient().when(redisTemplate.opsForHash()).thenReturn(hashOperations);
         lenient().when(redisTemplate.opsForSet()).thenReturn(setOperations);
         redisUtils = new RedisUtils(redisTemplate);
+    }
+
+    @AfterEach
+    void tearDown() {
+        JsonUtils.reset();
     }
 
     @Test
@@ -175,6 +177,20 @@ class RedisUtilsTest {
 
         verify(hashOperations).putAll(KEY, values);
         verify(redisTemplate).expire(KEY, ttl);
+    }
+
+    @Test
+    void shouldDeleteHashWhenExpireFails() {
+        Map<String, Object> values = Map.of("roles", List.of("admin"));
+        Duration ttl = Duration.ofMinutes(30);
+        when(redisTemplate.expire(KEY, ttl)).thenThrow(new IllegalStateException("expire failed"));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> redisUtils.putHash(KEY, values, ttl));
+
+        assertEquals("expire failed", ex.getMessage());
+        verify(hashOperations).putAll(KEY, values);
+        verify(redisTemplate).delete(KEY);
     }
 
     @Test

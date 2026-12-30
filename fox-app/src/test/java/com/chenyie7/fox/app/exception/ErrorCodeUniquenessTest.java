@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.chenyie7.fox.common.exception.ErrorCode;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
@@ -28,12 +31,14 @@ class ErrorCodeUniquenessTest {
         scanner.addIncludeFilter(new AssignableTypeFilter(ErrorCode.class));
 
         Map<String, String> owners = new HashMap<>();
+        Set<String> foundTypes = new HashSet<>();
         List<String> duplicates = new ArrayList<>();
         for (BeanDefinition candidate : scanner.findCandidateComponents("com.chenyie7.fox")) {
             Class<?> type = Class.forName(candidate.getBeanClassName());
             if (!type.isEnum() || !ErrorCode.class.isAssignableFrom(type)) {
                 continue;
             }
+            foundTypes.add(type.getSimpleName());
             for (Object constant : type.getEnumConstants()) {
                 ErrorCode errorCode = (ErrorCode) constant;
                 String owner = type.getSimpleName() + "." + ((Enum<?>) constant).name();
@@ -44,6 +49,12 @@ class ErrorCodeUniquenessTest {
             }
         }
 
+        List<String> expectedTypes = Arrays.asList(
+                "CommonErrorCode", "AuthErrorCode", "AdminAuthErrorCode", "UserErrorCode",
+                "VideoErrorCode", "FavoriteErrorCode", "CommentErrorCode", "CoinErrorCode",
+                "LikeErrorCode", "FileErrorCode", "AdminErrorCode");
+        assertTrue(foundTypes.containsAll(expectedTypes),
+                "Missing ErrorCode implementations: " + foundTypes);
         assertFalse(owners.isEmpty(), "No ErrorCode implementations found");
         assertTrue(duplicates.isEmpty(), "Duplicate error codes: " + duplicates);
     }

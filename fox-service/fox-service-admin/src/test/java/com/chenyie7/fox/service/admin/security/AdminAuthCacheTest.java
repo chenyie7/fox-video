@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,17 +31,18 @@ class AdminAuthCacheTest {
     private RedisUtils redisUtils;
     private AdminAuthCache cache;
 
-    @BeforeAll
-    static void initJsonUtils() {
+    @BeforeEach
+    void setUp() {
         JsonMapper.Builder builder = JsonMapper.builder();
         JacksonConfig.configureLongToString(builder);
         JsonUtils.init(builder.build());
-    }
-
-    @BeforeEach
-    void setUp() {
         redisUtils = mock(RedisUtils.class);
         cache = new AdminAuthCache(redisUtils);
+    }
+
+    @AfterEach
+    void tearDown() {
+        JsonUtils.reset();
     }
 
     @Test

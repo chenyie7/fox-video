@@ -3,11 +3,13 @@ package com.chenyie7.fox.framework.util;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
@@ -21,9 +23,14 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class JsonUtilsTest {
 
-    @BeforeAll
-    static void initJsonUtils() {
+    @BeforeEach
+    void initJsonUtils() {
         JsonUtils.init(JsonMapper.builder().build());
+    }
+
+    @AfterEach
+    void resetJsonUtils() {
+        JsonUtils.reset();
     }
 
     @Test
@@ -90,16 +97,34 @@ class JsonUtilsTest {
     }
 
     @Test
-    void shouldReturnNullWhenInputIsNullOrBlank() {
-        assertNull(JsonUtils.toMap(null));
+    void shouldReturnEmptyCollectionWhenInputIsNullOrBlank() {
+        assertTrue(JsonUtils.toMap(null).isEmpty());
+        assertTrue(JsonUtils.fromJson(null, new TypeReference<List<String>>() {
+        }).isEmpty());
+        assertTrue(JsonUtils.fromJson("  ", new TypeReference<List<String>>() {
+        }).isEmpty());
+        assertTrue(JsonUtils.fromJson(null, new TypeReference<Map<String, Object>>() {
+        }).isEmpty());
+        assertTrue(JsonUtils.fromJsonList(null, String.class).isEmpty());
+        assertTrue(JsonUtils.fromJsonList("  ", String.class).isEmpty());
+        assertTrue(JsonUtils.fromJson(null, List.class).isEmpty());
+        assertTrue(JsonUtils.convert(null, new TypeReference<List<String>>() {
+        }).isEmpty());
+        assertTrue(JsonUtils.convert(null, new TypeReference<Map<String, Object>>() {
+        }).isEmpty());
+        assertTrue(JsonUtils.convert(null, List.class).isEmpty());
+    }
+
+    @Test
+    void shouldReturnNullWhenSingleValueInputIsNullOrBlank() {
         assertNull(JsonUtils.fromJson(null, SampleValue.class));
         assertNull(JsonUtils.fromJson("  ", SampleValue.class));
-        assertNull(JsonUtils.fromJson(null, new TypeReference<List<String>>() {
+        assertNull(JsonUtils.fromJson(null, new TypeReference<SampleValue>() {
         }));
-        assertNull(JsonUtils.fromJsonList(null, String.class));
         assertNull(JsonUtils.readTree(null));
+        assertNull(JsonUtils.readTree("  "));
         assertNull(JsonUtils.convert(null, String.class));
-        assertNull(JsonUtils.convert(null, new TypeReference<List<String>>() {
+        assertNull(JsonUtils.convert(null, new TypeReference<SampleValue>() {
         }));
     }
 

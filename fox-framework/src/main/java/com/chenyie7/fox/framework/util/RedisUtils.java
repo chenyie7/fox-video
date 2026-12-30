@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.SetOperations;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Component;
  * @author chenyie7
  * @since 2026-12-30
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RedisUtils {
@@ -112,11 +114,25 @@ public class RedisUtils {
 
     /**
      * 批量写入 Hash 字段并设置过期时间。
+     * <p>
+     * putAll 与 expire 非原子操作；若 expire 失败会删除刚写入的 Hash，避免留下永不过期的 key，并抛出原异常。
      */
     public void putHash(String key, Map<String, ?> values, Duration ttl) {
         putHash(key, values);
-        if (ttl != null) {
+        if (ttl == null) {
+            return;
+        }
+        try {
             redisTemplate.expire(key, ttl);
+        } catch (RuntimeException ex) {
+            log.error("设置 Hash 过期时间失败，删除 key 避免永不过期, key={}, ttl={}", key, ttl, ex);
+            try {
+                redisTemplate.delete(key);
+            } catch (RuntimeException deleteEx) {
+                log.error("删除无过期时间 Hash 失败, key={}", key, deleteEx);
+                ex.addSuppressed(deleteEx);
+            }
+            throw ex;
         }
     }
 
@@ -159,6 +175,10 @@ public class RedisUtils {
 
     /**
      * 执行 Lua 脚本；key 与参数按字符串传递，结果按脚本声明类型反序列化。
+     * <p>
+     * 结果类型支持：{@code null} / {@code Object} / {@code String} 按字符串处理；
+     * {@code Long} / {@code Integer} / {@code Boolean} 按字符串转换；
+     * 其他结果类型回退到 RedisTemplate 的 JSON value 序列化器，需可由 RedisConfig 的 JsonMapper 反序列化。
      */
     public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
         return redisTemplate.execute(script, STRING_SERIALIZER, resultSerializer(script.getResultType()),
@@ -197,6 +217,10 @@ public class RedisUtils {
         return setOperations.isMember(key, values.toArray());
     }
 
+    /**
+     * 构建 Lua 脚本结果反序列化器：String/Object 使用字符串序列化器，Long/Integer/Boolean 使用字符串转换，
+     * 其他类型兜底使用 RedisTemplate 的 JSON value 序列化器。
+     */
     @SuppressWarnings("unchecked")
     private <T> RedisSerializer<T> resultSerializer(Class<T> resultType) {
         if (resultType == null || resultType == Object.class || resultType == String.class) {

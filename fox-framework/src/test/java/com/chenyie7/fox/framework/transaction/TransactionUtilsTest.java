@@ -189,6 +189,47 @@ class TransactionUtilsTest {
         assertEquals(Arrays.asList("begin", "action", "commit", "cleanup"), transactionManager.events);
     }
 
+    @Test
+    void shouldFailFastWhenCalledInsideActiveTransaction() {
+        RecordingTransactionManager transactionManager = new RecordingTransactionManager();
+        TransactionUtils transactionUtils = transactionUtils(transactionManager);
+        TransactionTemplate outerTemplate = new TransactionTemplate(transactionManager);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> outerTemplate.execute(status -> {
+                    transactionManager.events.add("outerAction");
+                    transactionUtils.execute(() -> {
+                        transactionManager.events.add("innerAction");
+                        return 1;
+                    });
+                    return null;
+                }));
+
+        assertTrue(ex.getMessage().contains("active transaction"));
+        assertEquals(Arrays.asList("begin", "outerAction", "rollback", "cleanup"),
+                transactionManager.events);
+    }
+
+    @Test
+    void shouldKeepOriginalExceptionWhenAfterCompletionThrows() {
+        RecordingTransactionManager transactionManager = new RecordingTransactionManager();
+        TransactionUtils transactionUtils = transactionUtils(transactionManager);
+        TransactionCallbacks callbacks = TransactionCallbacks.builder()
+                .afterCompletion(committed -> {
+                    throw new IllegalStateException("afterCompletion failed");
+                });
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> transactionUtils.execute(() -> {
+                    transactionManager.events.add("action");
+                    throw new IllegalArgumentException("action failed");
+                }, callbacks));
+
+        assertEquals("action failed", ex.getMessage());
+        assertEquals(Arrays.asList("begin", "action", "rollback", "cleanup"),
+                transactionManager.events);
+    }
+
     private TransactionUtils transactionUtils(RecordingTransactionManager transactionManager) {
         return new TransactionUtils(new TransactionTemplate(transactionManager));
     }

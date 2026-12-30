@@ -1,5 +1,9 @@
 package com.chenyie7.fox.framework.util;
 
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -41,6 +45,13 @@ public final class JsonUtils {
     }
 
     /**
+     * 重置全局 {@link JsonMapper}，仅用于测试隔离，生产代码请勿调用。
+     */
+    public static void reset() {
+        jsonMapper = null;
+    }
+
+    /**
      * 对象序列化为 JSON 字符串。
      */
     public static String toJson(Object value) {
@@ -48,31 +59,31 @@ public final class JsonUtils {
     }
 
     /**
-     * JSON 字符串反序列化为指定类型。
+     * JSON 字符串反序列化为指定类型；输入为 {@code null} 或空白时，集合类型返回空集合，其余类型返回 {@code null}。
      */
     public static <T> T fromJson(String json, Class<T> type) {
         if (json == null || json.isBlank()) {
-            return null;
+            return emptyValueOrNull(type);
         }
         return mapper().readValue(json, type);
     }
 
     /**
-     * JSON 字符串反序列化为泛型类型。
+     * JSON 字符串反序列化为泛型类型；输入为 {@code null} 或空白时，集合/Map 类型返回空集合，其余类型返回 {@code null}。
      */
     public static <T> T fromJson(String json, TypeReference<T> type) {
         if (json == null || json.isBlank()) {
-            return null;
+            return emptyValueOrNull(type == null ? null : type.getType());
         }
         return mapper().readValue(json, type);
     }
 
     /**
-     * JSON 数组反序列化为元素为指定类型的列表。
+     * JSON 数组反序列化为元素为指定类型的列表；输入为 {@code null} 或空白时返回空列表。
      */
     public static <T> List<T> fromJsonList(String json, Class<T> elementType) {
         if (json == null || json.isBlank()) {
-            return null;
+            return Collections.emptyList();
         }
         JsonMapper mapper = mapper();
         return mapper.readValue(json,
@@ -80,17 +91,17 @@ public final class JsonUtils {
     }
 
     /**
-     * 对象转换为 {@code Map<String, Object>}。
+     * 对象转换为 {@code Map<String, Object>}；输入为 {@code null} 时返回空 Map。
      */
     public static Map<String, Object> toMap(Object value) {
         if (value == null) {
-            return null;
+            return Collections.emptyMap();
         }
         return mapper().convertValue(value, MAP_TYPE);
     }
 
     /**
-     * 解析 JSON 树。
+     * 解析 JSON 树；输入为 {@code null} 或空白时返回 {@code null}。
      */
     public static JsonNode readTree(String json) {
         if (json == null || json.isBlank()) {
@@ -100,23 +111,50 @@ public final class JsonUtils {
     }
 
     /**
-     * 对象类型转换。
+     * 对象类型转换；输入为 {@code null} 时，集合类型返回空集合，其余类型返回 {@code null}。
      */
     public static <T> T convert(Object value, Class<T> type) {
         if (value == null) {
-            return null;
+            return emptyValueOrNull(type);
         }
         return mapper().convertValue(value, type);
     }
 
     /**
-     * 对象泛型类型转换。
+     * 对象泛型类型转换；输入为 {@code null} 时，集合/Map 类型返回空集合，其余类型返回 {@code null}。
      */
     public static <T> T convert(Object value, TypeReference<T> type) {
         if (value == null) {
-            return null;
+            return emptyValueOrNull(type == null ? null : type.getType());
         }
         return mapper().convertValue(value, type);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T emptyValueOrNull(Type type) {
+        Class<?> rawClass = rawClass(type);
+        if (rawClass != null) {
+            if (Collection.class.isAssignableFrom(rawClass)) {
+                return (T) Collections.emptyList();
+            }
+            if (Map.class.isAssignableFrom(rawClass)) {
+                return (T) Collections.emptyMap();
+            }
+        }
+        return null;
+    }
+
+    private static Class<?> rawClass(Type type) {
+        if (type instanceof Class<?>) {
+            return (Class<?>) type;
+        }
+        if (type instanceof ParameterizedType) {
+            Type rawType = ((ParameterizedType) type).getRawType();
+            if (rawType instanceof Class<?>) {
+                return (Class<?>) rawType;
+            }
+        }
+        return null;
     }
 
     private static JsonMapper mapper() {

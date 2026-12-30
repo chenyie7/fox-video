@@ -3,6 +3,7 @@ package com.chenyie7.fox.framework.transaction;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -19,10 +20,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 对于 {@code @Transactional} 声明的注解事务，可通过本类的静态方法
  * {@link #beforeCommit(Runnable)}、{@link #afterCommit(Runnable)}、{@link #afterCompletion(Runnable)}
  * 注册 TransactionSynchronization 回调；这些回调执行时数据库连接可能尚未归还连接池，只应执行轻量非数据库操作。
+ * <p>
+ * 编程式事务要求在调用时没有活动事务，若处于外层事务中会直接抛出 {@link IllegalStateException}，
+ * 避免嵌套事务提前触发提交后/结束后回调。
  *
  * @author chenyie7
  * @since 2026-12-30
  */
+@Slf4j
 @Component
 public class TransactionUtils {
 
@@ -42,9 +47,15 @@ public class TransactionUtils {
 
     /**
      * 在事务中执行有返回值的操作，并按生命周期触发回调。
+     *
+     * @throws IllegalStateException 当前已存在活动事务时抛出，避免嵌套事务提前执行提交后/结束后回调
      */
     public <T> T execute(Supplier<T> action, TransactionCallbacks callbacks) {
         Objects.requireNonNull(action, "action must not be null");
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException(
+                    "TransactionUtils.execute must not be called inside an active transaction");
+        }
         TransactionCallbacks hooks = callbacks == null
                 ? TransactionCallbacks.builder()
                 : callbacks;
@@ -61,7 +72,11 @@ public class TransactionUtils {
             return result;
         } finally {
             if (hooks.afterCompletion != null) {
-                hooks.afterCompletion.accept(committed);
+                try {
+                    hooks.afterCompletion.accept(committed);
+                } catch (RuntimeException ex) {
+                    log.error("事务 afterCompletion 回调执行失败, committed={}", committed, ex);
+                }
             }
         }
     }

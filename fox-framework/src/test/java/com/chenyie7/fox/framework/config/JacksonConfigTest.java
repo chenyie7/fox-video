@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.chenyie7.fox.framework.util.JsonUtils;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,6 +19,11 @@ import tools.jackson.databind.json.JsonMapper;
  * @since 2026-12-26
  */
 class JacksonConfigTest {
+
+    @AfterEach
+    void resetJsonUtils() {
+        JsonUtils.reset();
+    }
 
     @Test
     void shouldSerializeBoxedLongAsStringAndKeepPrimitiveLongAsNumber() {
