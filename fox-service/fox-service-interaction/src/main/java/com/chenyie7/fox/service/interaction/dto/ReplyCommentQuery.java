@@ -17,6 +17,6 @@ import lombok.ToString;
 public class ReplyCommentQuery extends PageQuery {
 
     @Schema(description = "一级评论 ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "一级评论ID不能为空")
+    @NotNull
     private Long rootId;
 }

@@ -8,7 +8,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
  * @author chenyie7
  * @date 2026/12/25
  */
-public enum FileErrorCode implements ErrorCode {
+public enum FileErrorCodeEnum implements ErrorCode {
 
     /**
      * 上传任务不存在
@@ -119,7 +119,7 @@ public enum FileErrorCode implements ErrorCode {
 
     private final String message;
 
-    FileErrorCode(String code, String message) {
+    FileErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

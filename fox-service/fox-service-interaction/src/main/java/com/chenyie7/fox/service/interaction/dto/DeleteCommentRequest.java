@@ -14,6 +14,6 @@ import lombok.Setter;
 public class DeleteCommentRequest {
 
     @Schema(description = "评论 ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "评论ID不能为空")
+    @NotNull
     private Long commentId;
 }

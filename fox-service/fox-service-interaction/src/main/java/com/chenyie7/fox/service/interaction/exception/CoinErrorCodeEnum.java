@@ -8,7 +8,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
  * @author chenyie7
  * @since 2026-12-27
  */
-public enum CoinErrorCode implements ErrorCode {
+public enum CoinErrorCodeEnum implements ErrorCode {
 
     /**
      * 目标不存在、类型不支持或暂不可投
@@ -34,7 +34,7 @@ public enum CoinErrorCode implements ErrorCode {
 
     private final String message;
 
-    CoinErrorCode(String code, String message) {
+    CoinErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

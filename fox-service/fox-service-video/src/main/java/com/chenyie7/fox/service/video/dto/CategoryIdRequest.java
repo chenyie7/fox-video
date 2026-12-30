@@ -21,7 +21,7 @@ public class CategoryIdRequest {
     /**
      * 分类 ID
      */
-    @NotNull(message = "分类ID不能为空")
+    @NotNull
     @Schema(description = "分类 ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long id;
 }

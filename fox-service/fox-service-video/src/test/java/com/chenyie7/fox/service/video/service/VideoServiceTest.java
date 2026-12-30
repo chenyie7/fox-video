@@ -21,7 +21,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
@@ -29,7 +29,7 @@ import com.chenyie7.fox.framework.storage.StorageException;
 import com.chenyie7.fox.framework.storage.StorageService;
 import com.chenyie7.fox.service.file.api.CompletedFileVO;
 import com.chenyie7.fox.service.file.api.FileApi;
-import com.chenyie7.fox.service.file.exception.FileErrorCode;
+import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
 import com.chenyie7.fox.service.user.api.UserApi;
 import com.chenyie7.fox.service.user.api.UserBriefVO;
 import com.chenyie7.fox.service.video.config.VideoProperties;
@@ -42,7 +42,7 @@ import com.chenyie7.fox.service.video.dto.VideoUpdateRequest;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.entity.VideoReviewLog;
 import com.chenyie7.fox.service.video.entity.VideoTag;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;
 import com.chenyie7.fox.service.video.mapper.VideoReviewLogMapper;
 import com.chenyie7.fox.service.video.mapper.VideoTagMapper;
@@ -202,13 +202,13 @@ class VideoServiceTest {
     @Test
     void shouldRejectCreateWhenFileNotOwnedOrWrongSceneOrNotCompleted() {
         when(fileApi.getCompletedFile(USER_ID, "bad", "VIDEO_COVER"))
-                .thenThrow(new BizException(FileErrorCode.FILE_NOT_FOUND));
+                .thenThrow(new BizException(FileErrorCodeEnum.FILE_NOT_FOUND));
         VideoCreateRequest request = new VideoCreateRequest();
         request.setCoverFileNo("bad");
 
         BizException ex = assertThrows(BizException.class, () -> videoService.create(USER_ID, request));
 
-        assertEquals(FileErrorCode.FILE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NOT_FOUND.getCode(), ex.getCode());
         verifyVideoNotInserted();
     }
 
@@ -222,19 +222,19 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.create(USER_ID, request));
 
-        assertEquals(VideoErrorCode.VIDEO_RESOURCE_PATH_INVALID.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_RESOURCE_PATH_INVALID.getCode(), ex.getCode());
         verifyVideoNotInserted();
     }
 
     @Test
     void shouldRejectCreateWhenCategoryInvalid() {
-        when(categoryService.requireActive(9L)).thenThrow(new BizException(VideoErrorCode.CATEGORY_NOT_FOUND));
+        when(categoryService.requireActive(9L)).thenThrow(new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND));
         VideoCreateRequest request = new VideoCreateRequest();
         request.setCategoryId(9L);
 
         BizException ex = assertThrows(BizException.class, () -> videoService.create(USER_ID, request));
 
-        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
         verifyVideoNotInserted();
     }
 
@@ -245,7 +245,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.create(USER_ID, request));
 
-        assertEquals(VideoErrorCode.VIDEO_TITLE_TOO_LONG.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TITLE_TOO_LONG.getCode(), ex.getCode());
         verifyVideoNotInserted();
     }
 
@@ -256,7 +256,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.create(USER_ID, request));
 
-        assertEquals(VideoErrorCode.VIDEO_INTRO_TOO_LONG.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_INTRO_TOO_LONG.getCode(), ex.getCode());
         verifyVideoNotInserted();
     }
 
@@ -267,7 +267,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.create(USER_ID, request));
 
-        assertEquals(VideoErrorCode.VIDEO_TAG_COUNT_EXCEEDED.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_COUNT_EXCEEDED.getCode(), ex.getCode());
         verifyVideoNotInserted();
     }
 
@@ -323,7 +323,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.update(USER_ID, request));
 
-        assertEquals(VideoErrorCode.VIDEO_STATUS_INVALID.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_STATUS_INVALID.getCode(), ex.getCode());
         verify(videoMapper, never()).updateForUserEdit(anyLong(), org.mockito.ArgumentMatchers.anyInt(),
                 org.mockito.ArgumentMatchers.anyInt(), anyString(), anyString(), any(), anyString(), anyString(),
                 org.mockito.ArgumentMatchers.anyInt(), anyString(), any());
@@ -336,7 +336,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.update(OTHER_USER_ID, request));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(fileApi, categoryService);
     }
 
@@ -432,7 +432,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.update(USER_ID, request));
 
-        assertEquals(VideoErrorCode.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
         assertEquals("稿件状态已变化，请刷新重试", ex.getMessage());
         verifyNoInteractions(videoTagMapper, reviewLogMapper);
     }
@@ -510,13 +510,13 @@ class VideoServiceTest {
         blank.setTitle("   ");
         when(videoMapper.selectOne(any())).thenReturn(blank);
         BizException blankEx = assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID));
-        assertEquals(VideoErrorCode.VIDEO_TITLE_REQUIRED.getCode(), blankEx.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TITLE_REQUIRED.getCode(), blankEx.getCode());
 
         Video tooLong = readyVideo(USER_ID, VideoStatus.DRAFT, 1);
         tooLong.setTitle("a".repeat(101));
         when(videoMapper.selectOne(any())).thenReturn(tooLong);
         BizException longEx = assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID));
-        assertEquals(VideoErrorCode.VIDEO_TITLE_TOO_LONG.getCode(), longEx.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TITLE_TOO_LONG.getCode(), longEx.getCode());
         verifyNoInteractions(reviewLogMapper);
     }
 
@@ -525,25 +525,25 @@ class VideoServiceTest {
         Video noSource = readyVideo(USER_ID, VideoStatus.DRAFT, 1);
         noSource.setSourcePath("");
         when(videoMapper.selectOne(any())).thenReturn(noSource);
-        assertEquals(VideoErrorCode.VIDEO_SOURCE_REQUIRED.getCode(),
+        assertEquals(VideoErrorCodeEnum.VIDEO_SOURCE_REQUIRED.getCode(),
                 assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID)).getCode());
 
         Video noCover = readyVideo(USER_ID, VideoStatus.DRAFT, 1);
         noCover.setCoverPath(" ");
         when(videoMapper.selectOne(any())).thenReturn(noCover);
-        assertEquals(VideoErrorCode.VIDEO_COVER_REQUIRED.getCode(),
+        assertEquals(VideoErrorCodeEnum.VIDEO_COVER_REQUIRED.getCode(),
                 assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID)).getCode());
 
         Video noCategory = readyVideo(USER_ID, VideoStatus.DRAFT, 1);
         noCategory.setCategoryId(0L);
         when(videoMapper.selectOne(any())).thenReturn(noCategory);
-        assertEquals(VideoErrorCode.VIDEO_CATEGORY_INVALID.getCode(),
+        assertEquals(VideoErrorCodeEnum.VIDEO_CATEGORY_INVALID.getCode(),
                 assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID)).getCode());
 
         Video deletedCategory = readyVideo(USER_ID, VideoStatus.DRAFT, 1);
         when(videoMapper.selectOne(any())).thenReturn(deletedCategory);
-        when(categoryService.requireActive(5L)).thenThrow(new BizException(VideoErrorCode.CATEGORY_NOT_FOUND));
-        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(),
+        when(categoryService.requireActive(5L)).thenThrow(new BizException(VideoErrorCodeEnum.CATEGORY_NOT_FOUND));
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NOT_FOUND.getCode(),
                 assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID)).getCode());
         verify(videoMapper, never()).updateStatusTransition(anyLong(), org.mockito.ArgumentMatchers.anyInt(),
                 org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(), anyString(), any());
@@ -556,7 +556,7 @@ class VideoServiceTest {
 
             BizException ex = assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID));
 
-            assertEquals(VideoErrorCode.VIDEO_STATUS_INVALID.getCode(), ex.getCode());
+            assertEquals(VideoErrorCodeEnum.VIDEO_STATUS_INVALID.getCode(), ex.getCode());
         }
         verifyNoInteractions(reviewLogMapper);
     }
@@ -571,7 +571,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
         verifyNoInteractions(reviewLogMapper);
     }
 
@@ -604,7 +604,7 @@ class VideoServiceTest {
 
             BizException ex = assertThrows(BizException.class, () -> videoService.withdraw(USER_ID, VIDEO_ID));
 
-            assertEquals(VideoErrorCode.VIDEO_STATUS_INVALID.getCode(), ex.getCode());
+            assertEquals(VideoErrorCodeEnum.VIDEO_STATUS_INVALID.getCode(), ex.getCode());
         }
         verify(videoMapper, never()).updateStatusTransition(anyLong(), org.mockito.ArgumentMatchers.anyInt(),
                 org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(), anyString(), any());
@@ -631,7 +631,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.delete(OTHER_USER_ID, VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
         verify(videoMapper, never()).deleteById(anyLong());
         verifyNoInteractions(videoTagMapper);
     }
@@ -694,7 +694,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.getMyDetail(OTHER_USER_ID, VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -794,7 +794,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.getPublicDetail(VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(userApi, videoTagMapper);
     }
 
@@ -861,7 +861,7 @@ class VideoServiceTest {
     void shouldRejectUserListWhenUserIdMissing() {
         BizException ex = assertThrows(BizException.class, () -> videoService.listByUser(new UserVideoQuery()));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
     }
 
     // ---------- play url ----------
@@ -932,9 +932,9 @@ class VideoServiceTest {
             existing.setSourcePath("/VIDEO_SOURCE/a.mp4");
             when(videoMapper.selectById(VIDEO_ID)).thenReturn(existing);
 
-            assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(),
+            assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(),
                     assertThrows(BizException.class, () -> videoService.getPlayUrl(null, VIDEO_ID)).getCode());
-            assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(),
+            assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(),
                     assertThrows(BizException.class, () -> videoService.getPlayUrl(OTHER_USER_ID, VIDEO_ID)).getCode());
         }
         verify(videoMapper, never()).incrementViewCount(anyLong(), anyInt());
@@ -945,9 +945,9 @@ class VideoServiceTest {
     void shouldRejectPlayUrlForDeletedOrMissingVideoForAnyIdentity() {
         when(videoMapper.selectById(VIDEO_ID)).thenReturn(null);
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(),
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(),
                 assertThrows(BizException.class, () -> videoService.getPlayUrl(null, VIDEO_ID)).getCode());
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(),
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(),
                 assertThrows(BizException.class, () -> videoService.getPlayUrl(USER_ID, VIDEO_ID)).getCode());
         verifyNoInteractions(storageService);
     }
@@ -960,7 +960,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.getPlayUrl(USER_ID, VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_SOURCE_REQUIRED.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_SOURCE_REQUIRED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -973,7 +973,7 @@ class VideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> videoService.getPlayUrl(USER_ID, VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_STORAGE_ERROR.getCode(), ex.getCode());
     }
 
     private void mockCompletedFile(String fileNo, String scene, String storagePath) {

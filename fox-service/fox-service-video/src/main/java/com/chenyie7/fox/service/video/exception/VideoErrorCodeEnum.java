@@ -8,7 +8,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
  * @author chenyie7
  * @since 2026-12-28
  */
-public enum VideoErrorCode implements ErrorCode {
+public enum VideoErrorCodeEnum implements ErrorCode {
 
     VIDEO_NOT_FOUND("A13001", "稿件不存在"),
 
@@ -50,7 +50,7 @@ public enum VideoErrorCode implements ErrorCode {
 
     private final String message;
 
-    VideoErrorCode(String code, String message) {
+    VideoErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

@@ -16,8 +16,8 @@ import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.util.RedisUtils;
-import com.chenyie7.fox.service.auth.enums.SmsScene;
-import com.chenyie7.fox.service.auth.exception.AuthErrorCode;
+import com.chenyie7.fox.service.auth.enums.SmsSceneEnum;
+import com.chenyie7.fox.service.auth.exception.AuthErrorCodeEnum;
 import com.chenyie7.fox.service.auth.sms.SmsSender;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,7 +58,7 @@ class SmsCodeServiceTest {
     void shouldSendSixDigitCodeStoredInRedisWhenReservationSucceeds() {
         stubReserve(2L);
 
-        smsCodeService.sendCode(AREA, PHONE, SmsScene.LOGIN, IP);
+        smsCodeService.sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, IP);
 
         ArgumentCaptor<Object> codeCaptor = ArgumentCaptor.forClass(Object.class);
         verify(redisUtils).execute(eq(SmsCodeService.SEND_RESERVE_SCRIPT), anyList(),
@@ -78,9 +78,9 @@ class SmsCodeServiceTest {
         stubReserve(reserved);
 
         BizException ex = assertThrows(BizException.class,
-                () -> smsCodeService.sendCode(AREA, PHONE, SmsScene.LOGIN, IP));
+                () -> smsCodeService.sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, IP));
 
-        assertEquals(AuthErrorCode.SMS_CODE_TOO_FREQUENT.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.SMS_CODE_TOO_FREQUENT.getCode(), ex.getCode());
         verifyNoInteractions(smsSender);
     }
 
@@ -91,7 +91,7 @@ class SmsCodeServiceTest {
     void shouldUseUnknownIpQuotaKeyWhenClientIpBlank(String clientIp) {
         stubReserve(2L);
 
-        smsCodeService.sendCode(AREA, PHONE, SmsScene.LOGIN, clientIp);
+        smsCodeService.sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, clientIp);
 
         ArgumentCaptor<List<String>> keysCaptor = ArgumentCaptor.forClass(List.class);
         verify(redisUtils).execute(eq(SmsCodeService.SEND_RESERVE_SCRIPT), keysCaptor.capture(),
@@ -104,7 +104,7 @@ class SmsCodeServiceTest {
     void shouldTrimClientIpWhenSendingCode() {
         stubReserve(2L);
 
-        smsCodeService.sendCode(AREA, PHONE, SmsScene.LOGIN, "  " + IP + "  ");
+        smsCodeService.sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, "  " + IP + "  ");
 
         ArgumentCaptor<List<String>> keysCaptor = ArgumentCaptor.forClass(List.class);
         verify(redisUtils).execute(eq(SmsCodeService.SEND_RESERVE_SCRIPT), keysCaptor.capture(),
@@ -119,7 +119,7 @@ class SmsCodeServiceTest {
         doThrow(sendError).when(smsSender).send(eq(AREA), eq(PHONE), any(String.class));
 
         RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> smsCodeService.sendCode(AREA, PHONE, SmsScene.LOGIN, IP));
+                () -> smsCodeService.sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, IP));
 
         assertSame(sendError, ex);
         verify(redisUtils).execute(eq(SmsCodeService.SEND_ROLLBACK_SCRIPT), anyList());
@@ -134,7 +134,7 @@ class SmsCodeServiceTest {
                 .thenThrow(new RuntimeException("redis 异常"));
 
         RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> smsCodeService.sendCode(AREA, PHONE, SmsScene.LOGIN, IP));
+                () -> smsCodeService.sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, IP));
 
         assertSame(sendError, ex);
     }
@@ -147,7 +147,7 @@ class SmsCodeServiceTest {
                 .thenThrow(redisError);
 
         RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> smsCodeService.sendCode(AREA, PHONE, SmsScene.LOGIN, IP));
+                () -> smsCodeService.sendCode(AREA, PHONE, SmsSceneEnum.LOGIN, IP));
 
         assertSame(redisError, ex);
         verifyNoInteractions(smsSender);
@@ -157,7 +157,7 @@ class SmsCodeServiceTest {
     void shouldConsumeCodeWhenVerificationSucceeds() {
         stubVerify(1L);
 
-        assertDoesNotThrow(() -> smsCodeService.verifyCode(AREA, PHONE, SmsScene.LOGIN, "123456", IP));
+        assertDoesNotThrow(() -> smsCodeService.verifyCode(AREA, PHONE, SmsSceneEnum.LOGIN, "123456", IP));
 
         verify(redisUtils).execute(eq(SmsCodeService.VERIFY_CODE_SCRIPT), anyList(),
                 eq("123456"), any(), any(), any(), any(), any(), any());
@@ -169,7 +169,7 @@ class SmsCodeServiceTest {
         stubVerify(0L);
 
         assertThrows(BizException.class,
-                () -> smsCodeService.verifyCode(AREA, PHONE, SmsScene.RESET_PASSWORD, "123456", IP));
+                () -> smsCodeService.verifyCode(AREA, PHONE, SmsSceneEnum.RESET_PASSWORD, "123456", IP));
 
         ArgumentCaptor<List<String>> keysCaptor = ArgumentCaptor.forClass(List.class);
         verify(redisUtils).execute(eq(SmsCodeService.VERIFY_CODE_SCRIPT), keysCaptor.capture(),
@@ -188,9 +188,9 @@ class SmsCodeServiceTest {
         stubVerify(scriptResult);
 
         BizException ex = assertThrows(BizException.class,
-                () -> smsCodeService.verifyCode(AREA, PHONE, SmsScene.LOGIN, "123456", IP));
+                () -> smsCodeService.verifyCode(AREA, PHONE, SmsSceneEnum.LOGIN, "123456", IP));
 
-        assertEquals(AuthErrorCode.SMS_CODE_INVALID.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.SMS_CODE_INVALID.getCode(), ex.getCode());
     }
 
     @Test
@@ -198,9 +198,9 @@ class SmsCodeServiceTest {
         stubVerify(-1L);
 
         BizException ex = assertThrows(BizException.class,
-                () -> smsCodeService.verifyCode(AREA, PHONE, SmsScene.LOGIN, "000000", IP));
+                () -> smsCodeService.verifyCode(AREA, PHONE, SmsSceneEnum.LOGIN, "000000", IP));
 
-        assertEquals(AuthErrorCode.SMS_CODE_INVALID.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.SMS_CODE_INVALID.getCode(), ex.getCode());
     }
 
     @Test
@@ -208,9 +208,9 @@ class SmsCodeServiceTest {
         stubVerify(-2L);
 
         BizException ex = assertThrows(BizException.class,
-                () -> smsCodeService.verifyCode(AREA, PHONE, SmsScene.LOGIN, "000000", IP));
+                () -> smsCodeService.verifyCode(AREA, PHONE, SmsSceneEnum.LOGIN, "000000", IP));
 
-        assertEquals(AuthErrorCode.SMS_CODE_TOO_FREQUENT.getCode(), ex.getCode());
+        assertEquals(AuthErrorCodeEnum.SMS_CODE_TOO_FREQUENT.getCode(), ex.getCode());
     }
 
     @SuppressWarnings("unchecked")

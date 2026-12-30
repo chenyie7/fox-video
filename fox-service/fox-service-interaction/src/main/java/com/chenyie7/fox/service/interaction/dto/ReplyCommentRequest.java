@@ -17,7 +17,7 @@ import lombok.Setter;
 public class ReplyCommentRequest {
 
     @Schema(description = "一级评论 ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "一级评论ID不能为空")
+    @NotNull
     private Long rootId;
 
     /**
@@ -29,7 +29,7 @@ public class ReplyCommentRequest {
 
     @Schema(description = "评论内容，去除首尾空白后 1-1000 字", example = "同意你的观点",
             requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "评论内容不能为空")
-    @Size(max = CommentConstants.MAX_CONTENT_LENGTH, message = CommentConstants.CONTENT_TOO_LONG_MESSAGE)
+    @NotBlank
+    @Size(max = CommentConstants.MAX_CONTENT_LENGTH)
     private String content;
 }

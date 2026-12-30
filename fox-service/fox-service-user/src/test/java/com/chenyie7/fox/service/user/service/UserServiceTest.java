@@ -17,7 +17,7 @@ import com.chenyie7.fox.framework.id.UidGenerator;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
-import com.chenyie7.fox.service.user.exception.UserErrorCode;
+import com.chenyie7.fox.service.user.exception.UserErrorCodeEnum;
 import com.chenyie7.fox.service.user.mapper.UserMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -107,7 +107,7 @@ class UserServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
 
-        assertEquals(UserErrorCode.USER_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(UserErrorCodeEnum.USER_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -117,7 +117,7 @@ class UserServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
 
-        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
+        assertEquals(UserErrorCodeEnum.USER_DISABLED.getCode(), ex.getCode());
     }
 
     @Test
@@ -128,7 +128,7 @@ class UserServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> userService.requireActive(1L));
 
-        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
+        assertEquals(UserErrorCodeEnum.USER_DISABLED.getCode(), ex.getCode());
     }
 
     @Test
@@ -229,7 +229,7 @@ class UserServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> userService.updateProfile(1L, req));
 
-        assertEquals(UserErrorCode.USER_DISABLED.getCode(), ex.getCode());
+        assertEquals(UserErrorCodeEnum.USER_DISABLED.getCode(), ex.getCode());
         verify(userMapper, never()).updateById(any(User.class));
     }
 

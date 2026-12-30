@@ -21,14 +21,14 @@ public class VideoRelistRequest {
     /**
      * 稿件 ID
      */
-    @NotNull(message = "稿件ID不能为空")
+    @NotNull
     @Schema(description = "稿件 ID，须为已下架状态", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long videoId;
 
     /**
      * 稿件版本号
      */
-    @NotNull(message = "版本号不能为空")
+    @NotNull
     @Schema(description = "稿件版本号，用于乐观并发控制，与当前版本不一致时操作失败", example = "2", requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer version;
 }

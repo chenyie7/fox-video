@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
 import com.chenyie7.fox.service.admin.entity.Admin;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.mapper.AdminMapper;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -33,10 +33,10 @@ public class AdminService {
     public Admin requireActive(Long id) {
         Admin admin = adminMapper.selectById(id);
         if (admin == null) {
-            throw new BizException(AdminErrorCode.ADMIN_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.ADMIN_NOT_FOUND);
         }
         if (admin.getStatus() == null || admin.getStatus() != AdminStatus.NORMAL) {
-            throw new BizException(AdminErrorCode.ADMIN_DISABLED);
+            throw new BizException(AdminErrorCodeEnum.ADMIN_DISABLED);
         }
         return admin;
     }

@@ -10,11 +10,6 @@ public final class CommentConstants {
      */
     public static final int MAX_CONTENT_LENGTH = 1000;
 
-    /**
-     * 评论内容超长提示
-     */
-    public static final String CONTENT_TOO_LONG_MESSAGE = "评论内容不能超过 " + MAX_CONTENT_LENGTH + " 字";
-
     private CommentConstants() {
     }
 }

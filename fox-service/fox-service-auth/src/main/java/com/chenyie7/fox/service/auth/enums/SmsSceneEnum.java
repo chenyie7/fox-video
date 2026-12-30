@@ -3,7 +3,7 @@ package com.chenyie7.fox.service.auth.enums;
 /**
  * 短信验证码使用场景。
  */
-public enum SmsScene {
+public enum SmsSceneEnum {
 
     /**
      * 登录 / 自动注册

@@ -1,12 +1,12 @@
 package com.chenyie7.fox.service.interaction.service;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.dto.FavoriteAddRequest;
 import com.chenyie7.fox.service.interaction.dto.FavoriteRemoveRequest;
 import com.chenyie7.fox.service.interaction.entity.FavoriteFolder;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
-import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCode;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
+import com.chenyie7.fox.service.interaction.exception.FavoriteErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteFolderMapper;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import com.chenyie7.fox.service.interaction.vo.FavoriteStatusVO;
@@ -50,10 +50,10 @@ public class FavoriteService {
      */
     @Transactional(rollbackFor = Exception.class)
     public FavoriteStatusVO addFavorite(Long userId, FavoriteAddRequest request) {
-        FavoriteTargetType type = resolveTargetType(request == null ? null : request.getTargetType());
+        FavoriteTargetTypeEnum type = requireTargetType(request == null ? null : request.getTargetType());
         Long targetId = requireTargetId(request == null ? null : request.getTargetId());
         if (!validatorRegistry.isFavoritable(type, targetId)) {
-            throw new BizException(FavoriteErrorCode.TARGET_NOT_FOUND);
+            throw new BizException(FavoriteErrorCodeEnum.TARGET_NOT_FOUND);
         }
         FavoriteFolder defaultFolder = folderService.ensureDefaultFolder(userId);
         List<Long> folderIds = resolveAddFolderIds(request.getFolderIds(), defaultFolder);
@@ -63,7 +63,7 @@ public class FavoriteService {
         for (FavoriteFolder folder : lockedFolders) {
             if (!existingFolderIds.contains(folder.getId())
                     && itemMapper.countByFolder(folder.getId()) >= MAX_FOLDER_ITEM_COUNT) {
-                throw new BizException(FavoriteErrorCode.FOLDER_ITEM_LIMIT_EXCEEDED);
+                throw new BizException(FavoriteErrorCodeEnum.FOLDER_ITEM_LIMIT_EXCEEDED);
             }
         }
         for (FavoriteFolder folder : lockedFolders) {
@@ -87,7 +87,7 @@ public class FavoriteService {
      */
     @Transactional(rollbackFor = Exception.class)
     public FavoriteStatusVO removeFavorite(Long userId, FavoriteRemoveRequest request) {
-        FavoriteTargetType type = resolveTargetType(request == null ? null : request.getTargetType());
+        FavoriteTargetTypeEnum type = requireTargetType(request == null ? null : request.getTargetType());
         Long targetId = requireTargetId(request == null ? null : request.getTargetId());
         folderService.ensureDefaultFolder(userId);
         List<Long> requestFolderIds = request == null ? null : request.getFolderIds();
@@ -113,8 +113,8 @@ public class FavoriteService {
      * 查询当前用户对目标的收藏状态与收藏数。
      */
     @Transactional(rollbackFor = Exception.class)
-    public FavoriteStatusVO getStatus(Long userId, String targetType, Long targetId) {
-        FavoriteTargetType type = resolveTargetType(targetType);
+    public FavoriteStatusVO getStatus(Long userId, FavoriteTargetTypeEnum targetType, Long targetId) {
+        FavoriteTargetTypeEnum type = requireTargetType(targetType);
         Long resolvedTargetId = requireTargetId(targetId);
         folderService.ensureDefaultFolder(userId);
         List<Long> folderIds = nullSafeIds(
@@ -127,17 +127,16 @@ public class FavoriteService {
                 .build();
     }
 
-    private FavoriteTargetType resolveTargetType(String targetType) {
-        FavoriteTargetType type = FavoriteTargetType.fromName(targetType);
-        if (type == null) {
-            throw new BizException(FavoriteErrorCode.TARGET_TYPE_UNSUPPORTED);
+    private FavoriteTargetTypeEnum requireTargetType(FavoriteTargetTypeEnum targetType) {
+        if (targetType == null) {
+            throw new BizException(FavoriteErrorCodeEnum.TARGET_TYPE_UNSUPPORTED);
         }
-        return type;
+        return targetType;
     }
 
     private Long requireTargetId(Long targetId) {
         if (targetId == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏目标ID不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         return targetId;
     }
@@ -153,12 +152,12 @@ public class FavoriteService {
         TreeSet<Long> sorted = new TreeSet<>();
         for (Long folderId : folderIds) {
             if (folderId == null) {
-                throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏夹ID不能为空");
+                throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
             }
             sorted.add(folderId);
         }
         if (sorted.size() > FavoriteFolderService.MAX_FOLDER_COUNT) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "收藏夹ID数量不能超过 20 个");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         return new ArrayList<>(sorted);
     }
@@ -166,11 +165,11 @@ public class FavoriteService {
     private List<FavoriteFolder> lockAndValidateFolders(Long userId, List<Long> sortedFolderIds) {
         List<FavoriteFolder> folders = folderMapper.selectByIdsForUpdate(sortedFolderIds);
         if (folders == null || folders.size() != sortedFolderIds.size()) {
-            throw new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND);
+            throw new BizException(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND);
         }
         for (FavoriteFolder folder : folders) {
             if (folder == null || !userId.equals(folder.getUserId())) {
-                throw new BizException(FavoriteErrorCode.FOLDER_NOT_FOUND);
+                throw new BizException(FavoriteErrorCodeEnum.FOLDER_NOT_FOUND);
             }
         }
         return folders;

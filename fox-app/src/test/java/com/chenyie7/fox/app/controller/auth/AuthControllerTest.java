@@ -16,7 +16,7 @@ import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
 import com.chenyie7.fox.service.auth.dto.RegisterRequest;
 import com.chenyie7.fox.service.auth.dto.ResetPasswordRequest;
 import com.chenyie7.fox.service.auth.dto.SendSmsCodeRequest;
-import com.chenyie7.fox.service.auth.enums.SmsScene;
+import com.chenyie7.fox.service.auth.enums.SmsSceneEnum;
 import com.chenyie7.fox.service.auth.service.AuthService;
 import com.chenyie7.fox.service.auth.vo.LoginVO;
 import com.chenyie7.fox.service.auth.vo.UserVO;
@@ -53,7 +53,7 @@ class AuthControllerTest {
         verify(authService).sendSmsCode(captor.capture(), eq(CLIENT_IP));
         assertEquals("+86", captor.getValue().getAreaCode());
         assertEquals("13800138000", captor.getValue().getPhone());
-        assertEquals(SmsScene.LOGIN, captor.getValue().getScene());
+        assertEquals(SmsSceneEnum.LOGIN, captor.getValue().getScene());
     }
 
     @Test

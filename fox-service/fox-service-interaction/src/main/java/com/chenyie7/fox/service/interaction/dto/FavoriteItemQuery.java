@@ -23,6 +23,6 @@ public class FavoriteItemQuery extends PageQuery {
      * 收藏夹 ID
      */
     @Schema(description = "收藏夹 ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "收藏夹ID不能为空")
+    @NotNull
     private Long folderId;
 }

@@ -2,7 +2,7 @@ package com.chenyie7.fox.service.interaction.service;
 
 import com.chenyie7.fox.service.interaction.api.FavoriteQueryApi;
 import com.chenyie7.fox.service.interaction.api.FavoriteQueryResult;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,8 +30,8 @@ public class FavoriteQueryService implements FavoriteQueryApi {
     private final FavoriteCountService countService;
 
     @Override
-    public FavoriteQueryResult query(Long userId, String targetType, Long targetId) {
-        FavoriteTargetType type = FavoriteTargetType.fromName(targetType);
+    public FavoriteQueryResult query(Long userId, FavoriteTargetTypeEnum targetType, Long targetId) {
+        FavoriteTargetTypeEnum type = targetType;
         if (type == null || targetId == null) {
             return new FavoriteQueryResult(false, 0L);
         }
@@ -44,7 +44,7 @@ public class FavoriteQueryService implements FavoriteQueryApi {
     }
 
     @Override
-    public Map<Long, FavoriteQueryResult> batchQuery(Long userId, String targetType, Collection<Long> targetIds) {
+    public Map<Long, FavoriteQueryResult> batchQuery(Long userId, FavoriteTargetTypeEnum targetType, Collection<Long> targetIds) {
         Map<Long, FavoriteQueryResult> result = new LinkedHashMap<>();
         if (targetIds == null || targetIds.isEmpty()) {
             return result;
@@ -59,7 +59,7 @@ public class FavoriteQueryService implements FavoriteQueryApi {
         if (uniqueIds.isEmpty()) {
             return result;
         }
-        FavoriteTargetType type = FavoriteTargetType.fromName(targetType);
+        FavoriteTargetTypeEnum type = targetType;
         if (type == null) {
             for (Long targetId : uniqueIds) {
                 result.put(targetId, new FavoriteQueryResult(false, 0L));

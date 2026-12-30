@@ -51,7 +51,7 @@ public class AccountController {
      */
     @Operation(summary = "查询管理员详情", description = "需要权限码：account:detail。非超级管理员不能查看超级管理员账号。")
     @GetMapping("/detail")
-    public Result<AccountVO> detail(@RequestParam @NotNull(message = "管理员ID不能为空")
+    public Result<AccountVO> detail(@RequestParam @NotNull
                                     @Parameter(description = "管理员ID", example = "10001", required = true) Long id) {
         return Result.ok(adminAccountService.detail(id));
     }

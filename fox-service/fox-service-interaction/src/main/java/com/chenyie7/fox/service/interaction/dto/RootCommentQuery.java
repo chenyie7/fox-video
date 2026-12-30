@@ -17,6 +17,6 @@ import lombok.ToString;
 public class RootCommentQuery extends PageQuery {
 
     @Schema(description = "视频 ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "视频ID不能为空")
+    @NotNull
     private Long videoId;
 }

@@ -2,7 +2,7 @@ package com.chenyie7.fox.service.interaction.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.api.CommentTargetResolver;
 import com.chenyie7.fox.service.interaction.constant.CommentConstants;
@@ -11,7 +11,7 @@ import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.RootCommentQuery;
 import com.chenyie7.fox.service.interaction.entity.Comment;
-import com.chenyie7.fox.service.interaction.exception.CommentErrorCode;
+import com.chenyie7.fox.service.interaction.exception.CommentErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.CommentMapper;
 import com.chenyie7.fox.service.interaction.vo.ReplyCommentVO;
 import com.chenyie7.fox.service.interaction.vo.RootCommentVO;
@@ -55,12 +55,12 @@ public class CommentService {
     @Transactional(rollbackFor = Exception.class)
     public RootCommentVO publish(Long currentUserId, PublishCommentRequest request) {
         if (request == null || request.getVideoId() == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "视频ID不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         String content = normalizeContent(request.getContent());
         Long ownerId = resolveCommentableOwnerId(request.getVideoId());
         if (ownerId == null) {
-            throw new BizException(CommentErrorCode.TARGET_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.TARGET_NOT_FOUND);
         }
         Comment comment = new Comment();
         comment.setVideoId(request.getVideoId());
@@ -79,17 +79,17 @@ public class CommentService {
     @Transactional(rollbackFor = Exception.class)
     public ReplyCommentVO reply(Long currentUserId, ReplyCommentRequest request) {
         if (request == null || request.getRootId() == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "一级评论ID不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         String content = normalizeContent(request.getContent());
         Long rootId = request.getRootId();
         Comment lockedRoot = commentMapper.selectRootForUpdate(rootId);
         if (lockedRoot == null || Boolean.TRUE.equals(lockedRoot.getDeleted())) {
-            throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND);
         }
         Long ownerId = resolveCommentableOwnerId(lockedRoot.getVideoId());
         if (ownerId == null) {
-            throw new BizException(CommentErrorCode.TARGET_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.TARGET_NOT_FOUND);
         }
         Comment target = null;
         Long replyToId = request.getReplyToId();
@@ -97,7 +97,7 @@ public class CommentService {
             target = commentMapper.selectReplyForUpdate(replyToId);
             if (target == null || Boolean.TRUE.equals(target.getDeleted())
                     || target.getRootId() == null || !rootId.equals(target.getRootId())) {
-                throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
+                throw new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND);
             }
         }
         Comment reply = new Comment();
@@ -127,14 +127,14 @@ public class CommentService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long currentUserId, Long commentId) {
         if (commentId == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "评论ID不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Comment comment = commentMapper.selectByIdIncludingDeleted(commentId);
         if (comment == null) {
-            throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND);
         }
         if (!isAuthor(currentUserId, comment) && !isVideoOwner(currentUserId, comment.getVideoId())) {
-            throw new BizException(CommentErrorCode.NO_PERMISSION);
+            throw new BizException(CommentErrorCodeEnum.NO_PERMISSION);
         }
         if (Boolean.TRUE.equals(comment.getDeleted())) {
             return;
@@ -151,7 +151,7 @@ public class CommentService {
      */
     public PageVO<RootCommentVO> listRoots(RootCommentQuery query) {
         if (query == null || query.getVideoId() == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "视频ID不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Page<Comment> page = query.toPage();
         Page<Comment> result = commentMapper.selectRootPage(page, query.getVideoId());
@@ -195,11 +195,11 @@ public class CommentService {
      */
     public PageVO<ReplyCommentVO> listReplies(ReplyCommentQuery query) {
         if (query == null || query.getRootId() == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "一级评论ID不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Comment root = commentMapper.selectLiveRootById(query.getRootId());
         if (root == null) {
-            throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND);
         }
         Page<Comment> page = query.toPage();
         Page<Comment> result = commentMapper.selectReplyPage(page, query.getRootId());
@@ -225,7 +225,7 @@ public class CommentService {
     private void deleteRoot(Long commentId) {
         Comment locked = commentMapper.selectRootForUpdate(commentId);
         if (locked == null) {
-            throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND);
         }
         if (Boolean.TRUE.equals(locked.getDeleted())) {
             return;
@@ -237,14 +237,14 @@ public class CommentService {
         Long rootId = comment.getRootId();
         Comment lockedRoot = commentMapper.selectRootForUpdate(rootId);
         if (lockedRoot == null) {
-            throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND);
         }
         if (Boolean.TRUE.equals(lockedRoot.getDeleted())) {
             return;
         }
         Comment lockedReply = commentMapper.selectReplyForUpdate(comment.getId());
         if (lockedReply == null) {
-            throw new BizException(CommentErrorCode.COMMENT_NOT_FOUND);
+            throw new BizException(CommentErrorCodeEnum.COMMENT_NOT_FOUND);
         }
         if (Boolean.TRUE.equals(lockedReply.getDeleted())) {
             return;
@@ -281,14 +281,14 @@ public class CommentService {
 
     private String normalizeContent(String content) {
         if (content == null) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "评论内容不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         String trimmed = content.trim();
         if (trimmed.isEmpty()) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "评论内容不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         if (trimmed.length() > CommentConstants.MAX_CONTENT_LENGTH) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, CommentConstants.CONTENT_TOO_LONG_MESSAGE);
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         return trimmed;
     }

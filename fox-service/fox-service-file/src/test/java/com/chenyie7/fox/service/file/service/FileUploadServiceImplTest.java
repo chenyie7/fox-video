@@ -27,7 +27,7 @@ import com.chenyie7.fox.service.file.dto.CompleteUploadRequest;
 import com.chenyie7.fox.service.file.dto.InitUploadRequest;
 import com.chenyie7.fox.service.file.dto.SignPartsRequest;
 import com.chenyie7.fox.service.file.entity.FileUploadTask;
-import com.chenyie7.fox.service.file.exception.FileErrorCode;
+import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
 import com.chenyie7.fox.service.file.mapper.FileUploadTaskMapper;
 import com.chenyie7.fox.service.file.vo.CompleteUploadVO;
 import com.chenyie7.fox.service.file.vo.InitUploadVO;
@@ -198,7 +198,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.SCENE_NOT_SUPPORTED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.SCENE_NOT_SUPPORTED.getCode(), ex.getCode());
         verifyNoInteractions(storageService, taskMapper);
     }
 
@@ -208,7 +208,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
         verifyNoInteractions(storageService, taskMapper);
     }
 
@@ -218,7 +218,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
     }
 
     @Test
@@ -227,7 +227,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.FILE_NAME_INVALID.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_NAME_INVALID.getCode(), ex.getCode());
     }
 
     @Test
@@ -237,7 +237,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
         verifyNoInteractions(storageService, taskMapper);
     }
 
@@ -262,7 +262,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.FILE_TOO_LARGE.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_TOO_LARGE.getCode(), ex.getCode());
         verifyNoInteractions(storageService, taskMapper);
     }
 
@@ -272,7 +272,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.FILE_SIZE_INVALID.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_SIZE_INVALID.getCode(), ex.getCode());
         verifyNoInteractions(storageService, taskMapper);
     }
 
@@ -300,7 +300,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.EXTENSION_NOT_ALLOWED.getCode(), ex.getCode());
         verifyNoInteractions(storageService, taskMapper);
     }
 
@@ -328,7 +328,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.initUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
         verify(taskMapper, never()).insert(any(FileUploadTask.class));
     }
 
@@ -372,7 +372,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -383,7 +383,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -394,7 +394,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -405,7 +405,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -418,7 +418,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_EXPIRED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_EXPIRED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -443,7 +443,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -453,7 +453,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(OTHER_USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_FORBIDDEN.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
@@ -481,7 +481,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
     }
 
     @Test
@@ -529,7 +529,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.listParts(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_EXPIRED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_EXPIRED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -553,7 +553,7 @@ class FileUploadServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileUploadService.listParts(OTHER_USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_FORBIDDEN.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -563,7 +563,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.listParts(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -573,7 +573,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.listParts(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
     }
 
     // ---------- complete ----------
@@ -638,7 +638,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.PARTS_INCOMPLETE.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.PARTS_INCOMPLETE.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
@@ -650,7 +650,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.PARTS_INCOMPLETE.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.PARTS_INCOMPLETE.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -661,7 +661,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -672,7 +672,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -683,7 +683,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.PART_ETAG_MISMATCH.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.PART_ETAG_MISMATCH.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -696,7 +696,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.PARTS_INCOMPLETE.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.PARTS_INCOMPLETE.getCode(), ex.getCode());
         verify(storageService, never()).completeMultipartUpload(anyString(), anyString(), anyList());
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
@@ -708,7 +708,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.PART_ETAG_MISMATCH.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.PART_ETAG_MISMATCH.getCode(), ex.getCode());
         verify(storageService, never()).completeMultipartUpload(anyString(), anyString(), anyList());
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
@@ -721,7 +721,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.FILE_SIZE_MISMATCH.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.FILE_SIZE_MISMATCH.getCode(), ex.getCode());
         verify(storageService).removeObject(STORAGE_PATH);
         verify(storageService, never()).readObjectPrefix(anyString(), anyInt());
         ArgumentCaptor<FileUploadTask> taskCaptor = ArgumentCaptor.forClass(FileUploadTask.class);
@@ -740,7 +740,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.CONTENT_TYPE_MISMATCH.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.CONTENT_TYPE_MISMATCH.getCode(), ex.getCode());
         verify(storageService).removeObject(STORAGE_PATH);
         ArgumentCaptor<FileUploadTask> taskCaptor = ArgumentCaptor.forClass(FileUploadTask.class);
         verify(taskMapper).updateById(taskCaptor.capture());
@@ -758,7 +758,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
         verify(storageService).removeObject(STORAGE_PATH);
         ArgumentCaptor<FileUploadTask> taskCaptor = ArgumentCaptor.forClass(FileUploadTask.class);
         verify(taskMapper).updateById(taskCaptor.capture());
@@ -796,7 +796,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
         verify(storageService, never()).presignGetUrl(anyString(), any(Duration.class));
     }
 
@@ -809,7 +809,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_CANCELLED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_CANCELLED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -822,7 +822,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_FAILED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_FAILED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -835,7 +835,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_EXPIRED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_EXPIRED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -847,7 +847,7 @@ class FileUploadServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileUploadService.completeUpload(OTHER_USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_FORBIDDEN.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
@@ -859,7 +859,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -871,7 +871,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
 
@@ -884,7 +884,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.PARTS_INCOMPLETE.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.PARTS_INCOMPLETE.getCode(), ex.getCode());
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
 
@@ -923,7 +923,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.abortUpload(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_COMPLETED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_COMPLETED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
@@ -936,7 +936,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.abortUpload(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_FAILED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_FAILED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -947,7 +947,7 @@ class FileUploadServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileUploadService.abortUpload(OTHER_USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_FORBIDDEN.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
@@ -958,7 +958,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.abortUpload(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -982,7 +982,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.abortUpload(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
         verify(taskMapper, never()).updateById(any(FileUploadTask.class));
     }
 
@@ -1007,7 +1007,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.signParts(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -1019,7 +1019,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.INVALID_PART_NUMBER.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.INVALID_PART_NUMBER.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -1057,7 +1057,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.TASK_CANCELLED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_CANCELLED.getCode(), ex.getCode());
         verify(storageService).removeObject(STORAGE_PATH);
     }
 
@@ -1069,7 +1069,7 @@ class FileUploadServiceImplTest {
 
         BizException ex = assertThrows(BizException.class, () -> fileUploadService.completeUpload(USER_ID, request));
 
-        assertEquals(FileErrorCode.STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.STORAGE_ERROR.getCode(), ex.getCode());
         verify(storageService).removeObject(STORAGE_PATH);
         ArgumentCaptor<FileUploadTask> taskCaptor = ArgumentCaptor.forClass(FileUploadTask.class);
         verify(taskMapper).updateById(taskCaptor.capture());
@@ -1119,7 +1119,7 @@ class FileUploadServiceImplTest {
         BizException ex = assertThrows(BizException.class,
                 () -> fileUploadService.abortUpload(USER_ID, FILE_NO));
 
-        assertEquals(FileErrorCode.TASK_COMPLETED.getCode(), ex.getCode());
+        assertEquals(FileErrorCodeEnum.TASK_COMPLETED.getCode(), ex.getCode());
     }
 
     private void stubActualParts() {

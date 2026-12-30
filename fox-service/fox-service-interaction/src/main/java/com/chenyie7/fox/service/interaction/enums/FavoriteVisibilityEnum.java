@@ -6,7 +6,7 @@ package com.chenyie7.fox.service.interaction.enums;
  * @author chenyie7
  * @since 2026-12-27
  */
-public enum FavoriteVisibility {
+public enum FavoriteVisibilityEnum {
 
     /**
      * 公开
@@ -20,7 +20,7 @@ public enum FavoriteVisibility {
 
     private final int code;
 
-    FavoriteVisibility(int code) {
+    FavoriteVisibilityEnum(int code) {
         this.code = code;
     }
 
@@ -31,11 +31,11 @@ public enum FavoriteVisibility {
     /**
      * 按数据库编码解析可见性，未知或为空时返回 null。
      */
-    public static FavoriteVisibility fromCode(Integer code) {
+    public static FavoriteVisibilityEnum fromCode(Integer code) {
         if (code == null) {
             return null;
         }
-        for (FavoriteVisibility visibility : values()) {
+        for (FavoriteVisibilityEnum visibility : values()) {
             if (visibility.code == code) {
                 return visibility;
             }

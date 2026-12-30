@@ -22,14 +22,14 @@ public class VideoCreateRequest {
     /**
      * 标题，可为空
      */
-    @Size(max = 100, message = "标题长度不能超过 100 位")
+    @Size(max = 100)
     @Schema(description = "视频标题，可为空，最长 100 字", example = "我的第一支视频", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String title;
 
     /**
      * 简介，可为空
      */
-    @Size(max = 2000, message = "简介长度不能超过 2000 位")
+    @Size(max = 2000)
     @Schema(description = "视频简介，可为空，最长 2000 字", example = "记录生活点滴", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String intro;
 

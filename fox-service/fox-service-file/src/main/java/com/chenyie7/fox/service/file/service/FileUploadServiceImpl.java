@@ -13,7 +13,7 @@ import com.chenyie7.fox.service.file.dto.CompleteUploadRequest;
 import com.chenyie7.fox.service.file.dto.InitUploadRequest;
 import com.chenyie7.fox.service.file.dto.SignPartsRequest;
 import com.chenyie7.fox.service.file.entity.FileUploadTask;
-import com.chenyie7.fox.service.file.exception.FileErrorCode;
+import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
 import com.chenyie7.fox.service.file.mapper.FileUploadTaskMapper;
 import com.chenyie7.fox.service.file.vo.CompleteUploadVO;
 import com.chenyie7.fox.service.file.vo.InitUploadVO;
@@ -92,23 +92,23 @@ public class FileUploadServiceImpl implements FileUploadService {
         String scene = normalizeScene(request.getScene());
         FileUploadProperties.ScenePolicy policy = findScenePolicy(scene);
         if (policy == null) {
-            throw new BizException(FileErrorCode.SCENE_NOT_SUPPORTED);
+            throw new BizException(FileErrorCodeEnum.SCENE_NOT_SUPPORTED);
         }
         String fileName = extractBaseName(request.getFileName());
         String extension = extractExtension(fileName);
         if (!containsIgnoreCase(policy.getExtensions(), extension)) {
-            throw new BizException(FileErrorCode.EXTENSION_NOT_ALLOWED);
+            throw new BizException(FileErrorCodeEnum.EXTENSION_NOT_ALLOWED);
         }
         String contentType = resolveCanonicalContentType(extension);
         if (contentType == null) {
-            throw new BizException(FileErrorCode.EXTENSION_NOT_ALLOWED);
+            throw new BizException(FileErrorCodeEnum.EXTENSION_NOT_ALLOWED);
         }
         long size = request.getSize() == null ? 0L : request.getSize();
         if (size <= 0) {
-            throw new BizException(FileErrorCode.FILE_SIZE_INVALID);
+            throw new BizException(FileErrorCodeEnum.FILE_SIZE_INVALID);
         }
         if (policy.getMaxSize() != null && size > policy.getMaxSize().toBytes()) {
-            throw new BizException(FileErrorCode.FILE_TOO_LARGE);
+            throw new BizException(FileErrorCodeEnum.FILE_TOO_LARGE);
         }
         long partSize = calculatePartSize(size);
         int partCount = calculatePartCount(size, partSize);
@@ -121,7 +121,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             uploadId = storageService.createMultipartUpload(storagePath, contentType);
         } catch (StorageException e) {
             log.warn("创建分片上传失败, scene={}, fileSize={}", scene, size, e);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
 
         FileUploadTask task = new FileUploadTask();
@@ -172,7 +172,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             }
         } catch (StorageException e) {
             log.warn("生成分片上传地址失败, fileNo={}", task.getFileNo(), e);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
         SignPartsVO vo = new SignPartsVO();
         vo.setParts(signedParts);
@@ -188,7 +188,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             storageParts = storageService.listParts(task.getStoragePath(), task.getUploadId());
         } catch (StorageException e) {
             log.warn("查询已上传分片失败, fileNo={}", task.getFileNo(), e);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
         List<StoragePart> sourceParts = storageParts == null ? Collections.emptyList() : storageParts;
         List<StoragePart> sortedParts = new ArrayList<>(sourceParts);
@@ -213,19 +213,19 @@ public class FileUploadServiceImpl implements FileUploadService {
             return buildCompleteResult(task);
         }
         if (status == null) {
-            throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+            throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
         }
         if (status == FileUploadStatus.CANCELLED) {
-            throw new BizException(FileErrorCode.TASK_CANCELLED);
+            throw new BizException(FileErrorCodeEnum.TASK_CANCELLED);
         }
         if (status == FileUploadStatus.FAILED) {
-            throw new BizException(FileErrorCode.TASK_FAILED);
+            throw new BizException(FileErrorCodeEnum.TASK_FAILED);
         }
         if (status != FileUploadStatus.UPLOADING) {
-            throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+            throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
         }
         if (isExpired(task, LocalDateTime.now(clock))) {
-            throw new BizException(FileErrorCode.TASK_EXPIRED);
+            throw new BizException(FileErrorCodeEnum.TASK_EXPIRED);
         }
 
         Map<Integer, String> submittedParts = validateCompleteParts(request.getParts(), task.getPartCount());
@@ -240,12 +240,12 @@ public class FileUploadServiceImpl implements FileUploadService {
         for (int partNumber = FIRST_PART_NUMBER; partNumber <= totalParts; partNumber++) {
             StoragePart actualPart = actualParts.get(partNumber);
             if (actualPart == null) {
-                throw new BizException(FileErrorCode.PARTS_INCOMPLETE,
+                throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE,
                         "分片 " + partNumber + " 尚未上传");
             }
             String submittedEtag = submittedParts.get(partNumber);
             if (!normalizeEtag(submittedEtag).equalsIgnoreCase(normalizeEtag(actualPart.getEtag()))) {
-                throw new BizException(FileErrorCode.PART_ETAG_MISMATCH,
+                throw new BizException(FileErrorCodeEnum.PART_ETAG_MISMATCH,
                         "分片 " + partNumber + " 的 ETag 不匹配");
             }
             partsToComplete.add(actualPart);
@@ -263,12 +263,12 @@ public class FileUploadServiceImpl implements FileUploadService {
         } catch (StorageException e) {
             log.warn("合并后查询对象信息失败, fileNo={}", task.getFileNo(), e);
             markFailed(task);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
         if (objectInfo == null || objectInfo.getSize() == null || task.getFileSize() == null
                 || objectInfo.getSize().longValue() != task.getFileSize().longValue()) {
             markFailed(task);
-            throw new BizException(FileErrorCode.FILE_SIZE_MISMATCH);
+            throw new BizException(FileErrorCodeEnum.FILE_SIZE_MISMATCH);
         }
         byte[] prefix;
         try {
@@ -276,7 +276,7 @@ public class FileUploadServiceImpl implements FileUploadService {
         } catch (StorageException e) {
             log.warn("合并后读取对象内容失败, fileNo={}", task.getFileNo(), e);
             markFailed(task);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
         String extension = extractExtension(task.getFileName());
         String detectedContentType = normalizeContentType(fileTypeDetector.detect(prefix));
@@ -285,7 +285,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             log.warn("文件实际类型与扩展名不匹配, fileNo={}, extension={}, detectedContentType={}",
                     task.getFileNo(), extension, detectedContentType);
             markFailed(task);
-            throw new BizException(FileErrorCode.CONTENT_TYPE_MISMATCH);
+            throw new BizException(FileErrorCodeEnum.CONTENT_TYPE_MISMATCH);
         }
 
         if (!transitionStatus(task, FileUploadStatus.UPLOADING, FileUploadStatus.COMPLETED)) {
@@ -303,23 +303,23 @@ public class FileUploadServiceImpl implements FileUploadService {
             return;
         }
         if (status == null) {
-            throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+            throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
         }
         if (status == FileUploadStatus.COMPLETED) {
-            throw new BizException(FileErrorCode.TASK_COMPLETED);
+            throw new BizException(FileErrorCodeEnum.TASK_COMPLETED);
         }
         if (status == FileUploadStatus.FAILED) {
-            throw new BizException(FileErrorCode.TASK_FAILED);
+            throw new BizException(FileErrorCodeEnum.TASK_FAILED);
         }
         if (status != FileUploadStatus.UPLOADING) {
-            throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+            throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
         }
         try {
             storageService.abortMultipartUpload(task.getStoragePath(), task.getUploadId());
         } catch (StorageException e) {
             if (!e.isErrorCode(NO_SUCH_UPLOAD)) {
                 log.warn("取消分片上传失败, fileNo={}", task.getFileNo(), e);
-                throw new BizException(FileErrorCode.STORAGE_ERROR);
+                throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
             }
         }
         if (!transitionStatus(task, FileUploadStatus.UPLOADING, FileUploadStatus.CANCELLED)) {
@@ -331,36 +331,36 @@ public class FileUploadServiceImpl implements FileUploadService {
         FileUploadTask task = requireOwnedTask(userId, fileNo);
         Integer status = task.getStatus();
         if (status == null) {
-            throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+            throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
         }
         if (status == FileUploadStatus.COMPLETED) {
-            throw new BizException(FileErrorCode.TASK_COMPLETED);
+            throw new BizException(FileErrorCodeEnum.TASK_COMPLETED);
         }
         if (status == FileUploadStatus.CANCELLED) {
-            throw new BizException(FileErrorCode.TASK_CANCELLED);
+            throw new BizException(FileErrorCodeEnum.TASK_CANCELLED);
         }
         if (status == FileUploadStatus.FAILED) {
-            throw new BizException(FileErrorCode.TASK_FAILED);
+            throw new BizException(FileErrorCodeEnum.TASK_FAILED);
         }
         if (status != FileUploadStatus.UPLOADING) {
-            throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+            throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
         }
         if (isExpired(task, LocalDateTime.now(clock))) {
-            throw new BizException(FileErrorCode.TASK_EXPIRED);
+            throw new BizException(FileErrorCodeEnum.TASK_EXPIRED);
         }
         return task;
     }
 
     private FileUploadTask requireOwnedTask(Long userId, String fileNo) {
         if (!StringUtils.hasText(fileNo)) {
-            throw new BizException(FileErrorCode.TASK_NOT_FOUND);
+            throw new BizException(FileErrorCodeEnum.TASK_NOT_FOUND);
         }
         FileUploadTask task = taskMapper.selectByFileNo(fileNo.trim());
         if (task == null) {
-            throw new BizException(FileErrorCode.TASK_NOT_FOUND);
+            throw new BizException(FileErrorCodeEnum.TASK_NOT_FOUND);
         }
         if (!Objects.equals(task.getUserId(), userId)) {
-            throw new BizException(FileErrorCode.TASK_FORBIDDEN);
+            throw new BizException(FileErrorCodeEnum.TASK_FORBIDDEN);
         }
         return task;
     }
@@ -372,50 +372,50 @@ public class FileUploadServiceImpl implements FileUploadService {
 
     private void validateRequestedPartNumbers(List<Integer> partNumbers, Integer partCount) {
         if (partNumbers == null || partNumbers.isEmpty()) {
-            throw new BizException(FileErrorCode.INVALID_PART_NUMBER, "分片号列表不能为空");
+            throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号列表不能为空");
         }
         int maxParts = maxPartsPerRequest();
         if (partNumbers.size() > maxParts) {
-            throw new BizException(FileErrorCode.INVALID_PART_NUMBER,
+            throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER,
                     "单次最多签名 " + maxParts + " 个分片");
         }
         int totalParts = partCount == null ? 0 : partCount;
         Set<Integer> seen = new HashSet<>(partNumbers.size());
         for (Integer partNumber : partNumbers) {
             if (partNumber == null || partNumber < FIRST_PART_NUMBER || partNumber > totalParts) {
-                throw new BizException(FileErrorCode.INVALID_PART_NUMBER);
+                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER);
             }
             if (!seen.add(partNumber)) {
-                throw new BizException(FileErrorCode.INVALID_PART_NUMBER, "分片号不能重复");
+                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号不能重复");
             }
         }
     }
 
     private Map<Integer, String> validateCompleteParts(List<CompletePartRequest> parts, Integer partCount) {
         if (parts == null || parts.isEmpty()) {
-            throw new BizException(FileErrorCode.PARTS_INCOMPLETE, "合并请求缺少分片");
+            throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE, "合并请求缺少分片");
         }
         int maxParts = maxPartsPerRequest();
         if (parts.size() > maxParts) {
-            throw new BizException(FileErrorCode.INVALID_PART_NUMBER,
+            throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER,
                     "单次最多提交 " + maxParts + " 个分片");
         }
         int totalParts = partCount == null ? 0 : partCount;
         Map<Integer, String> submitted = new LinkedHashMap<>(parts.size() * 2);
         for (CompletePartRequest part : parts) {
             if (part == null || part.getPartNumber() == null) {
-                throw new BizException(FileErrorCode.INVALID_PART_NUMBER, "分片号不能为空");
+                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号不能为空");
             }
             int partNumber = part.getPartNumber();
             if (partNumber < FIRST_PART_NUMBER || partNumber > totalParts) {
-                throw new BizException(FileErrorCode.INVALID_PART_NUMBER);
+                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER);
             }
             if (submitted.containsKey(partNumber)) {
-                throw new BizException(FileErrorCode.INVALID_PART_NUMBER, "分片号不能重复");
+                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号不能重复");
             }
             String etag = part.getEtag();
             if (!StringUtils.hasText(etag)) {
-                throw new BizException(FileErrorCode.PART_ETAG_MISMATCH, "分片 ETag 不能为空");
+                throw new BizException(FileErrorCodeEnum.PART_ETAG_MISMATCH, "分片 ETag 不能为空");
             }
             submitted.put(partNumber, etag);
         }
@@ -429,7 +429,7 @@ public class FileUploadServiceImpl implements FileUploadService {
                     missing.append(partNumber);
                 }
             }
-            throw new BizException(FileErrorCode.PARTS_INCOMPLETE,
+            throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE,
                     "缺少分片: " + missing);
         }
         return submitted;
@@ -441,10 +441,10 @@ public class FileUploadServiceImpl implements FileUploadService {
             return actualParts == null ? Collections.emptyList() : actualParts;
         } catch (StorageException e) {
             if (e.isErrorCode(NO_SUCH_UPLOAD)) {
-                throw new BizException(FileErrorCode.PARTS_INCOMPLETE, "上传会话不存在或已失效");
+                throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE, "上传会话不存在或已失效");
             }
             log.warn("查询已上传分片失败, fileNo={}", task.getFileNo(), e);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
     }
 
@@ -455,7 +455,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             accessUrl = storageService.presignGetUrl(task.getStoragePath(), properties.getAccessUrlExpire());
         } catch (StorageException e) {
             log.warn("生成临时访问地址失败, fileNo={}", task.getFileNo(), e);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
         CompleteUploadVO vo = new CompleteUploadVO();
         vo.setFileNo(task.getFileNo());
@@ -468,13 +468,13 @@ public class FileUploadServiceImpl implements FileUploadService {
         String storagePath = task.getStoragePath();
         if (!StringUtils.hasText(storagePath)) {
             log.warn("上传任务存储路径为空, fileNo={}", task.getFileNo());
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
         String resourcePath = "/" + storagePath;
         if (!ResourcePathValidator.isValid(resourcePath)) {
             log.warn("上传任务存储路径不符合资源相对路径规范, fileNo={}, storagePath={}",
                     task.getFileNo(), storagePath);
-            throw new BizException(FileErrorCode.STORAGE_ERROR);
+            throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
         }
         return resourcePath;
     }
@@ -523,12 +523,12 @@ public class FileUploadServiceImpl implements FileUploadService {
         }
         if (latestStatus != null && latestStatus == FileUploadStatus.CANCELLED) {
             removeObjectQuietly(task.getStoragePath());
-            throw new BizException(FileErrorCode.TASK_CANCELLED);
+            throw new BizException(FileErrorCodeEnum.TASK_CANCELLED);
         }
         if (latestStatus != null && latestStatus == FileUploadStatus.FAILED) {
-            throw new BizException(FileErrorCode.TASK_FAILED);
+            throw new BizException(FileErrorCodeEnum.TASK_FAILED);
         }
-        throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+        throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
     }
 
     private CompleteUploadVO resolveCompleteStorageFailure(FileUploadTask task, StorageException e) {
@@ -538,10 +538,10 @@ public class FileUploadServiceImpl implements FileUploadService {
             return buildCompleteResult(latest);
         }
         if (latestStatus != null && latestStatus == FileUploadStatus.CANCELLED) {
-            throw new BizException(FileErrorCode.TASK_CANCELLED);
+            throw new BizException(FileErrorCodeEnum.TASK_CANCELLED);
         }
         log.warn("合并分片失败, fileNo={}", task.getFileNo(), e);
-        throw new BizException(FileErrorCode.STORAGE_ERROR);
+        throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);
     }
 
     private void resolveAbortConflict(FileUploadTask task) {
@@ -551,12 +551,12 @@ public class FileUploadServiceImpl implements FileUploadService {
             return;
         }
         if (latestStatus != null && latestStatus == FileUploadStatus.COMPLETED) {
-            throw new BizException(FileErrorCode.TASK_COMPLETED);
+            throw new BizException(FileErrorCodeEnum.TASK_COMPLETED);
         }
         if (latestStatus != null && latestStatus == FileUploadStatus.FAILED) {
-            throw new BizException(FileErrorCode.TASK_FAILED);
+            throw new BizException(FileErrorCodeEnum.TASK_FAILED);
         }
-        throw new BizException(FileErrorCode.TASK_STATUS_INVALID);
+        throw new BizException(FileErrorCodeEnum.TASK_STATUS_INVALID);
     }
 
     private void abortMultipartQuietly(String storagePath, String uploadId) {
@@ -621,13 +621,13 @@ public class FileUploadServiceImpl implements FileUploadService {
 
     private String extractBaseName(String fileName) {
         if (!StringUtils.hasText(fileName)) {
-            throw new BizException(FileErrorCode.FILE_NAME_INVALID);
+            throw new BizException(FileErrorCodeEnum.FILE_NAME_INVALID);
         }
         String trimmed = fileName.trim();
         int slash = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
         String baseName = slash >= 0 ? trimmed.substring(slash + 1) : trimmed;
         if (!StringUtils.hasText(baseName) || baseName.length() > MAX_FILE_NAME_LENGTH) {
-            throw new BizException(FileErrorCode.FILE_NAME_INVALID);
+            throw new BizException(FileErrorCodeEnum.FILE_NAME_INVALID);
         }
         return baseName;
     }
@@ -635,7 +635,7 @@ public class FileUploadServiceImpl implements FileUploadService {
     private String extractExtension(String fileName) {
         int dot = fileName.lastIndexOf('.');
         if (dot <= 0 || dot == fileName.length() - 1) {
-            throw new BizException(FileErrorCode.EXTENSION_NOT_ALLOWED);
+            throw new BizException(FileErrorCodeEnum.EXTENSION_NOT_ALLOWED);
         }
         return fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
@@ -676,7 +676,7 @@ public class FileUploadServiceImpl implements FileUploadService {
     private int calculatePartCount(long fileSize, long partSize) {
         long count = ceilDiv(fileSize, partSize);
         if (count > Integer.MAX_VALUE) {
-            throw new BizException(FileErrorCode.FILE_TOO_LARGE);
+            throw new BizException(FileErrorCodeEnum.FILE_TOO_LARGE);
         }
         return (int) Math.max(1L, count);
     }

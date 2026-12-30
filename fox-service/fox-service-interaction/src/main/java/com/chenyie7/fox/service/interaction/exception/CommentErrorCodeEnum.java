@@ -5,7 +5,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
 /**
  * 互动模块错误码。
  */
-public enum CommentErrorCode implements ErrorCode {
+public enum CommentErrorCodeEnum implements ErrorCode {
 
     COMMENT_NOT_FOUND("A14201", "评论不存在或已删除"),
 
@@ -17,7 +17,7 @@ public enum CommentErrorCode implements ErrorCode {
 
     private final String message;
 
-    CommentErrorCode(String code, String message) {
+    CommentErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

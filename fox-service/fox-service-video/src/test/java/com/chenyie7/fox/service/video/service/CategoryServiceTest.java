@@ -13,7 +13,7 @@ import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.video.dto.CategoryCreateRequest;
 import com.chenyie7.fox.service.video.dto.CategoryUpdateRequest;
 import com.chenyie7.fox.service.video.entity.Category;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import com.chenyie7.fox.service.video.mapper.CategoryMapper;
 import com.chenyie7.fox.service.video.vo.CategoryVO;
 import java.util.Arrays;
@@ -98,7 +98,7 @@ class CategoryServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> categoryService.create(request));
 
-        assertEquals(VideoErrorCode.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
         verify(categoryMapper, never()).insert(any(Category.class));
     }
 
@@ -111,7 +111,7 @@ class CategoryServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> categoryService.create(request));
 
-        assertEquals(VideoErrorCode.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
     }
 
     @Test
@@ -124,8 +124,8 @@ class CategoryServiceTest {
         BizException emptyEx = assertThrows(BizException.class, () -> categoryService.create(empty));
         BizException longEx = assertThrows(BizException.class, () -> categoryService.create(tooLong));
 
-        assertEquals(VideoErrorCode.CATEGORY_NAME_INVALID.getCode(), emptyEx.getCode());
-        assertEquals(VideoErrorCode.CATEGORY_NAME_INVALID.getCode(), longEx.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NAME_INVALID.getCode(), emptyEx.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NAME_INVALID.getCode(), longEx.getCode());
         verify(categoryMapper, never()).insert(any(Category.class));
     }
 
@@ -158,7 +158,7 @@ class CategoryServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> categoryService.update(request));
 
-        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
         verify(categoryMapper, never()).updateById(any(Category.class));
     }
 
@@ -172,7 +172,7 @@ class CategoryServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> categoryService.update(request));
 
-        assertEquals(VideoErrorCode.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
         verify(categoryMapper, never()).updateById(any(Category.class));
     }
 
@@ -187,7 +187,7 @@ class CategoryServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> categoryService.update(request));
 
-        assertEquals(VideoErrorCode.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NAME_DUPLICATE.getCode(), ex.getCode());
     }
 
     @Test
@@ -205,7 +205,7 @@ class CategoryServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> categoryService.delete(5L));
 
-        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
         verify(categoryMapper, never()).deleteById(5L);
     }
 
@@ -229,9 +229,9 @@ class CategoryServiceTest {
         Category result = categoryService.requireActive(5L);
 
         assertEquals(5L, result.getId());
-        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(),
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NOT_FOUND.getCode(),
                 assertThrows(BizException.class, () -> categoryService.requireActive(0L)).getCode());
-        assertEquals(VideoErrorCode.CATEGORY_NOT_FOUND.getCode(),
+        assertEquals(VideoErrorCodeEnum.CATEGORY_NOT_FOUND.getCode(),
                 assertThrows(BizException.class, () -> categoryService.requireActive(9L)).getCode());
     }
 

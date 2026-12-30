@@ -8,7 +8,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
  * @author chenyie7
  * @since 2026-12-27
  */
-public enum FavoriteErrorCode implements ErrorCode {
+public enum FavoriteErrorCodeEnum implements ErrorCode {
 
     FOLDER_NOT_FOUND("A14001", "收藏夹不存在或无权查看"),
 
@@ -30,7 +30,7 @@ public enum FavoriteErrorCode implements ErrorCode {
 
     private final String message;
 
-    FavoriteErrorCode(String code, String message) {
+    FavoriteErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

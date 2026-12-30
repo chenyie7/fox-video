@@ -1,10 +1,9 @@
 package com.chenyie7.fox.service.interaction.dto;
 
+import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -22,19 +21,18 @@ import lombok.ToString;
 public class LikeRequest {
 
     /**
-     * 目标类型枚举名，如 VIDEO
+     * 目标类型：VIDEO（视频）
      */
-    @Schema(description = "目标类型枚举名，目前仅支持 VIDEO（视频），忽略首尾空白与大小写，最长 32 位",
+    @Schema(description = "目标类型：目前已支持 VIDEO（视频），区分大小写",
             example = "VIDEO", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "目标类型不能为空")
-    @Size(max = 32, message = "目标类型长度不能超过 32 位")
-    private String targetType;
+    @NotNull
+    private LikeTargetTypeEnum targetType;
 
     /**
      * 目标 ID
      */
     @Schema(description = "目标 ID，须为正数", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "目标 ID 不能为空")
-    @Positive(message = "目标 ID 必须为正数")
+    @NotNull
+    @Positive
     private Long targetId;
 }

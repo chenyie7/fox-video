@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.transaction.TransactionUtils;
@@ -18,7 +18,7 @@ import com.chenyie7.fox.service.admin.dto.AdminUpdateRequest;
 import com.chenyie7.fox.service.admin.entity.Admin;
 import com.chenyie7.fox.service.admin.entity.AdminRole;
 import com.chenyie7.fox.service.admin.entity.Role;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.mapper.AdminMapper;
 import com.chenyie7.fox.service.admin.mapper.AdminRoleMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMapper;
@@ -113,17 +113,17 @@ public class AdminAccountService {
     public AccountVO create(AdminCreateRequest request) {
         String username = request.getUsername().trim();
         if (username.isEmpty()) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, "用户名不能为空");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Admin existing = adminMapper.selectOne(Wrappers.<Admin>lambdaQuery()
                 .eq(Admin::getUsername, username));
         if (existing != null) {
-            throw new BizException(AdminErrorCode.ADMIN_USERNAME_EXISTS);
+            throw new BizException(AdminErrorCodeEnum.ADMIN_USERNAME_EXISTS);
         }
         List<Long> roleIds = distinctIds(request.getRoleIds());
         Map<Long, Role> roleMap = loadRolesByIds(roleIds);
         if (containsSuperAdminRole(roleMap) && !adminAccessGuard.isCurrentSuperAdmin()) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "无权分配超级管理员角色");
+            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权分配超级管理员角色");
         }
         checkGrantableRoles(roleIds);
         Admin admin = new Admin();
@@ -136,7 +136,7 @@ public class AdminAccountService {
         try {
             adminMapper.insert(admin);
         } catch (DuplicateKeyException ex) {
-            throw new BizException(AdminErrorCode.ADMIN_USERNAME_EXISTS);
+            throw new BizException(AdminErrorCodeEnum.ADMIN_USERNAME_EXISTS);
         }
         saveAdminRoles(admin.getId(), roleIds);
         AccountVO vo = AccountVO.from(admin, avatarUrlResolver.resolve(admin.getAvatarUrl()));
@@ -156,7 +156,7 @@ public class AdminAccountService {
         if (request.getNickname() != null) {
             String nickname = request.getNickname().trim();
             if (nickname.isEmpty()) {
-                throw new BizException(CommonErrorCode.BAD_REQUEST, "昵称不能为空");
+                throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
             }
             admin.setNickname(nickname);
             update.setNickname(nickname);
@@ -196,13 +196,13 @@ public class AdminAccountService {
         Admin admin = requireAdmin(id);
         Long actorId = adminAccessGuard.currentAdminId();
         if (id.equals(actorId)) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "不能禁用自己");
+            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能禁用自己");
         }
         adminAccessGuard.requireCanOperateAdmin(id);
         if (isEnabled(admin.getStatus())
                 && adminAccessGuard.isSuperAdmin(id)
                 && countEnabledSuperAdmins() <= AdminConstants.MIN_ENABLED_SUPER_ADMIN_COUNT) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "不能禁用最后一个启用的超级管理员");
+            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能禁用最后一个启用的超级管理员");
         }
         Admin update = new Admin();
         update.setId(id);
@@ -235,7 +235,7 @@ public class AdminAccountService {
         boolean actorSuperAdmin = adminAccessGuard.isCurrentSuperAdmin();
         if (!actorSuperAdmin) {
             if (adminId.equals(actorId)) {
-                throw new BizException(CommonErrorCode.FORBIDDEN, "不能修改自己的角色分配");
+                throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能修改自己的角色分配");
             }
             adminAccessGuard.requireCanOperateAdmin(adminId);
         }
@@ -243,14 +243,14 @@ public class AdminAccountService {
         Map<Long, Role> roleMap = loadRolesByIds(roleIds);
         boolean grantingSuperAdmin = containsSuperAdminRole(roleMap);
         if (!actorSuperAdmin && grantingSuperAdmin) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "无权分配超级管理员角色");
+            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权分配超级管理员角色");
         }
         checkGrantableRoles(roleIds);
         boolean targetIsEnabledSuperAdmin = isEnabled(admin.getStatus())
                 && adminAccessGuard.isSuperAdmin(adminId);
         if (targetIsEnabledSuperAdmin && !grantingSuperAdmin
                 && countEnabledSuperAdmins() <= AdminConstants.MIN_ENABLED_SUPER_ADMIN_COUNT) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "不能移除最后一个启用的超级管理员");
+            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能移除最后一个启用的超级管理员");
         }
         adminRoleMapper.delete(Wrappers.<AdminRole>lambdaQuery()
                 .eq(AdminRole::getAdminId, adminId));
@@ -260,11 +260,11 @@ public class AdminAccountService {
 
     private Admin requireAdmin(Long id) {
         if (id == null) {
-            throw new BizException(AdminErrorCode.ADMIN_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.ADMIN_NOT_FOUND);
         }
         Admin admin = adminMapper.selectById(id);
         if (admin == null) {
-            throw new BizException(AdminErrorCode.ADMIN_NOT_FOUND);
+            throw new BizException(AdminErrorCodeEnum.ADMIN_NOT_FOUND);
         }
         return admin;
     }
@@ -350,7 +350,7 @@ public class AdminAccountService {
 
     private static void requireValidAvatarPath(String avatarUrl) {
         if (!ResourcePathValidator.isValid(avatarUrl)) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST, ResourcePathValidator.INVALID_PATH_MESSAGE);
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
     }
 
@@ -369,7 +369,7 @@ public class AdminAccountService {
         }
         for (Long roleId : roleIds) {
             if (!roleMap.containsKey(roleId)) {
-                throw new BizException(AdminErrorCode.ROLE_NOT_FOUND);
+                throw new BizException(AdminErrorCodeEnum.ROLE_NOT_FOUND);
             }
         }
         return roleMap;
@@ -399,7 +399,7 @@ public class AdminAccountService {
         }
         for (String perm : rolePerms) {
             if (perm != null && !perm.trim().isEmpty() && !ownedPerms.contains(perm.trim())) {
-                throw new BizException(CommonErrorCode.FORBIDDEN, "无权分配包含未拥有权限的角色: " + perm.trim());
+                throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权分配包含未拥有权限的角色: " + perm.trim());
             }
         }
     }
@@ -465,13 +465,12 @@ public class AdminAccountService {
             return Collections.emptyList();
         }
         if (ids.size() > AdminConstants.MAX_BATCH_SIZE) {
-            throw new BizException(CommonErrorCode.BAD_REQUEST,
-                    "角色数量不能超过 " + AdminConstants.MAX_BATCH_SIZE + " 个");
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Set<Long> distinct = new LinkedHashSet<>(ids.size());
         for (Long id : ids) {
             if (id == null) {
-                throw new BizException(AdminErrorCode.ROLE_NOT_FOUND);
+                throw new BizException(AdminErrorCodeEnum.ROLE_NOT_FOUND);
             }
             distinct.add(id);
         }

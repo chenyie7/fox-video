@@ -17,7 +17,7 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.admin.dto.RoleAssignMenuRequest;
 import com.chenyie7.fox.service.admin.dto.RoleCreateRequest;
 import com.chenyie7.fox.service.admin.dto.RoleUpdateRequest;
@@ -25,7 +25,7 @@ import com.chenyie7.fox.service.admin.entity.AdminRole;
 import com.chenyie7.fox.service.admin.entity.Menu;
 import com.chenyie7.fox.service.admin.entity.Role;
 import com.chenyie7.fox.service.admin.entity.RoleMenu;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.mapper.AdminRoleMapper;
 import com.chenyie7.fox.service.admin.mapper.MenuMapper;
 import com.chenyie7.fox.service.admin.mapper.RoleMapper;
@@ -140,7 +140,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.detail(5L));
 
-        assertEquals(AdminErrorCode.ROLE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(roleMenuMapper);
     }
 
@@ -205,8 +205,8 @@ class AdminRoleServiceTest {
         BizException blankName = assertThrows(BizException.class,
                 () -> service.create(createRequest("editor", "  ", null, null, null, null)));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), blankCode.getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), blankName.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), blankCode.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), blankName.getCode());
         verifyNoInteractions(roleMapper, menuMapper, roleMenuMapper);
     }
 
@@ -215,7 +215,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("super_admin", "名称", null, null, null, null)));
 
-        assertEquals(AdminErrorCode.ROLE_CODE_EXISTS.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_CODE_EXISTS.getCode(), ex.getCode());
         verifyNoInteractions(roleMapper, menuMapper, roleMenuMapper);
     }
 
@@ -226,7 +226,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("operator", "运营", null, null, null, null)));
 
-        assertEquals(AdminErrorCode.ROLE_CODE_EXISTS.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_CODE_EXISTS.getCode(), ex.getCode());
         verify(roleMapper, never()).insert(any(Role.class));
     }
 
@@ -238,7 +238,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("editor", "编辑", null, null, null, List.of(99L))));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
         verify(roleMapper, never()).insert(any(Role.class));
     }
 
@@ -250,7 +250,7 @@ class AdminRoleServiceTest {
                 () -> service.create(createRequest("editor", "编辑", null, null, null,
                         Arrays.asList(1L, null))));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper, roleMenuMapper);
     }
 
@@ -266,7 +266,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("editor", "编辑", null, null, null, List.of(2L, 3L))));
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
         verify(roleMapper, never()).insert(any(Role.class));
         verifyNoInteractions(roleMenuMapper);
     }
@@ -355,7 +355,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.ROLE_BUILTIN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_BUILTIN.getCode(), ex.getCode());
         verify(roleMapper, never()).update(any(Role.class), any());
         verifyNoInteractions(roleMenuMapper, adminPermissionService);
     }
@@ -368,7 +368,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.ROLE_BUILTIN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_BUILTIN.getCode(), ex.getCode());
     }
 
     @Test
@@ -378,7 +378,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(AdminErrorCode.ROLE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(roleMenuMapper, adminPermissionService);
     }
 
@@ -389,7 +389,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verify(roleMapper, never()).update(any(Role.class), any());
     }
 
@@ -404,7 +404,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
         verify(roleMapper, never()).update(any(Role.class), any());
         verifyNoInteractions(roleMenuMapper);
     }
@@ -415,7 +415,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(1L));
 
-        assertEquals(AdminErrorCode.ROLE_BUILTIN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_BUILTIN.getCode(), ex.getCode());
         verifyNoInteractions(adminRoleMapper, roleMenuMapper);
         verify(roleMapper, never()).deleteById(anyLong());
     }
@@ -426,7 +426,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(5L));
 
-        assertEquals(AdminErrorCode.ROLE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(adminRoleMapper, roleMenuMapper);
     }
 
@@ -437,7 +437,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(5L));
 
-        assertEquals(AdminErrorCode.ROLE_IN_USE.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_IN_USE.getCode(), ex.getCode());
         verifyNoInteractions(roleMenuMapper);
         verify(roleMapper, never()).deleteById(anyLong());
         verify(adminPermissionService, never()).evictCacheByRoleId(anyLong());
@@ -494,7 +494,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignMenu(assignMenuRequest(5L, List.of(99L))));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
         verify(roleMenuMapper, never()).delete(any());
         verify(adminPermissionService, never()).evictCacheByRoleId(anyLong());
     }
@@ -506,7 +506,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignMenu(assignMenuRequest(5L, Arrays.asList(1L, null))));
 
-        assertEquals(AdminErrorCode.MENU_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.MENU_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper, roleMenuMapper);
     }
 
@@ -517,7 +517,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignMenu(assignMenuRequest(1L, List.of(2L))));
 
-        assertEquals(AdminErrorCode.ROLE_BUILTIN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_BUILTIN.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper, roleMenuMapper, adminPermissionService);
     }
 
@@ -528,7 +528,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignMenu(assignMenuRequest(5L, List.of(2L))));
 
-        assertEquals(AdminErrorCode.ROLE_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -559,7 +559,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignMenu(assignMenuRequest(5L, List.of(2L, 3L))));
 
-        assertEquals(CommonErrorCode.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
         verify(roleMenuMapper, never()).delete(any());
         verify(roleMenuMapper, never()).insert(anyCollection());
         verify(adminPermissionService, never()).evictCacheByRoleId(anyLong());
@@ -601,7 +601,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.enable(1L));
 
-        assertEquals(AdminErrorCode.ROLE_BUILTIN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_BUILTIN.getCode(), ex.getCode());
         verify(roleMapper, never()).update(any(Role.class), any());
     }
 
@@ -611,7 +611,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.disable(1L));
 
-        assertEquals(AdminErrorCode.ROLE_BUILTIN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_BUILTIN.getCode(), ex.getCode());
         verify(roleMapper, never()).update(any(Role.class), any());
         verify(adminPermissionService, never()).evictCacheByRoleId(anyLong());
     }
@@ -621,7 +621,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("super_admin,", "名称", null, null, null, null)));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(roleMapper, menuMapper, roleMenuMapper);
     }
 
@@ -636,7 +636,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("editor", "编辑", null, null, null, menuIds)));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verify(menuMapper, never()).selectBatchIds(any());
     }
 

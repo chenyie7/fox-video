@@ -6,7 +6,7 @@ import com.chenyie7.fox.framework.id.UidGenerator;
 import com.chenyie7.fox.service.user.constant.UserStatus;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
-import com.chenyie7.fox.service.user.exception.UserErrorCode;
+import com.chenyie7.fox.service.user.exception.UserErrorCodeEnum;
 import com.chenyie7.fox.service.user.mapper.UserMapper;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -72,10 +72,10 @@ public class UserService {
     public User requireActive(Long id) {
         User user = getById(id);
         if (user == null) {
-            throw new BizException(UserErrorCode.USER_NOT_FOUND);
+            throw new BizException(UserErrorCodeEnum.USER_NOT_FOUND);
         }
         if (user.getStatus() == null || user.getStatus() != UserStatus.NORMAL) {
-            throw new BizException(UserErrorCode.USER_DISABLED);
+            throw new BizException(UserErrorCodeEnum.USER_DISABLED);
         }
         return user;
     }

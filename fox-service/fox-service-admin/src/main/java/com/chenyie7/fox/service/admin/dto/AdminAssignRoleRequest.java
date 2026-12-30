@@ -22,12 +22,12 @@ import lombok.ToString;
 public class AdminAssignRoleRequest {
 
     @Schema(description = "管理员ID", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "管理员ID不能为空")
+    @NotNull
     private Long adminId;
 
     @Schema(description = "角色ID列表，最多 200 个，去重后生效；空数组表示清空角色", example = "10001,10002",
             requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "角色列表不能为空")
-    @Size(max = AdminConstants.MAX_BATCH_SIZE, message = "角色数量不能超过 " + AdminConstants.MAX_BATCH_SIZE + " 个")
+    @NotNull
+    @Size(max = AdminConstants.MAX_BATCH_SIZE)
     private List<Long> roleIds;
 }

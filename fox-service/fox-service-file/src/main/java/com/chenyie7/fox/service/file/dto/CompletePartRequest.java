@@ -25,8 +25,8 @@ public class CompletePartRequest {
      */
     @Schema(description = "分片号，从 1 开始，最大不超过初始化返回的 partCount", example = "1",
             requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "分片号不能为空")
-    @Min(value = 1, message = "分片号必须大于等于 1")
+    @NotNull
+    @Min(value = 1)
     private Integer partNumber;
 
     /**
@@ -34,6 +34,6 @@ public class CompletePartRequest {
      */
     @Schema(description = "分片 ETag（上传分片响应头返回，可带引号或 W/ 前缀，与对象存储记录比较时忽略大小写、引号与 W/ 前缀）",
             example = "\"9b2cf535f27731c974343645a3985328\"", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "分片 ETag 不能为空")
+    @NotBlank
     private String etag;
 }

@@ -20,7 +20,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
@@ -36,7 +36,7 @@ import com.chenyie7.fox.service.video.dto.AdminVideoQuery;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.entity.VideoReviewLog;
 import com.chenyie7.fox.service.video.entity.VideoTag;
-import com.chenyie7.fox.service.video.exception.VideoErrorCode;
+import com.chenyie7.fox.service.video.exception.VideoErrorCodeEnum;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;
 import com.chenyie7.fox.service.video.mapper.VideoReviewLogMapper;
 import com.chenyie7.fox.service.video.mapper.VideoTagMapper;
@@ -248,7 +248,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.detail(VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(videoTagMapper, reviewLogMapper, userApi, categoryService);
     }
 
@@ -294,7 +294,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.getPlayUrl(VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -306,7 +306,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.getPlayUrl(VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_SOURCE_REQUIRED.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_SOURCE_REQUIRED.getCode(), ex.getCode());
         verifyNoInteractions(storageService);
     }
 
@@ -319,7 +319,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.getPlayUrl(VIDEO_ID));
 
-        assertEquals(VideoErrorCode.VIDEO_STORAGE_ERROR.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_STORAGE_ERROR.getCode(), ex.getCode());
     }
 
     @Test
@@ -372,9 +372,9 @@ class AdminVideoServiceTest {
         BizException longEx = assertThrows(BizException.class,
                 () -> adminVideoService.reject(ADMIN_ID, VIDEO_ID, 1, "a".repeat(501)));
 
-        assertEquals(VideoErrorCode.VIDEO_REJECT_REASON_REQUIRED.getCode(), nullEx.getCode());
-        assertEquals(VideoErrorCode.VIDEO_REJECT_REASON_REQUIRED.getCode(), blankEx.getCode());
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), longEx.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_REJECT_REASON_REQUIRED.getCode(), nullEx.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_REJECT_REASON_REQUIRED.getCode(), blankEx.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), longEx.getCode());
         verifyNoInteractions(videoMapper, reviewLogMapper);
     }
 
@@ -400,8 +400,8 @@ class AdminVideoServiceTest {
         BizException nullEx = assertThrows(BizException.class,
                 () -> adminVideoService.takedown(ADMIN_ID, VIDEO_ID, 1, null));
 
-        assertEquals(VideoErrorCode.VIDEO_TAKEDOWN_REASON_REQUIRED.getCode(), blankEx.getCode());
-        assertEquals(VideoErrorCode.VIDEO_TAKEDOWN_REASON_REQUIRED.getCode(), nullEx.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAKEDOWN_REASON_REQUIRED.getCode(), blankEx.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAKEDOWN_REASON_REQUIRED.getCode(), nullEx.getCode());
         verifyNoInteractions(videoMapper, reviewLogMapper);
     }
 
@@ -430,7 +430,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.approve(ADMIN_ID, VIDEO_ID, 1));
 
-        assertEquals(VideoErrorCode.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
         assertEquals("稿件状态已变化，请刷新重试", ex.getMessage());
         verifyNoInteractions(reviewLogMapper);
     }
@@ -443,7 +443,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.approve(ADMIN_ID, VIDEO_ID, 1));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(reviewLogMapper);
     }
 
@@ -455,7 +455,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.approve(ADMIN_ID, VIDEO_ID, 1));
 
-        assertEquals(VideoErrorCode.VIDEO_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_NOT_FOUND.getCode(), ex.getCode());
         verifyNoInteractions(reviewLogMapper);
     }
 
@@ -463,7 +463,7 @@ class AdminVideoServiceTest {
     void shouldRejectReviewWhenVersionMissing() {
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.approve(ADMIN_ID, VIDEO_ID, null));
 
-        assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), ex.getCode());
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(videoMapper, reviewLogMapper);
     }
 
@@ -477,7 +477,7 @@ class AdminVideoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminVideoService.approve(ADMIN_ID + 1, VIDEO_ID, 1));
 
-        assertEquals(VideoErrorCode.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
+        assertEquals(VideoErrorCodeEnum.VIDEO_VERSION_CONFLICT.getCode(), ex.getCode());
         verify(reviewLogMapper, times(1)).insert(any(VideoReviewLog.class));
     }
 

@@ -1,6 +1,6 @@
 package com.chenyie7.fox.service.interaction.vo;
 
-import com.chenyie7.fox.service.interaction.enums.FavoriteVisibility;
+import com.chenyie7.fox.service.interaction.enums.FavoriteVisibilityEnum;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -46,7 +46,7 @@ public class FavoriteFolderVO {
      */
     @Schema(description = "可见性：PUBLIC（公开）、PRIVATE（私密）", example = "PRIVATE",
             requiredMode = Schema.RequiredMode.REQUIRED)
-    private FavoriteVisibility visibility;
+    private FavoriteVisibilityEnum visibility;
 
     /**
      * 是否默认收藏夹（对外 JSON 字段名保持 isDefault）

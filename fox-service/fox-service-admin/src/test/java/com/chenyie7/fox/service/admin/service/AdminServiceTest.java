@@ -16,7 +16,7 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.service.admin.constant.AdminStatus;
 import com.chenyie7.fox.service.admin.entity.Admin;
-import com.chenyie7.fox.service.admin.exception.AdminErrorCode;
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import com.chenyie7.fox.service.admin.mapper.AdminMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
@@ -68,7 +68,7 @@ class AdminServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminService.requireActive(1L));
 
-        assertEquals(AdminErrorCode.ADMIN_NOT_FOUND.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ADMIN_NOT_FOUND.getCode(), ex.getCode());
     }
 
     @Test
@@ -79,7 +79,7 @@ class AdminServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminService.requireActive(2L));
 
-        assertEquals(AdminErrorCode.ADMIN_DISABLED.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ADMIN_DISABLED.getCode(), ex.getCode());
     }
 
     @Test
@@ -91,7 +91,7 @@ class AdminServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> adminService.requireActive(2L));
 
-        assertEquals(AdminErrorCode.ADMIN_DISABLED.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ADMIN_DISABLED.getCode(), ex.getCode());
     }
 
     @Test

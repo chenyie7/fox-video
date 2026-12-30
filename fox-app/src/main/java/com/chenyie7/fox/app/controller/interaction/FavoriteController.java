@@ -2,6 +2,7 @@ package com.chenyie7.fox.app.controller.interaction;
 
 import com.chenyie7.fox.common.result.Result;
 import com.chenyie7.fox.service.interaction.dto.FavoriteAddRequest;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.dto.FavoriteItemQuery;
 import com.chenyie7.fox.service.interaction.dto.FavoriteRemoveRequest;
 import com.chenyie7.fox.service.interaction.service.FavoriteFolderService;
@@ -13,7 +14,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -73,13 +73,13 @@ public class FavoriteController {
      */
     @Operation(summary = "查询收藏状态",
             description = "返回当前用户是否收藏、收藏数（按收藏用户去重）及包含该目标的收藏夹 ID 列表；"
-                    + "目标类型目前仅支持 VIDEO，不支持时返回 A14006。")
+                    + "目标类型仅支持 VIDEO（区分大小写），非法取值返回 A10000。")
     @GetMapping("/status")
     public Result<FavoriteStatusVO> status(
-            @Parameter(description = "收藏目标类型枚举名，目前仅支持 VIDEO（视频）", example = "VIDEO", required = true)
-            @RequestParam @NotBlank(message = "收藏目标类型不能为空") String targetType,
+            @Parameter(description = "收藏目标类型：VIDEO（视频），区分大小写", example = "VIDEO", required = true)
+            @RequestParam FavoriteTargetTypeEnum targetType,
             @Parameter(description = "收藏目标 ID", example = "10001", required = true)
-            @RequestParam @NotNull(message = "收藏目标ID不能为空") Long targetId) {
+            @RequestParam @NotNull Long targetId) {
         Long userId = currentUserProvider.getUserId();
         return Result.ok(favoriteService.getStatus(userId, targetType, targetId));
     }

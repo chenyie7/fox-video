@@ -1,7 +1,7 @@
 package com.chenyie7.fox.service.video.api;
 
 import com.chenyie7.fox.service.interaction.api.FavoriteTargetValidator;
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.video.constant.VideoStatus;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;
@@ -21,8 +21,8 @@ public class VideoFavoriteTargetValidator implements FavoriteTargetValidator {
     private final VideoMapper videoMapper;
 
     @Override
-    public FavoriteTargetType targetType() {
-        return FavoriteTargetType.VIDEO;
+    public FavoriteTargetTypeEnum targetType() {
+        return FavoriteTargetTypeEnum.VIDEO;
     }
 
     @Override

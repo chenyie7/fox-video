@@ -1,14 +1,14 @@
 package com.chenyie7.fox.service.interaction.service;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCode;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.service.interaction.api.LikeQueryApi;
 import com.chenyie7.fox.service.interaction.cache.LikeCache;
-import com.chenyie7.fox.service.interaction.constant.LikeTargetType;
+import com.chenyie7.fox.service.interaction.constant.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.entity.Like;
 import com.chenyie7.fox.service.interaction.entity.LikeCount;
-import com.chenyie7.fox.service.interaction.exception.LikeErrorCode;
+import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.mapper.LikeCountMapper;
 import com.chenyie7.fox.service.interaction.mapper.LikeMapper;
 import com.chenyie7.fox.service.interaction.api.LikeTargetValidator;
@@ -58,13 +58,13 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public LikeStatusVO like(Long userId, String targetType, Long targetId) {
+    public LikeStatusVO like(Long userId, LikeTargetTypeEnum targetType, Long targetId) {
         Long uid = requireUserId(userId);
-        LikeTargetType type = resolveTargetType(targetType);
+        LikeTargetTypeEnum type = requireTargetTypeEnum(targetType);
         Long id = requireTargetId(targetId);
         LikeTargetValidator validator = validatorRegistry.require(type);
         if (!validator.isLikeable(id)) {
-            throw new BizException(LikeErrorCode.TARGET_NOT_LIKEABLE);
+            throw new BizException(LikeErrorCodeEnum.TARGET_NOT_LIKEABLE);
         }
         LocalDateTime now = LocalDateTime.now();
         Like like = new Like();
@@ -96,9 +96,9 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public LikeStatusVO unlike(Long userId, String targetType, Long targetId) {
+    public LikeStatusVO unlike(Long userId, LikeTargetTypeEnum targetType, Long targetId) {
         Long uid = requireUserId(userId);
-        LikeTargetType type = resolveTargetType(targetType);
+        LikeTargetTypeEnum type = requireTargetTypeEnum(targetType);
         Long id = requireTargetId(targetId);
         LocalDateTime now = LocalDateTime.now();
         boolean removed = likeMapper.logicalDelete(uid, type.getCode(), id, now) > 0;
@@ -116,22 +116,22 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
     }
 
     @Override
-    public LikeStatusVO status(Long userId, String targetType, Long targetId) {
-        LikeTargetType type = resolveTargetType(targetType);
+    public LikeStatusVO status(Long userId, LikeTargetTypeEnum targetType, Long targetId) {
+        LikeTargetTypeEnum type = requireTargetTypeEnum(targetType);
         Long id = requireTargetId(targetId);
         return queryInternal(userId, type, id);
     }
 
     @Override
-    public LikeStatusVO query(Long userId, LikeTargetType targetType, Long targetId) {
-        LikeTargetType type = requireTargetTypeEnum(targetType);
+    public LikeStatusVO query(Long userId, LikeTargetTypeEnum targetType, Long targetId) {
+        LikeTargetTypeEnum type = requireTargetTypeEnum(targetType);
         Long id = requireTargetId(targetId);
         return queryInternal(userId, type, id);
     }
 
     @Override
-    public Map<Long, LikeStatusVO> batchQuery(Long userId, LikeTargetType targetType, Collection<Long> targetIds) {
-        LikeTargetType type = requireTargetTypeEnum(targetType);
+    public Map<Long, LikeStatusVO> batchQuery(Long userId, LikeTargetTypeEnum targetType, Collection<Long> targetIds) {
+        LikeTargetTypeEnum type = requireTargetTypeEnum(targetType);
         if (targetIds == null || targetIds.isEmpty()) {
             return Collections.emptyMap();
         }
@@ -151,13 +151,13 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
         return result;
     }
 
-    private LikeStatusVO queryInternal(Long userId, LikeTargetType type, Long targetId) {
+    private LikeStatusVO queryInternal(Long userId, LikeTargetTypeEnum type, Long targetId) {
         boolean liked = resolveLiked(userId, type, targetId);
         long likeCount = resolveCount(type, targetId);
         return LikeStatusVO.of(liked, likeCount);
     }
 
-    private boolean resolveLiked(Long userId, LikeTargetType type, Long targetId) {
+    private boolean resolveLiked(Long userId, LikeTargetTypeEnum type, Long targetId) {
         if (userId == null) {
             return false;
         }
@@ -170,7 +170,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
         return likedIds.contains(targetId);
     }
 
-    private Map<Long, Boolean> resolveLikedBatch(Long userId, LikeTargetType type, List<Long> targetIds) {
+    private Map<Long, Boolean> resolveLikedBatch(Long userId, LikeTargetTypeEnum type, List<Long> targetIds) {
         if (userId == null) {
             return Collections.emptyMap();
         }
@@ -187,7 +187,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
         return result;
     }
 
-    private Set<Long> loadLikedIdsFromDatabase(Long userId, LikeTargetType type) {
+    private Set<Long> loadLikedIdsFromDatabase(Long userId, LikeTargetTypeEnum type) {
         List<Long> targetIds = likeMapper.selectTargetIdsByUser(userId, type.getCode());
         if (targetIds == null || targetIds.isEmpty()) {
             return Collections.emptySet();
@@ -195,7 +195,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
         return new HashSet<>(targetIds);
     }
 
-    private long resolveCount(LikeTargetType type, Long targetId) {
+    private long resolveCount(LikeTargetTypeEnum type, Long targetId) {
         Long cached = likeCache.getCount(type, targetId);
         if (cached != null) {
             return cached;
@@ -205,7 +205,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
         return likeCount;
     }
 
-    private Map<Long, Long> resolveCountBatch(LikeTargetType type, List<Long> targetIds) {
+    private Map<Long, Long> resolveCountBatch(LikeTargetTypeEnum type, List<Long> targetIds) {
         Map<Long, Long> counts = new LinkedHashMap<>(targetIds.size());
         List<Long> missingIds = new ArrayList<>();
         for (Long targetId : targetIds) {
@@ -237,7 +237,7 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
         return counts;
     }
 
-    private long loadCountFromDatabase(LikeTargetType type, Long targetId) {
+    private long loadCountFromDatabase(LikeTargetTypeEnum type, Long targetId) {
         Long count = likeCountMapper.selectLikeCount(type.getCode(), targetId);
         if (count == null) {
             return 0L;
@@ -245,31 +245,24 @@ public class LikeServiceImpl implements LikeService, LikeQueryApi {
         return Math.max(0L, count);
     }
 
-    private LikeTargetType resolveTargetType(String targetType) {
-        LikeTargetType type = LikeTargetType.fromName(targetType);
-        if (type == null) {
-            throw new BizException(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED);
-        }
-        return type;
-    }
 
-    private LikeTargetType requireTargetTypeEnum(LikeTargetType targetType) {
+    private LikeTargetTypeEnum requireTargetTypeEnum(LikeTargetTypeEnum targetType) {
         if (targetType == null) {
-            throw new BizException(LikeErrorCode.TARGET_TYPE_NOT_SUPPORTED);
+            throw new BizException(LikeErrorCodeEnum.TARGET_TYPE_NOT_SUPPORTED);
         }
         return targetType;
     }
 
     private Long requireUserId(Long userId) {
         if (userId == null) {
-            throw new BizException(CommonErrorCode.UNAUTHORIZED);
+            throw new BizException(CommonErrorCodeEnum.UNAUTHORIZED);
         }
         return userId;
     }
 
     private Long requireTargetId(Long targetId) {
         if (targetId == null || targetId <= 0) {
-            throw new BizException(LikeErrorCode.TARGET_ID_INVALID);
+            throw new BizException(LikeErrorCodeEnum.TARGET_ID_INVALID);
         }
         return targetId;
     }

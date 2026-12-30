@@ -16,7 +16,7 @@ import com.chenyie7.fox.service.admin.service.AdminAuthInfoService;
 import com.chenyie7.fox.service.admin.vo.AdminMeVO;
 import com.chenyie7.fox.service.admin.vo.MenuRouteVO;
 import com.chenyie7.fox.service.auth.dto.AdminLoginRequest;
-import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCode;
+import com.chenyie7.fox.service.auth.exception.AdminAuthErrorCodeEnum;
 import com.chenyie7.fox.service.auth.service.AdminAuthService;
 import com.chenyie7.fox.service.auth.vo.AdminLoginVO;
 import com.chenyie7.fox.service.auth.vo.AdminVO;
@@ -86,11 +86,11 @@ class AuthControllerTest {
     @Test
     void shouldReturnLoginFailedCodeWhenServiceRejectsCredentials() throws Exception {
         when(adminAuthService.login(any(AdminLoginRequest.class)))
-                .thenThrow(new BizException(AdminAuthErrorCode.ADMIN_LOGIN_FAILED));
+                .thenThrow(new BizException(AdminAuthErrorCodeEnum.ADMIN_LOGIN_FAILED));
 
         mockMvc.perform(post("/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"WrongPass123\"}"))
-                .andExpect(jsonPath("$.code").value(AdminAuthErrorCode.ADMIN_LOGIN_FAILED.getCode()));
+                .andExpect(jsonPath("$.code").value(AdminAuthErrorCodeEnum.ADMIN_LOGIN_FAILED.getCode()));
     }
 
     @Test

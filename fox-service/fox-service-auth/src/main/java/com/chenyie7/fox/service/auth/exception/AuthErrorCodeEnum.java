@@ -5,7 +5,7 @@ import com.chenyie7.fox.common.exception.ErrorCode;
 /**
  * 认证模块错误码。
  */
-public enum AuthErrorCode implements ErrorCode {
+public enum AuthErrorCodeEnum implements ErrorCode {
 
     SMS_CODE_TOO_FREQUENT("A11002", "验证码发送过于频繁，请稍后再试"),
 
@@ -21,7 +21,7 @@ public enum AuthErrorCode implements ErrorCode {
 
     private final String message;
 
-    AuthErrorCode(String code, String message) {
+    AuthErrorCodeEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }

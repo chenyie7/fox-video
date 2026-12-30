@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.chenyie7.fox.service.interaction.enums.FavoriteTargetType;
+import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.video.constant.VideoStatus;
 import com.chenyie7.fox.service.video.entity.Video;
 import com.chenyie7.fox.service.video.mapper.VideoMapper;
@@ -40,7 +40,7 @@ class VideoFavoriteTargetValidatorTest {
 
     @Test
     void shouldReturnVideoTargetType() {
-        assertTrue(FavoriteTargetType.VIDEO == validator.targetType());
+        assertTrue(FavoriteTargetTypeEnum.VIDEO == validator.targetType());
     }
 
     @Test

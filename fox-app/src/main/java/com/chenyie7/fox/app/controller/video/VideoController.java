@@ -120,7 +120,7 @@ public class VideoController {
     @GetMapping("/my/detail")
     public Result<MyVideoDetailVO> getMyDetail(
             @Parameter(description = "稿件ID", example = "10001", required = true)
-            @RequestParam("id") @NotNull(message = "稿件ID不能为空") Long id) {
+            @RequestParam("id") @NotNull Long id) {
         Long userId = currentUserProvider.getUserId();
         return Result.ok(videoService.getMyDetail(userId, id));
     }
@@ -145,7 +145,7 @@ public class VideoController {
     @GetMapping("/detail")
     public Result<VideoDetailVO> getDetail(
             @Parameter(description = "稿件ID", example = "10001", required = true)
-            @RequestParam("id") @NotNull(message = "稿件ID不能为空") Long id) {
+            @RequestParam("id") @NotNull Long id) {
         return Result.ok(videoService.getPublicDetail(id));
     }
 
@@ -171,7 +171,7 @@ public class VideoController {
     @GetMapping("/play-url")
     public Result<PlayUrlVO> getPlayUrl(
             @Parameter(description = "稿件ID", example = "10001", required = true)
-            @RequestParam("id") @NotNull(message = "稿件ID不能为空") Long id) {
+            @RequestParam("id") @NotNull Long id) {
         Long currentUserId = optionalCurrentUserProvider.getUserIdOrNull();
         return Result.ok(videoService.getPlayUrl(currentUserId, id));
     }

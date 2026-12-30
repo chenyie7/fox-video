@@ -23,8 +23,8 @@ public class AdminVideoQuery extends PageQuery {
     /**
      * 状态筛选：0 草稿，1 待审核，2 已通过，3 已驳回，4 已下架
      */
-    @Min(value = 0, message = "状态只能为 0 到 4")
-    @Max(value = 4, message = "状态只能为 0 到 4")
+    @Min(value = 0)
+    @Max(value = 4)
     @Schema(description = "状态筛选：0 草稿，1 待审核，2 已通过，3 已驳回，4 已下架，不传查全部",
             example = "1", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer status;
