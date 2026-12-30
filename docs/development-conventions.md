@@ -24,3 +24,11 @@
 - 公共工具白名单：`commons-lang3`（如 `org.apache.commons.lang3.StringUtils`）、`JsonUtils`、`RedisUtils`、`ResourcePathValidator`、`PageQuery`、`Result`。禁止在业务模块自建 `*Utils` 工具类；确需新增公共工具时沉淀到 `fox-common` / `fox-framework` 并更新本白名单。
 - JSON 序列化与反序列化统一走 `JsonUtils`（复用 Spring Boot 自动配置的 Jackson 3 `JsonMapper`），禁止 `new ObjectMapper()` / `new JsonMapper()`。在构造器、`@PostConstruct` 或 `@Bean` 方法中调用 `JsonUtils` 时，必须加 `@DependsOn(JsonUtils.INITIALIZER_BEAN_NAME)` 保证初始化顺序。
 - 业务模块（`fox-service-*`）禁止直接注入 `RedisTemplate` / `StringRedisTemplate`，统一通过 `RedisUtils` 访问缓存、Hash、Set 与 Lua 脚本；需要 Redis 异常降级或失败语义时由调用方在 `RedisUtils` 调用处处理。
+- 互动模块（`A14`）错误码按功能划分子段，禁止跨功能复用编号，新增错误码需同步更新本表：
+
+| 号段 | 功能 | 错误码枚举 |
+| --- | --- | --- |
+| A140xx | 收藏 | `FavoriteErrorCode` |
+| A141xx | 投币 | `CoinErrorCode` |
+| A142xx | 评论 | `CommentErrorCode` |
+| A143xx | 点赞 | `LikeErrorCode` |
