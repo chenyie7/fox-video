@@ -28,6 +28,18 @@
           AND is_deleted = false
     </select>
 
+    <select id="selectByConfigKeysForUpdate" resultMap="SystemConfigResultMap">
+        SELECT <include refid="SystemConfigColumns"/>
+        FROM sys_config
+        WHERE config_key IN
+        <foreach collection="configKeys" item="configKey" open="(" separator="," close=")">
+            #{configKey}
+        </foreach>
+          AND is_deleted = false
+        ORDER BY id ASC
+        FOR UPDATE
+    </select>
+
     <select id="selectListByGroup" resultMap="SystemConfigResultMap">
         SELECT <include refid="SystemConfigColumns"/>
         FROM sys_config

@@ -8,8 +8,8 @@ import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.framework.validation.ResourcePathValidator;
+import com.chenyie7.fox.service.config.api.SystemConfigApi;
 import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
-import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.file.api.CompletedFileVO;
 import com.chenyie7.fox.service.file.api.FileApi;
 import com.chenyie7.fox.service.video.constant.VideoConstants;
@@ -79,7 +79,7 @@ public class VideoService {
 
     private final VideoViewSupport videoViewSupport;
 
-    private final SystemConfigService systemConfigService;
+    private final SystemConfigApi systemConfigApi;
 
     /**
      * 创建视频草稿。
@@ -215,8 +215,8 @@ public class VideoService {
         }
         categoryService.requireActive(categoryId);
         VideoTagRules.validateStored(loadTagNames(video.getId()),
-                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT),
-                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH));
+                systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT),
+                systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH));
         int updated = videoMapper.updateStatusTransition(video.getId(), versionOf(video), currentStatus,
                 VideoStatus.PENDING_REVIEW, "", LocalDateTime.now());
         if (updated == 0) {
@@ -409,8 +409,8 @@ public class VideoService {
             return Collections.emptyList();
         }
         return VideoTagRules.normalize(tags,
-                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT),
-                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH));
+                systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT),
+                systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH));
     }
 
     private void replaceTags(Long videoId, List<String> tags) {

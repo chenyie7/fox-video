@@ -1,17 +1,21 @@
 package com.chenyie7.fox.service.config.enums;
 
-import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
  * 系统配置项定义：配置键、值类型、分组、展示名、默认值、单值校验规则及跨字段约束。
  * <p>
- * 默认值与迁移前的硬编码常量保持一致；读取时数据库缺行或值非法均回退默认值。
+ * 默认值与种子迁移脚本 {@code V20261231094930__insert_sys_config_items.sql} 保持一致，有单测校验一致性；
+ * 读取时数据库缺行或值非法均回退默认值。
  *
  * @author chenyie7
  * @since 2026-12-31
@@ -72,26 +76,64 @@ public enum SystemConfigKeyEnum {
     VIDEO_TAG_MAX_LENGTH("video.tag.max-length", SystemConfigValueTypeEnum.INT, "video", "单标签最大长度",
             "20", new BigDecimal("1"), new BigDecimal("20"));
 
+    /**
+     * 整数格式：可选负号 + 数字
+     */
     private static final Pattern INT_PATTERN = Pattern.compile("^-?\\d+$");
 
+    /**
+     * 小数字面量格式：可选负号 + 数字 + 可选小数部分，拒绝科学计数法与省略整数位写法
+     */
     private static final Pattern DECIMAL_PATTERN = Pattern.compile("^-?\\d+(\\.\\d+)?$");
 
-    private static final int STRING_MAX_LENGTH = 500;
+    /**
+     * int 上界，用于整数解析前的范围预检
+     */
+    private static final BigDecimal INT_MAX = BigDecimal.valueOf(Integer.MAX_VALUE);
 
+    /**
+     * int 下界，用于整数解析前的范围预检
+     */
+    private static final BigDecimal INT_MIN = BigDecimal.valueOf(Integer.MIN_VALUE);
+
+    /**
+     * 配置键（数据库 config_key 唯一键）
+     */
     private final String key;
 
+    /**
+     * 值类型，决定规范化与校验方式
+     */
     private final SystemConfigValueTypeEnum valueType;
 
+    /**
+     * 配置分组：coin / comment / video
+     */
     private final String group;
 
+    /**
+     * 配置展示名
+     */
     private final String name;
 
+    /**
+     * 枚举内默认值，数据库缺行或值非法时回退
+     */
     private final String defaultValue;
 
+    /**
+     * 数值下限（含），null 表示不限制
+     */
     private final BigDecimal min;
 
+    /**
+     * 数值上限（含），null 表示不限制
+     */
     private final BigDecimal max;
 
+    /**
+     * 小数最大位数，仅 DECIMAL 类型生效，null 表示不限制
+     */
     private final Integer maxScale;
 
     SystemConfigKeyEnum(String key, SystemConfigValueTypeEnum valueType, String group, String name,
@@ -111,11 +153,7 @@ public enum SystemConfigKeyEnum {
         this(key, valueType, group, name, defaultValue, min, max, null);
     }
 
-    SystemConfigKeyEnum(String key, SystemConfigValueTypeEnum valueType, String group, String name,
-                        String defaultValue) {
-        this(key, valueType, group, name, defaultValue, null, null, null);
-    }
-
+    @JsonValue
     public String getKey() {
         return key;
     }
@@ -136,21 +174,10 @@ public enum SystemConfigKeyEnum {
         return defaultValue;
     }
 
-    public BigDecimal getMin() {
-        return min;
-    }
-
-    public BigDecimal getMax() {
-        return max;
-    }
-
-    public Integer getMaxScale() {
-        return maxScale;
-    }
-
     /**
-     * 按配置键查找枚举，未知或为空时返回 null。
+     * 按配置键查找枚举，未知或为空时返回 null；同时作为 JSON 反序列化入口。
      */
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static SystemConfigKeyEnum fromKey(String key) {
         if (key == null || key.isEmpty()) {
             return null;
@@ -164,30 +191,26 @@ public enum SystemConfigKeyEnum {
     }
 
     /**
-     * 校验并规范化配置值：按值类型解析，检查取值范围与小数位，非法抛通用参数错误。
+     * 校验并规范化配置值（不抛异常）：按值类型解析，检查取值范围与小数位。
      *
      * @param rawValue 原始配置值
-     * @return 规范化后的配置值（整数去掉前导零、小数保留原小数位）
+     * @return 规范化后的配置值（整数去掉前导零、小数保留原小数位）；非法时返回 null
      */
-    public String validateAndNormalize(String rawValue) {
+    public String normalize(String rawValue) {
         if (rawValue == null) {
-            throw invalid();
+            return null;
         }
         String trimmed = rawValue.trim();
         if (trimmed.isEmpty()) {
-            throw invalid();
+            return null;
         }
         switch (valueType) {
             case INT:
                 return normalizeInt(trimmed);
             case DECIMAL:
                 return normalizeDecimal(trimmed);
-            case STRING:
-                return normalizeString(trimmed);
-            case BOOLEAN:
-                return normalizeBoolean(trimmed);
             default:
-                throw invalid();
+                return null;
         }
     }
 
@@ -208,59 +231,54 @@ public enum SystemConfigKeyEnum {
         }
     }
 
+    /**
+     * 返回与当前配置项通过跨字段约束直接或间接关联的全部配置项（含自身），用于加锁与整组降级校验。
+     */
+    public Set<SystemConfigKeyEnum> getCrossGroupKeys() {
+        EnumSet<SystemConfigKeyEnum> group = EnumSet.of(this);
+        List<SystemConfigKeyEnum> pending = new ArrayList<>();
+        pending.add(this);
+        while (!pending.isEmpty()) {
+            SystemConfigKeyEnum current = pending.remove(0);
+            for (CrossRule rule : current.getCrossRules()) {
+                if (group.add(rule.getOtherKey())) {
+                    pending.add(rule.getOtherKey());
+                }
+            }
+        }
+        return group;
+    }
+
     private String normalizeInt(String raw) {
         if (!INT_PATTERN.matcher(raw).matches()) {
-            throw invalid();
+            return null;
         }
         BigDecimal value = new BigDecimal(raw);
-        checkRange(value);
-        try {
-            return String.valueOf(value.intValueExact());
-        } catch (ArithmeticException ex) {
-            throw invalid();
+        if (!inRange(value) || value.compareTo(INT_MAX) > 0 || value.compareTo(INT_MIN) < 0) {
+            return null;
         }
+        return String.valueOf(value.intValue());
     }
 
     private String normalizeDecimal(String raw) {
         if (!DECIMAL_PATTERN.matcher(raw).matches()) {
-            throw invalid();
+            return null;
         }
         BigDecimal value = new BigDecimal(raw);
-        checkRange(value);
+        if (!inRange(value)) {
+            return null;
+        }
         if (maxScale != null && value.scale() > maxScale) {
-            throw invalid();
+            return null;
         }
         return value.toPlainString();
     }
 
-    private String normalizeString(String raw) {
-        if (raw.length() > STRING_MAX_LENGTH) {
-            throw invalid();
-        }
-        return raw;
-    }
-
-    private String normalizeBoolean(String raw) {
-        if ("true".equalsIgnoreCase(raw)) {
-            return "true";
-        }
-        if ("false".equalsIgnoreCase(raw)) {
-            return "false";
-        }
-        throw invalid();
-    }
-
-    private void checkRange(BigDecimal value) {
+    private boolean inRange(BigDecimal value) {
         if (min != null && value.compareTo(min) < 0) {
-            throw invalid();
+            return false;
         }
-        if (max != null && value.compareTo(max) > 0) {
-            throw invalid();
-        }
-    }
-
-    private static BizException invalid() {
-        return new BizException(CommonErrorCodeEnum.BAD_REQUEST);
+        return max == null || value.compareTo(max) <= 0;
     }
 
     /**
@@ -268,8 +286,14 @@ public enum SystemConfigKeyEnum {
      */
     public static final class CrossRule {
 
+        /**
+         * 关联的另一配置项
+         */
         private final SystemConfigKeyEnum otherKey;
 
+        /**
+         * true 表示当前配置值须小于等于另一配置值，false 表示须大于等于
+         */
         private final boolean selfLessOrEqual;
 
         public CrossRule(SystemConfigKeyEnum otherKey, boolean selfLessOrEqual) {
@@ -282,7 +306,7 @@ public enum SystemConfigKeyEnum {
         }
 
         /**
-         * true 表示当前配置值须小于等于另一配置值；false 表示须大于等于。
+         * 是否当前配置值须小于等于另一配置值。
          */
         public boolean isSelfLessOrEqual() {
             return selfLessOrEqual;

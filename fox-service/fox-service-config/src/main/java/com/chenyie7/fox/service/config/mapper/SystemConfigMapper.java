@@ -24,6 +24,14 @@ public interface SystemConfigMapper extends BaseMapper<SystemConfig> {
     SystemConfig selectByConfigKey(@Param("configKey") String configKey);
 
     /**
+     * 按配置键锁定未删除的配置项（SELECT ... FOR UPDATE），按 ID 升序加锁避免死锁。
+     *
+     * @param configKeys 配置键集合（非空）
+     * @return 被锁定的配置项列表
+     */
+    List<SystemConfig> selectByConfigKeysForUpdate(@Param("configKeys") List<String> configKeys);
+
+    /**
      * 查询配置项列表，可按分组过滤，按分组、ID 升序排列。
      *
      * @param group 配置分组，为空时查询全部

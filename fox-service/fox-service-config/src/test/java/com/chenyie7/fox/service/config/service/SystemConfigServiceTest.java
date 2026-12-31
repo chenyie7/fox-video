@@ -3,8 +3,9 @@ package com.chenyie7.fox.service.config.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -26,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 /**
  * {@link SystemConfigService} 单元测试。
@@ -35,13 +37,21 @@ import org.junit.jupiter.api.Test;
  */
 class SystemConfigServiceTest {
 
-    private static final String MAX_AMOUNT_KEY = "coin.give.max-amount";
+    private static final String REGISTER_BONUS_KEY = "coin.register.bonus";
+
+    private static final String EARLY_RATE_KEY = "coin.author.earn-rate";
 
     private static final String MIN_AMOUNT_KEY = "coin.give.min-amount";
 
+    private static final String MAX_AMOUNT_KEY = "coin.give.max-amount";
+
     private static final String MAX_PER_TARGET_KEY = "coin.give.max-coins-per-target";
 
+    private static final String TAG_MAX_COUNT_KEY = "video.tag.max-count";
+
     private static final LocalDateTime OLD_UPDATE_TIME = LocalDateTime.of(2026, 12, 30, 10, 0);
+
+    private static final LocalDateTime NEW_UPDATE_TIME = LocalDateTime.of(2026, 12, 31, 11, 0);
 
     private SystemConfigMapper systemConfigMapper;
 
@@ -56,118 +66,129 @@ class SystemConfigServiceTest {
         systemConfigService = new SystemConfigService(systemConfigMapper, systemConfigCache);
     }
 
-    // ---------- 读取 ----------
+    // ---------- 读取：缓存 / 数据库 / 默认值 ----------
 
     @Test
     void shouldReturnCachedIntWithoutQueryingDbWhenCacheHit() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("3");
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn("7");
 
-        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
 
-        assertEquals(3, value);
+        assertEquals(7, value);
         verifyNoInteractions(systemConfigMapper);
         verify(systemConfigCache, never()).put(anyString(), anyString());
     }
 
     @Test
     void shouldQueryDbAndBackfillCacheWhenCacheMiss() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
-        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY))
-                .thenReturn(config(MAX_AMOUNT_KEY, "2"));
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(config(TAG_MAX_COUNT_KEY, "7"));
 
-        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
 
-        assertEquals(2, value);
-        verify(systemConfigCache).put(MAX_AMOUNT_KEY, "2");
+        assertEquals(7, value);
+        verify(systemConfigCache).put(TAG_MAX_COUNT_KEY, "7");
     }
 
     @Test
     void shouldCacheNormalizedDbValueWhenBackfill() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
-        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY))
-                .thenReturn(config(MAX_AMOUNT_KEY, " 04 "));
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(config(TAG_MAX_COUNT_KEY, " 07 "));
 
-        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
 
-        assertEquals(4, value);
-        verify(systemConfigCache).put(MAX_AMOUNT_KEY, "4");
+        assertEquals(7, value);
+        verify(systemConfigCache).put(TAG_MAX_COUNT_KEY, "7");
     }
 
     @Test
     void shouldReturnCachedDecimalWhenCacheHit() {
-        when(systemConfigCache.get("coin.author.earn-rate")).thenReturn("0.25");
+        when(systemConfigCache.get(REGISTER_BONUS_KEY)).thenReturn("5.5");
 
-        BigDecimal value = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
+        BigDecimal value = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_REGISTER_BONUS);
 
-        assertEquals(new BigDecimal("0.25"), value);
+        assertEquals(0, new BigDecimal("5.5").compareTo(value));
         verifyNoInteractions(systemConfigMapper);
     }
 
     @Test
     void shouldQueryDbAndBackfillCacheWhenDecimalMiss() {
-        when(systemConfigCache.get("coin.author.earn-rate")).thenReturn(null);
-        when(systemConfigMapper.selectByConfigKey("coin.author.earn-rate"))
-                .thenReturn(config("coin.author.earn-rate", "0.5"));
+        when(systemConfigCache.get(EARLY_RATE_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(EARLY_RATE_KEY)).thenReturn(config(EARLY_RATE_KEY, "0.5"));
 
         BigDecimal value = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
 
-        assertEquals(new BigDecimal("0.5"), value);
-        verify(systemConfigCache).put("coin.author.earn-rate", "0.5");
+        assertEquals(0, new BigDecimal("0.5").compareTo(value));
+        verify(systemConfigCache).put(EARLY_RATE_KEY, "0.5");
     }
 
     @Test
     void shouldFallbackToDefaultWithoutCachingWhenDbRowMissing() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
-        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(null);
 
-        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
 
-        assertEquals(2, value);
+        assertEquals(5, value);
         verify(systemConfigCache, never()).put(anyString(), anyString());
+        verify(systemConfigCache, never()).evict(anyString());
     }
 
     @Test
     void shouldFallbackToDefaultWithoutCachingWhenDbValueInvalid() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
-        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(config(MAX_AMOUNT_KEY, "abc"));
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(config(TAG_MAX_COUNT_KEY, "abc"));
 
-        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
 
-        assertEquals(2, value);
+        assertEquals(5, value);
         verify(systemConfigCache, never()).put(anyString(), anyString());
     }
 
     @Test
     void shouldFallbackToDefaultWhenDbDecimalValueOutOfRange() {
-        when(systemConfigCache.get("coin.author.earn-rate")).thenReturn(null);
-        when(systemConfigMapper.selectByConfigKey("coin.author.earn-rate"))
-                .thenReturn(config("coin.author.earn-rate", "1.5"));
+        when(systemConfigCache.get(EARLY_RATE_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(EARLY_RATE_KEY)).thenReturn(config(EARLY_RATE_KEY, "1.5"));
 
         BigDecimal value = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
 
-        assertEquals(new BigDecimal("0.1"), value);
+        assertEquals(0, new BigDecimal("0.1").compareTo(value));
         verify(systemConfigCache, never()).put(anyString(), anyString());
     }
 
     @Test
-    void shouldIgnoreInvalidCachedValueAndReloadFromDb() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("bad");
-        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(config(MAX_AMOUNT_KEY, "4"));
+    void shouldIgnoreInvalidCachedValueAndBackfillDbValue() {
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn("bad");
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(config(TAG_MAX_COUNT_KEY, "4"));
 
-        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
 
         assertEquals(4, value);
-        verify(systemConfigCache).put(MAX_AMOUNT_KEY, "4");
+        verify(systemConfigCache).put(TAG_MAX_COUNT_KEY, "4");
+        verify(systemConfigCache, never()).evict(anyString());
     }
 
     @Test
-    void shouldFallbackToDefaultWhenCachedAndDbValuesInvalid() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("bad");
-        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(config(MAX_AMOUNT_KEY, "-1"));
+    void shouldEvictDirtyCacheWhenCachedValueInvalidAndDbRowMissing() {
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn("bad");
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(null);
 
-        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
 
-        assertEquals(2, value);
+        assertEquals(5, value);
+        verify(systemConfigCache).evict(TAG_MAX_COUNT_KEY);
+        verify(systemConfigCache, never()).put(anyString(), anyString());
+    }
+
+    @Test
+    void shouldEvictDirtyCacheWhenCachedValueInvalidAndDbValueInvalid() {
+        when(systemConfigCache.get(TAG_MAX_COUNT_KEY)).thenReturn("bad");
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(config(TAG_MAX_COUNT_KEY, "-1"));
+
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT);
+
+        assertEquals(5, value);
+        verify(systemConfigCache).evict(TAG_MAX_COUNT_KEY);
         verify(systemConfigCache, never()).put(anyString(), anyString());
     }
 
@@ -177,17 +198,84 @@ class SystemConfigServiceTest {
                 () -> systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT));
         assertThrows(IllegalArgumentException.class,
                 () -> systemConfigService.getInt(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE));
-        assertThrows(IllegalArgumentException.class,
-                () -> systemConfigService.getString(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT));
-        assertThrows(IllegalArgumentException.class,
-                () -> systemConfigService.getBoolean(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT));
         verifyNoInteractions(systemConfigCache, systemConfigMapper);
     }
 
     @Test
     void shouldThrowNpeWhenKeyNull() {
         assertThrows(NullPointerException.class, () -> systemConfigService.getInt(null));
+        assertThrows(NullPointerException.class, () -> systemConfigService.getDecimal(null));
         verifyNoInteractions(systemConfigCache, systemConfigMapper);
+    }
+
+    // ---------- 读取：跨字段约束分组 ----------
+
+    @Test
+    void shouldReturnCachedValueWhenCrossGroupValid() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("1");
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("2");
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("4");
+
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
+
+        assertEquals(1, value);
+        verifyNoInteractions(systemConfigMapper);
+        verify(systemConfigCache, never()).put(anyString(), anyString());
+    }
+
+    @Test
+    void shouldBackfillCrossGroupFromDbWhenCacheMiss() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("1");
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(config(MAX_AMOUNT_KEY, "3"));
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("5");
+
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+
+        assertEquals(3, value);
+        verify(systemConfigCache).put(MAX_AMOUNT_KEY, "3");
+    }
+
+    @Test
+    void shouldFallbackToDefaultWhenCrossGroupViolatesAfterDbFallback() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(MIN_AMOUNT_KEY)).thenReturn(config(MIN_AMOUNT_KEY, "3"));
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("5");
+
+        int minValue = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
+        int maxValue = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+
+        assertEquals(1, minValue);
+        assertEquals(2, maxValue);
+        verify(systemConfigCache, atLeastOnce()).put(MIN_AMOUNT_KEY, "3");
+        verify(systemConfigCache, never()).put(MAX_AMOUNT_KEY, "2");
+    }
+
+    @Test
+    void shouldFallbackToDefaultWhenMaxExceedsMaxCoinsPerTarget() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("1");
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("5");
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("2");
+
+        assertEquals(1, systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT));
+        assertEquals(2, systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT));
+        assertEquals(2, systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET));
+        verifyNoInteractions(systemConfigMapper);
+    }
+
+    @Test
+    void shouldEvictDirtyCacheInCrossGroupWhenDbRowMissing() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("bad");
+        when(systemConfigMapper.selectByConfigKey(MIN_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("2");
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("2");
+
+        int value = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
+
+        assertEquals(1, value);
+        verify(systemConfigCache).evict(MIN_AMOUNT_KEY);
     }
 
     // ---------- 列表 ----------
@@ -195,7 +283,7 @@ class SystemConfigServiceTest {
     @Test
     void shouldListConfigsAndMapFields() {
         when(systemConfigMapper.selectListByGroup(null)).thenReturn(Arrays.asList(
-                config(MAX_AMOUNT_KEY, "2"), null, config("comment.content.max-length", "1000")));
+                config(MAX_AMOUNT_KEY, "2"), null, config(TAG_MAX_COUNT_KEY, "5")));
 
         List<SystemConfigVO> result = systemConfigService.list("  ");
 
@@ -209,7 +297,7 @@ class SystemConfigServiceTest {
         assertEquals("单次投币最多硬币数", first.getConfigName());
         assertEquals("备注", first.getRemark());
         assertEquals(OLD_UPDATE_TIME, first.getUpdateTime());
-        assertEquals("comment.content.max-length", result.get(1).getConfigKey());
+        assertEquals(TAG_MAX_COUNT_KEY, result.get(1).getConfigKey());
         verify(systemConfigMapper).selectListByGroup(null);
     }
 
@@ -232,48 +320,113 @@ class SystemConfigServiceTest {
         assertTrue(result.isEmpty());
     }
 
-    // ---------- 更新 ----------
+    // ---------- 更新：正常路径 ----------
 
     @Test
-    void shouldUpdateConfigAndEvictCacheAfterCommit() {
-        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("1");
-        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("4");
-        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(config(MAX_AMOUNT_KEY, "2"));
+    void shouldUpdateCrossFieldConfigBasedOnLockedRowsAndEvictCacheAfterCommit() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "1"), config(MAX_AMOUNT_KEY, "2"), config(MAX_PER_TARGET_KEY, "4")));
         when(systemConfigMapper.updateValueByConfigKey(MAX_AMOUNT_KEY, "4")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY))
+                .thenReturn(config(MAX_AMOUNT_KEY, "4", NEW_UPDATE_TIME));
 
-        SystemConfigVO vo = systemConfigService.update(updateRequest(MAX_AMOUNT_KEY, " 04 "));
+        SystemConfigVO vo = systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, " 04 "));
 
         assertEquals(MAX_AMOUNT_KEY, vo.getConfigKey());
         assertEquals("4", vo.getConfigValue());
-        assertEquals(1, vo.getValueType());
+        assertEquals(NEW_UPDATE_TIME, vo.getUpdateTime());
         verify(systemConfigMapper).updateValueByConfigKey(MAX_AMOUNT_KEY, "4");
         verify(systemConfigCache).evictAfterCommit(MAX_AMOUNT_KEY);
+        verify(systemConfigCache, never()).get(anyString());
     }
 
     @Test
-    void shouldAllowUpdatingMinAmountWhenNotGreaterThanMaxAmount() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("2");
-        when(systemConfigMapper.selectByConfigKey(MIN_AMOUNT_KEY)).thenReturn(config(MIN_AMOUNT_KEY, "1"));
+    @SuppressWarnings("unchecked")
+    void shouldLockCrossGroupInIdOrderQueryAndAllowMinAmountEqualToMaxAmount() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "1"), config(MAX_AMOUNT_KEY, "2"), config(MAX_PER_TARGET_KEY, "2")));
         when(systemConfigMapper.updateValueByConfigKey(MIN_AMOUNT_KEY, "2")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKey(MIN_AMOUNT_KEY))
+                .thenReturn(config(MIN_AMOUNT_KEY, "2", NEW_UPDATE_TIME));
 
-        SystemConfigVO vo = systemConfigService.update(updateRequest(MIN_AMOUNT_KEY, "2"));
+        SystemConfigVO vo = systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT, "2"));
 
         assertEquals("2", vo.getConfigValue());
-        verify(systemConfigCache).evictAfterCommit(MIN_AMOUNT_KEY);
+        ArgumentCaptor<List<String>> keysCaptor = ArgumentCaptor.forClass(List.class);
+        verify(systemConfigMapper).selectByConfigKeysForUpdate(keysCaptor.capture());
+        assertEquals(3, keysCaptor.getValue().size());
+        assertTrue(keysCaptor.getValue().containsAll(
+                Arrays.asList(MIN_AMOUNT_KEY, MAX_AMOUNT_KEY, MAX_PER_TARGET_KEY)));
+        verify(systemConfigCache, never()).get(anyString());
     }
 
     @Test
     void shouldUpdateConfigWithoutCrossRules() {
-        String key = "video.tag.max-count";
-        when(systemConfigMapper.selectByConfigKey(key)).thenReturn(config(key, "5"));
-        when(systemConfigMapper.updateValueByConfigKey(key, "6")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(TAG_MAX_COUNT_KEY, "5")));
+        when(systemConfigMapper.updateValueByConfigKey(TAG_MAX_COUNT_KEY, "6")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY))
+                .thenReturn(config(TAG_MAX_COUNT_KEY, "6", NEW_UPDATE_TIME));
 
-        SystemConfigVO vo = systemConfigService.update(updateRequest(key, "6"));
+        SystemConfigVO vo = systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6"));
 
         assertEquals("6", vo.getConfigValue());
+        assertEquals(NEW_UPDATE_TIME, vo.getUpdateTime());
+        verify(systemConfigMapper).selectByConfigKeysForUpdate(Collections.singletonList(TAG_MAX_COUNT_KEY));
         verify(systemConfigCache, never()).get(anyString());
-        verify(systemConfigCache).evictAfterCommit(key);
+        verify(systemConfigCache).evictAfterCommit(TAG_MAX_COUNT_KEY);
     }
+
+    @Test
+    void shouldUpdateDecimalConfig() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(REGISTER_BONUS_KEY, "10.0")));
+        when(systemConfigMapper.updateValueByConfigKey(REGISTER_BONUS_KEY, "5.5")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKey(REGISTER_BONUS_KEY))
+                .thenReturn(config(REGISTER_BONUS_KEY, "5.5", NEW_UPDATE_TIME));
+
+        SystemConfigVO vo = systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_REGISTER_BONUS, " 5.5 "));
+
+        assertEquals("5.5", vo.getConfigValue());
+        assertEquals(NEW_UPDATE_TIME, vo.getUpdateTime());
+        verify(systemConfigMapper).updateValueByConfigKey(REGISTER_BONUS_KEY, "5.5");
+    }
+
+    @Test
+    void shouldReturnUpdatedReloadedRowWhenReloadSucceeds() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(TAG_MAX_COUNT_KEY, "5")));
+        when(systemConfigMapper.updateValueByConfigKey(TAG_MAX_COUNT_KEY, "6")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY))
+                .thenReturn(config(TAG_MAX_COUNT_KEY, "6", NEW_UPDATE_TIME));
+
+        SystemConfigVO vo = systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6"));
+
+        assertEquals("6", vo.getConfigValue());
+        assertEquals(NEW_UPDATE_TIME, vo.getUpdateTime());
+        verify(systemConfigMapper).selectByConfigKey(TAG_MAX_COUNT_KEY);
+    }
+
+    @Test
+    void shouldFallbackToLockedRowWhenReloadReturnsNull() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(TAG_MAX_COUNT_KEY, "5")));
+        when(systemConfigMapper.updateValueByConfigKey(TAG_MAX_COUNT_KEY, "6")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKey(TAG_MAX_COUNT_KEY)).thenReturn(null);
+
+        SystemConfigVO vo = systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6"));
+
+        assertEquals("6", vo.getConfigValue());
+        assertEquals(OLD_UPDATE_TIME, vo.getUpdateTime());
+    }
+
+    // ---------- 更新：参数校验 ----------
 
     @Test
     void shouldRejectNullRequestWhenUpdating() {
@@ -282,100 +435,187 @@ class SystemConfigServiceTest {
     }
 
     @Test
-    void shouldRejectUnknownOrBlankKeyWhenUpdating() {
-        assertBadRequest(() -> systemConfigService.update(updateRequest("unknown.key", "1")));
-        assertBadRequest(() -> systemConfigService.update(updateRequest("  ", "1")));
-        assertBadRequest(() -> systemConfigService.update(updateRequest(null, "1")));
+    void shouldRejectNullConfigKeyWhenUpdating() {
+        SystemConfigUpdateRequest request = updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6");
+        request.setConfigKey(null);
 
+        assertBadRequest(() -> systemConfigService.update(request));
         verifyNoInteractions(systemConfigMapper, systemConfigCache);
     }
 
     @Test
     void shouldRejectInvalidValueWhenUpdating() {
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MAX_AMOUNT_KEY, "abc")));
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MAX_AMOUNT_KEY, "0")));
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MAX_AMOUNT_KEY, "101")));
-        assertBadRequest(() -> systemConfigService.update(updateRequest("coin.author.earn-rate", "0.12345")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, "abc")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, "0")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, "101")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE, "0.12345")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, null)));
 
         verifyNoInteractions(systemConfigMapper, systemConfigCache);
     }
 
+    // ---------- 更新：跨字段约束 ----------
+
     @Test
     void shouldRejectWhenMinAmountGreaterThanMaxAmount() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("2");
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "1"), config(MAX_AMOUNT_KEY, "2"), config(MAX_PER_TARGET_KEY, "2")));
 
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MIN_AMOUNT_KEY, "3")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT, "3")));
 
-        verify(systemConfigMapper, never()).updateValueByConfigKey(anyString(), anyString());
-        verify(systemConfigCache, never()).evictAfterCommit(anyString());
+        verifyUpdateNotExecuted();
+        verify(systemConfigCache, never()).get(anyString());
     }
 
     @Test
     void shouldRejectWhenMaxAmountLessThanMinAmount() {
-        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("3");
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "3"), config(MAX_AMOUNT_KEY, "2"), config(MAX_PER_TARGET_KEY, "5")));
 
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MAX_AMOUNT_KEY, "2")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, "2")));
 
-        verify(systemConfigMapper, never()).updateValueByConfigKey(anyString(), anyString());
-        verify(systemConfigCache, never()).evictAfterCommit(anyString());
+        verifyUpdateNotExecuted();
     }
 
     @Test
     void shouldRejectWhenMaxAmountGreaterThanMaxCoinsPerTarget() {
-        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("1");
-        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("2");
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "1"), config(MAX_AMOUNT_KEY, "2"), config(MAX_PER_TARGET_KEY, "2")));
 
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MAX_AMOUNT_KEY, "5")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, "5")));
 
-        verify(systemConfigMapper, never()).updateValueByConfigKey(anyString(), anyString());
-        verify(systemConfigCache, never()).evictAfterCommit(anyString());
+        verifyUpdateNotExecuted();
     }
 
     @Test
     void shouldRejectWhenMaxCoinsPerTargetLessThanMaxAmount() {
-        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("2");
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "1"), config(MAX_AMOUNT_KEY, "2"), config(MAX_PER_TARGET_KEY, "2")));
 
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MAX_PER_TARGET_KEY, "1")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET, "1")));
 
-        verify(systemConfigMapper, never()).updateValueByConfigKey(anyString(), anyString());
-        verify(systemConfigCache, never()).evictAfterCommit(anyString());
+        verifyUpdateNotExecuted();
     }
 
     @Test
-    void shouldRejectWhenCrossFieldOtherKeyFallsBackToDefault() {
-        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn(null);
-        when(systemConfigMapper.selectByConfigKey(MIN_AMOUNT_KEY)).thenReturn(null);
-        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("2");
+    void shouldRejectWhenMissingRelatedRowDefaultValueViolatesCrossRule() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(MIN_AMOUNT_KEY, "1")));
 
-        assertBadRequest(() -> systemConfigService.update(updateRequest(MAX_AMOUNT_KEY, "3")));
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT, "3")));
 
-        verify(systemConfigMapper, never()).updateValueByConfigKey(anyString(), anyString());
+        verifyUpdateNotExecuted();
     }
 
     @Test
-    void shouldThrowNotFoundWhenConfigRowMissingOnUpdate() {
-        String key = "video.tag.max-count";
-        when(systemConfigMapper.selectByConfigKey(key)).thenReturn(null);
+    void shouldAllowUpdateWhenMissingRelatedRowDefaultValueSatisfiesCrossRule() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(MIN_AMOUNT_KEY, "1")));
+        when(systemConfigMapper.updateValueByConfigKey(MIN_AMOUNT_KEY, "2")).thenReturn(1);
+        when(systemConfigMapper.selectByConfigKey(MIN_AMOUNT_KEY))
+                .thenReturn(config(MIN_AMOUNT_KEY, "2", NEW_UPDATE_TIME));
 
-        BizException ex = assertThrows(BizException.class,
-                () -> systemConfigService.update(updateRequest(key, "6")));
+        SystemConfigVO vo = systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT, "2"));
+
+        assertEquals("2", vo.getConfigValue());
+        verify(systemConfigCache).evictAfterCommit(MIN_AMOUNT_KEY);
+    }
+
+    @Test
+    void shouldTreatInvalidRelatedRowAsDefaultValueWhenCrossChecking() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "1"), config(MAX_AMOUNT_KEY, "2"),
+                config(MAX_PER_TARGET_KEY, "bad")));
+
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, "3")));
+
+        verifyUpdateNotExecuted();
+    }
+
+    @Test
+    void shouldRejectMaxAmountWhenMissingCapRowDefaultsToTwo() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList(
+                config(MIN_AMOUNT_KEY, "1"), config(MAX_AMOUNT_KEY, "2")));
+
+        assertBadRequest(() -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, "3")));
+
+        verifyUpdateNotExecuted();
+    }
+
+    // ---------- 更新：记录缺失 / 更新失败 ----------
+
+    @Test
+    void shouldThrowNotFoundWhenCurrentRowMissingFromLockedRows() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(MIN_AMOUNT_KEY, "1")));
+
+        BizException ex = assertThrows(BizException.class, () -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6")));
 
         assertEquals(CommonErrorCodeEnum.NOT_FOUND.getCode(), ex.getCode());
-        verify(systemConfigMapper, never()).updateValueByConfigKey(anyString(), anyString());
-        verify(systemConfigCache, never()).evictAfterCommit(anyString());
+        verifyUpdateNotExecuted();
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenLockedRowsNullOrContainNull() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(null);
+
+        BizException nullEx = assertThrows(BizException.class, () -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6")));
+        assertEquals(CommonErrorCodeEnum.NOT_FOUND.getCode(), nullEx.getCode());
+
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList())).thenReturn(Arrays.asList((SystemConfig) null));
+        BizException nullRowEx = assertThrows(BizException.class, () -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6")));
+        assertEquals(CommonErrorCodeEnum.NOT_FOUND.getCode(), nullRowEx.getCode());
+        verifyUpdateNotExecuted();
     }
 
     @Test
     void shouldThrowNotFoundWhenUpdateAffectsNoRow() {
-        String key = "video.tag.max-count";
-        when(systemConfigMapper.selectByConfigKey(key)).thenReturn(config(key, "5"));
-        when(systemConfigMapper.updateValueByConfigKey(key, "6")).thenReturn(0);
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(TAG_MAX_COUNT_KEY, "5")));
+        when(systemConfigMapper.updateValueByConfigKey(TAG_MAX_COUNT_KEY, "6")).thenReturn(0);
 
-        BizException ex = assertThrows(BizException.class,
-                () -> systemConfigService.update(updateRequest(key, "6")));
+        BizException ex = assertThrows(BizException.class, () -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6")));
 
         assertEquals(CommonErrorCodeEnum.NOT_FOUND.getCode(), ex.getCode());
         verify(systemConfigCache, never()).evictAfterCommit(anyString());
+        verify(systemConfigMapper, never()).selectByConfigKey(anyString());
+    }
+
+    @Test
+    void shouldNotEvictCacheWhenUpdateThrowsException() {
+        when(systemConfigMapper.selectByConfigKeysForUpdate(anyList()))
+                .thenReturn(Collections.singletonList(config(TAG_MAX_COUNT_KEY, "5")));
+        when(systemConfigMapper.updateValueByConfigKey(TAG_MAX_COUNT_KEY, "6"))
+                .thenThrow(new IllegalStateException("db error"));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> systemConfigService.update(
+                updateRequest(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT, "6")));
+
+        assertEquals("db error", ex.getMessage());
+        verify(systemConfigCache, never()).evictAfterCommit(anyString());
+    }
+
+    private void verifyUpdateNotExecuted() {
+        verify(systemConfigMapper, never()).updateValueByConfigKey(anyString(), anyString());
+        verify(systemConfigCache, never()).evictAfterCommit(anyString());
+        verify(systemConfigMapper, never()).selectByConfigKey(anyString());
     }
 
     private static void assertBadRequest(org.junit.jupiter.api.function.Executable executable) {
@@ -383,7 +623,7 @@ class SystemConfigServiceTest {
         assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
     }
 
-    private static SystemConfigUpdateRequest updateRequest(String configKey, String configValue) {
+    private static SystemConfigUpdateRequest updateRequest(SystemConfigKeyEnum configKey, String configValue) {
         SystemConfigUpdateRequest request = new SystemConfigUpdateRequest();
         request.setConfigKey(configKey);
         request.setConfigValue(configValue);
@@ -391,6 +631,10 @@ class SystemConfigServiceTest {
     }
 
     private static SystemConfig config(String key, String value) {
+        return config(key, value, OLD_UPDATE_TIME);
+    }
+
+    private static SystemConfig config(String key, String value, LocalDateTime updateTime) {
         SystemConfig config = new SystemConfig();
         config.setId(5L);
         config.setConfigKey(key);
@@ -399,7 +643,7 @@ class SystemConfigServiceTest {
         config.setConfigGroup("coin");
         config.setConfigName("单次投币最多硬币数");
         config.setRemark("备注");
-        config.setUpdateTime(OLD_UPDATE_TIME);
+        config.setUpdateTime(updateTime);
         return config;
     }
 }

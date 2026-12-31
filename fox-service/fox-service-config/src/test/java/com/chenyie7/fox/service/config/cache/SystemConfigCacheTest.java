@@ -7,11 +7,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.chenyie7.fox.framework.concurrent.FoxTaskScheduler;
 import com.chenyie7.fox.framework.util.RedisUtils;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,12 +38,15 @@ class SystemConfigCacheTest {
 
     private RedisUtils redisUtils;
 
+    private FoxTaskScheduler taskScheduler;
+
     private SystemConfigCache configCache;
 
     @BeforeEach
     void setUp() {
         redisUtils = mock(RedisUtils.class);
-        configCache = new SystemConfigCache(redisUtils, 0L);
+        taskScheduler = mock(FoxTaskScheduler.class);
+        configCache = new SystemConfigCache(redisUtils, taskScheduler, 0L);
     }
 
     @Test
@@ -125,26 +130,52 @@ class SystemConfigCacheTest {
     }
 
     @Test
-    void shouldEvictImmediatelyWhenNoTransaction() {
+    void shouldEvictImmediatelyWhenNoTransactionAndDelayDisabled() {
         configCache.evictAfterCommit(CONFIG_KEY);
 
         verify(redisUtils).delete(CACHE_KEY);
+        verifyNoInteractions(taskScheduler);
     }
 
     @Test
     void shouldIgnoreEvictAfterCommitWhenConfigKeyNull() {
         configCache.evictAfterCommit(null);
 
-        verifyNoInteractions(redisUtils);
+        verifyNoInteractions(redisUtils, taskScheduler);
     }
 
     @Test
-    void shouldEvictAgainAfterDelayedRetryWhenDelayConfigured() {
-        SystemConfigCache delayedCache = new SystemConfigCache(redisUtils, 20L);
+    void shouldScheduleDelayedRetryOnUnifiedTaskSchedulerWhenDelayConfigured() {
+        SystemConfigCache delayedCache = new SystemConfigCache(redisUtils, taskScheduler, 500L);
+        ArgumentCaptor<Runnable> taskCaptor = ArgumentCaptor.forClass(Runnable.class);
 
         delayedCache.evictAfterCommit(CONFIG_KEY);
 
-        verify(redisUtils, timeout(1000).times(2)).delete(CACHE_KEY);
+        verify(redisUtils).delete(CACHE_KEY);
+        verify(taskScheduler).schedule(taskCaptor.capture(), eq(500L));
+
+        taskCaptor.getValue().run();
+
+        verify(redisUtils, times(2)).delete(CACHE_KEY);
+    }
+
+    @Test
+    void shouldSwallowExceptionWhenSchedulingDelayedRetryFails() {
+        SystemConfigCache delayedCache = new SystemConfigCache(redisUtils, taskScheduler, 500L);
+        doThrow(new IllegalStateException("pool down")).when(taskScheduler).schedule(any(Runnable.class), eq(500L));
+
+        assertDoesNotThrow(() -> delayedCache.evictAfterCommit(CONFIG_KEY));
+        verify(redisUtils).delete(CACHE_KEY);
+    }
+
+    @Test
+    void shouldNotScheduleDelayedRetryWhenDelayNotPositive() {
+        SystemConfigCache noRetryCache = new SystemConfigCache(redisUtils, taskScheduler, -1L);
+
+        noRetryCache.evictAfterCommit(CONFIG_KEY);
+
+        verify(redisUtils).delete(CACHE_KEY);
+        verifyNoInteractions(taskScheduler);
     }
 
     @Test
@@ -160,6 +191,24 @@ class SystemConfigCacheTest {
             synchronizations.get(0).afterCommit();
 
             verify(redisUtils).delete(CACHE_KEY);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void shouldNotEvictWhenTransactionRolledBack() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            configCache.evictAfterCommit(CONFIG_KEY);
+
+            List<TransactionSynchronization> synchronizations =
+                    new ArrayList<>(TransactionSynchronizationManager.getSynchronizations());
+            assertEquals(1, synchronizations.size());
+            synchronizations.get(0).afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+
+            verify(redisUtils, never()).delete(CACHE_KEY);
+            verifyNoInteractions(taskScheduler);
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }

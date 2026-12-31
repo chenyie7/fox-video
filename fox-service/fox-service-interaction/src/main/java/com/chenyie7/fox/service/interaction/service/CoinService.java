@@ -3,8 +3,8 @@ package com.chenyie7.fox.service.interaction.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.config.api.SystemConfigApi;
 import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
-import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.interaction.api.CoinAccountApi;
 import com.chenyie7.fox.service.interaction.api.CoinTargetResolver;
 import com.chenyie7.fox.service.interaction.constant.CoinConstants;
@@ -54,7 +54,7 @@ public class CoinService implements CoinAccountApi {
 
     private final ObjectProvider<CoinTargetResolver> coinTargetResolverProvider;
 
-    private final SystemConfigService systemConfigService;
+    private final SystemConfigApi systemConfigApi;
 
     /**
      * 注册赠送：建账户余额为注册赠送数（默认 10.0）、置当日已领每日登录币并写 REGISTER_BONUS 流水；按 user_id 唯一索引幂等。
@@ -64,7 +64,7 @@ public class CoinService implements CoinAccountApi {
     public void initOnRegister(Long userId) {
         Objects.requireNonNull(userId, "userId 不能为空");
         LocalDate today = coinDateProvider.today();
-        BigDecimal registerBonus = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_REGISTER_BONUS);
+        BigDecimal registerBonus = systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_REGISTER_BONUS);
         CoinAccount account = newAccount(userId, registerBonus, today);
         int inserted = coinAccountMapper.insertIfAbsent(account);
         if (inserted == 0) {
@@ -83,7 +83,7 @@ public class CoinService implements CoinAccountApi {
     public void grantDailyLoginCoin(Long userId) {
         Objects.requireNonNull(userId, "userId 不能为空");
         LocalDate today = coinDateProvider.today();
-        BigDecimal dailyBonus = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_DAILY_LOGIN_BONUS);
+        BigDecimal dailyBonus = systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_DAILY_LOGIN_BONUS);
         ensureAccountExists(userId);
         CoinAccount account = coinAccountMapper.selectForUpdate(userId);
         if (account == null || today.equals(account.getLastDailyRewardDate())) {
@@ -104,7 +104,15 @@ public class CoinService implements CoinAccountApi {
     @Transactional(rollbackFor = Exception.class)
     public CoinGiveVO giveCoin(Long userId, CoinGiveRequest request) {
         Objects.requireNonNull(userId, "userId 不能为空");
-        validateGiveRequest(request);
+        if (request == null) {
+            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
+        }
+        // 动态配置在获取账户行锁之前一次性读取，避免持锁期间访问缓存/数据库
+        int minAmount = systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
+        int maxAmount = systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        int maxCoinsPerTarget = systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET);
+        BigDecimal earnRate = systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
+        validateGiveRequest(request, minAmount, maxAmount);
         String targetType = StringUtils.trimToNull(request.getTargetType());
         Long targetId = request.getTargetId();
         int coinAmount = request.getCoinAmount();
@@ -127,7 +135,6 @@ public class CoinService implements CoinAccountApi {
 
         long alreadyCoins = coinLedgerMapper.sumUserTargetCoins(userId, targetType, targetId,
                 CoinConstants.BIZ_COIN_SPEND);
-        int maxCoinsPerTarget = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET);
         if (alreadyCoins + coinAmount > maxCoinsPerTarget) {
             throw new BizException(CoinErrorCodeEnum.COIN_LIMIT_EXCEEDED);
         }
@@ -138,7 +145,6 @@ public class CoinService implements CoinAccountApi {
         if (giverBalance.compareTo(coin) < 0) {
             throw new BizException(CoinErrorCodeEnum.INSUFFICIENT_COIN);
         }
-        BigDecimal earnRate = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
         BigDecimal earn = coin.multiply(earnRate)
                 .setScale(CoinConstants.COIN_SCALE, RoundingMode.HALF_UP);
         BigDecimal newGiverBalance = giverBalance.subtract(coin);
@@ -213,10 +219,7 @@ public class CoinService implements CoinAccountApi {
         return CoinLedgerPageVO.of(records, total, page.getCurrent(), page.getSize());
     }
 
-    private void validateGiveRequest(CoinGiveRequest request) {
-        if (request == null) {
-            throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
-        }
+    private void validateGiveRequest(CoinGiveRequest request, int minAmount, int maxAmount) {
         String targetType = StringUtils.trimToNull(request.getTargetType());
         if (targetType == null || targetType.length() > CoinConstants.MAX_TARGET_TYPE_LENGTH) {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
@@ -225,8 +228,6 @@ public class CoinService implements CoinAccountApi {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Integer coinAmount = request.getCoinAmount();
-        int minAmount = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
-        int maxAmount = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
         if (coinAmount == null || coinAmount < minAmount || coinAmount > maxAmount) {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }

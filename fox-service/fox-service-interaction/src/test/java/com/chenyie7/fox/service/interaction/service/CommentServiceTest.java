@@ -21,8 +21,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.query.PageVO;
+import com.chenyie7.fox.service.config.api.SystemConfigApi;
 import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
-import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.interaction.api.CommentTargetResolver;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
@@ -73,16 +73,16 @@ class CommentServiceTest {
     private CommentTargetResolver targetResolver;
 
     @Mock
-    private SystemConfigService systemConfigService;
+    private SystemConfigApi systemConfigApi;
 
     private CommentService commentService;
 
     @BeforeEach
     void setUp() {
-        lenient().when(systemConfigService.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH))
+        lenient().when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH))
                 .thenReturn(1000);
         commentService = new CommentService(commentMapper, userQueryApi, targetResolverProvider,
-                systemConfigService);
+                systemConfigApi);
     }
 
     // ---------- publish ----------
@@ -209,7 +209,7 @@ class CommentServiceTest {
 
     @Test
     void shouldRejectContentExceedingConfiguredMaxLengthWhenPublishing() {
-        when(systemConfigService.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
 
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.publish(1L, publishRequest(VIDEO_ID, "123456")));
@@ -220,7 +220,7 @@ class CommentServiceTest {
 
     @Test
     void shouldAcceptContentWithinConfiguredMaxLengthWhenPublishing() {
-        when(systemConfigService.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
         when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
         when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
         doAnswer(invocation -> {
@@ -478,7 +478,7 @@ class CommentServiceTest {
 
     @Test
     void shouldRejectReplyContentExceedingConfiguredMaxLength() {
-        when(systemConfigService.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
 
         BizException ex = assertThrows(BizException.class,
                 () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "123456")));

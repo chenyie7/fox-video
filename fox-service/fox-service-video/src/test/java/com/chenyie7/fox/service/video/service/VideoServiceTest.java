@@ -28,8 +28,8 @@ import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.framework.storage.StorageException;
 import com.chenyie7.fox.framework.storage.StorageService;
+import com.chenyie7.fox.service.config.api.SystemConfigApi;
 import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
-import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.file.api.CompletedFileVO;
 import com.chenyie7.fox.service.file.api.FileApi;
 import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
@@ -112,7 +112,7 @@ class VideoServiceTest {
     private StorageService storageService;
 
     @Mock
-    private SystemConfigService systemConfigService;
+    private SystemConfigApi systemConfigApi;
 
     private VideoProperties videoProperties;
 
@@ -135,10 +135,10 @@ class VideoServiceTest {
         AvatarUrlResolver avatarUrlResolver = new AvatarUrlResolver(avatarProperties);
         VideoViewSupport videoViewSupport = new VideoViewSupport(videoMapper, categoryService, userApi,
                 storageService, avatarUrlResolver, videoProperties);
-        lenient().when(systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT)).thenReturn(5);
-        lenient().when(systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH)).thenReturn(20);
+        lenient().when(systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT)).thenReturn(5);
+        lenient().when(systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH)).thenReturn(20);
         videoService = new VideoService(videoMapper, videoTagMapper, reviewLogMapper, categoryService,
-                fileApi, avatarUrlResolver, videoViewSupport, systemConfigService);
+                fileApi, avatarUrlResolver, videoViewSupport, systemConfigApi);
     }
 
     // ---------- create ----------
@@ -281,7 +281,7 @@ class VideoServiceTest {
 
     @Test
     void shouldRejectCreateWhenTagsExceedConfiguredMaxCount() {
-        when(systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT)).thenReturn(1);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT)).thenReturn(1);
         VideoCreateRequest request = new VideoCreateRequest();
         request.setTags(Arrays.asList("a", "b"));
 
@@ -293,7 +293,7 @@ class VideoServiceTest {
 
     @Test
     void shouldRejectCreateWhenTagExceedsConfiguredMaxLength() {
-        when(systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH)).thenReturn(3);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH)).thenReturn(3);
         VideoCreateRequest request = new VideoCreateRequest();
         request.setTags(Collections.singletonList("abcd"));
 
@@ -486,6 +486,36 @@ class VideoServiceTest {
     }
 
     @Test
+    void shouldRejectUpdateWhenTagsExceedConfiguredMaxCount() {
+        Video existing = video(USER_ID, VideoStatus.DRAFT, 2);
+        when(videoMapper.selectOne(any())).thenReturn(existing);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT)).thenReturn(1);
+        VideoUpdateRequest request = updateRequest(VIDEO_ID, "新标题", "新简介", 0L);
+        request.setTags(Arrays.asList("a", "b"));
+
+        BizException ex = assertThrows(BizException.class, () -> videoService.update(USER_ID, request));
+
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_COUNT_EXCEEDED.getCode(), ex.getCode());
+        verify(videoMapper, never()).updateForUserEdit(anyLong(), anyInt(), anyInt(), anyString(), anyString(),
+                any(), anyString(), anyString(), anyInt(), anyString(), any());
+        verifyNoInteractions(videoTagMapper);
+    }
+
+    @Test
+    void shouldRejectUpdateWhenTagExceedsConfiguredMaxLength() {
+        Video existing = video(USER_ID, VideoStatus.DRAFT, 2);
+        when(videoMapper.selectOne(any())).thenReturn(existing);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH)).thenReturn(3);
+        VideoUpdateRequest request = updateRequest(VIDEO_ID, "新标题", "新简介", 0L);
+        request.setTags(Collections.singletonList("abcd"));
+
+        BizException ex = assertThrows(BizException.class, () -> videoService.update(USER_ID, request));
+
+        assertEquals(VideoErrorCodeEnum.VIDEO_TAG_INVALID.getCode(), ex.getCode());
+        verifyNoInteractions(videoTagMapper);
+    }
+
+    @Test
     void shouldNotModifyTagsWhenTagsNotProvided() {
         Video existing = video(USER_ID, VideoStatus.DRAFT, 1);
         when(videoMapper.selectOne(any())).thenReturn(existing);
@@ -597,7 +627,7 @@ class VideoServiceTest {
     void shouldRejectSubmitWhenStoredTagsExceedConfiguredMaxCount() {
         when(videoMapper.selectOne(any())).thenReturn(readyVideo(USER_ID, VideoStatus.DRAFT, 1));
         when(videoTagMapper.selectList(any())).thenReturn(Arrays.asList(tag("a"), tag("b")));
-        when(systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT)).thenReturn(1);
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT)).thenReturn(1);
 
         BizException ex = assertThrows(BizException.class, () -> videoService.submit(USER_ID, VIDEO_ID));
 

@@ -14,6 +14,7 @@ import com.chenyie7.fox.admin.support.MockMvcSupport;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.config.dto.SystemConfigUpdateRequest;
+import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
 import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.config.vo.SystemConfigVO;
 import java.time.LocalDateTime;
@@ -82,8 +83,25 @@ class SystemConfigControllerTest {
 
         ArgumentCaptor<SystemConfigUpdateRequest> captor = ArgumentCaptor.forClass(SystemConfigUpdateRequest.class);
         verify(systemConfigService).update(captor.capture());
-        assertEquals("coin.give.max-amount", captor.getValue().getConfigKey());
+        assertEquals(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT, captor.getValue().getConfigKey());
         assertEquals("3", captor.getValue().getConfigValue());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdateConfigKeyUnknown() throws Exception {
+        mockMvc.perform(post("/admin/config/update").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"configKey\":\"unknown.key\",\"configValue\":\"3\"}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(systemConfigService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenListGroupTooLong() throws Exception {
+        mockMvc.perform(get("/admin/config/list").param("group", "a".repeat(51)))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        verifyNoInteractions(systemConfigService);
     }
 
     @Test

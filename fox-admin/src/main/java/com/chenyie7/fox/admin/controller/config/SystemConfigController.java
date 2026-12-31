@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,8 +39,8 @@ public class SystemConfigController {
             description = "需要权限码：config:list；返回全部未删除配置项，可按分组（coin / comment / video）过滤，按分组、ID 升序排列。")
     @GetMapping("/list")
     public Result<List<SystemConfigVO>> list(
-            @Parameter(description = "配置分组：coin 投币，comment 评论，video 视频", example = "coin")
-            @RequestParam(value = "group", required = false) String group) {
+            @Parameter(description = "配置分组：coin 投币，comment 评论，video 视频，最长 50 位", example = "coin")
+            @RequestParam(value = "group", required = false) @Size(max = 50) String group) {
         return Result.ok(systemConfigService.list(group));
     }
 

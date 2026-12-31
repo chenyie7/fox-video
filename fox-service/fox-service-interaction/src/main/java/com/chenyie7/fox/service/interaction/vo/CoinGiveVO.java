@@ -37,11 +37,13 @@ public class CoinGiveVO {
      */
     @Schema(description = "当前用户对该目标累计已投硬币数，不超过 coin.give.max-coins-per-target（默认 2）", example = "2",
             requiredMode = Schema.RequiredMode.REQUIRED)
+    // Alibaba-Java: 豁免原因——统计数值使用基本类型 long，在 JacksonConfig 下输出 JSON 数字而非字符串，且允许为 0
     private long myCoins;
 
     /**
      * 该目标累计总投币数（统计数值使用基本类型，保证 JSON 序列化为数字而非字符串）
      */
     @Schema(description = "该目标累计总投币数", example = "15", requiredMode = Schema.RequiredMode.REQUIRED)
+    // Alibaba-Java: 豁免原因——统计数值使用基本类型 long，在 JacksonConfig 下输出 JSON 数字而非字符串，且允许为 0
     private long totalCoins;
 }
