@@ -1,5 +1,6 @@
 package com.chenyie7.fox.app.controller.interaction;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -15,7 +16,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
@@ -52,7 +52,7 @@ class CommentControllerTest {
         commentService = mock(CommentService.class);
         currentUserProvider = mock(CurrentUserProvider.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new CommentController(commentService, currentUserProvider))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

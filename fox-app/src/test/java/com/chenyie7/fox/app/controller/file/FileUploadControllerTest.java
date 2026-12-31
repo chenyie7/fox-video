@@ -1,5 +1,6 @@
 package com.chenyie7.fox.app.controller.file;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,7 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.file.dto.CompletePartRequest;
 import com.chenyie7.fox.service.file.dto.CompleteUploadRequest;
 import com.chenyie7.fox.service.file.dto.InitUploadRequest;
@@ -57,7 +57,7 @@ class FileUploadControllerTest {
         fileUploadService = mock(FileUploadService.class);
         currentUserProvider = mock(CurrentUserProvider.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new FileUploadController(fileUploadService, currentUserProvider))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

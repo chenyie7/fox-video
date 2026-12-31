@@ -1,5 +1,6 @@
 package com.chenyie7.fox.app.controller.video;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,7 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.framework.config.JacksonConfig;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
 import com.chenyie7.fox.service.video.dto.MyVideoQuery;
@@ -68,7 +68,7 @@ class VideoControllerTest {
         JacksonConfig.configureLongToString(builder);
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new VideoController(videoService, currentUserProvider, optionalCurrentUserProvider))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(builder))
                 .build();
     }

@@ -266,7 +266,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("editor", "编辑", null, null, null, List.of(2L, 3L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.PERMISSION_NOT_OWNED.getCode(), ex.getCode());
         verify(roleMapper, never()).insert(any(Role.class));
         verifyNoInteractions(roleMenuMapper);
     }
@@ -404,7 +404,7 @@ class AdminRoleServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.PERMISSION_NOT_OWNED.getCode(), ex.getCode());
         verify(roleMapper, never()).update(any(Role.class), any());
         verifyNoInteractions(roleMenuMapper);
     }
@@ -559,7 +559,7 @@ class AdminRoleServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignMenu(assignMenuRequest(5L, List.of(2L, 3L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.PERMISSION_NOT_OWNED.getCode(), ex.getCode());
         verify(roleMenuMapper, never()).delete(any());
         verify(roleMenuMapper, never()).insert(anyCollection());
         verify(adminPermissionService, never()).evictCacheByRoleId(anyLong());

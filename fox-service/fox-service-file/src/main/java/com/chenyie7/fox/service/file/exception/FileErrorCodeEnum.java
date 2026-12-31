@@ -113,7 +113,62 @@ public enum FileErrorCodeEnum implements ErrorCode {
     /**
      * 文件尚未上传完成
      */
-    FILE_NOT_COMPLETED("A17021", "文件尚未上传完成");
+    FILE_NOT_COMPLETED("A17021", "文件尚未上传完成"),
+
+    /**
+     * 分片号列表不能为空
+     */
+    SIGN_PART_LIST_EMPTY("A17022", "分片号列表不能为空"),
+
+    /**
+     * 单次签名分片数超过批量上限
+     */
+    SIGN_PARTS_EXCEEDED("A17023", "单次最多签名 {0} 个分片"),
+
+    /**
+     * 分片号重复
+     */
+    DUPLICATE_PART_NUMBER("A17024", "分片号不能重复"),
+
+    /**
+     * 合并请求缺少分片
+     */
+    COMPLETE_PARTS_REQUIRED("A17025", "合并请求缺少分片"),
+
+    /**
+     * 单次提交分片数超过批量上限
+     */
+    COMPLETE_PARTS_EXCEEDED("A17026", "单次最多提交 {0} 个分片"),
+
+    /**
+     * 分片号不能为空
+     */
+    PART_NUMBER_REQUIRED("A17027", "分片号不能为空"),
+
+    /**
+     * 分片 ETag 不能为空
+     */
+    PART_ETAG_REQUIRED("A17028", "分片 ETag 不能为空"),
+
+    /**
+     * 分片尚未上传
+     */
+    PART_NOT_UPLOADED("A17029", "分片 {0} 尚未上传"),
+
+    /**
+     * 分片 ETag 不匹配（携带分片号）
+     */
+    PART_ETAG_NOT_MATCHED("A17030", "分片 {0} 的 ETag 不匹配"),
+
+    /**
+     * 缺少指定分片
+     */
+    PARTS_MISSING("A17031", "缺少分片: {0}"),
+
+    /**
+     * 上传会话不存在或已失效
+     */
+    UPLOAD_SESSION_NOT_FOUND("A17032", "上传会话不存在或已失效");
 
     private final String code;
 

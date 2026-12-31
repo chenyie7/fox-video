@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.admin.security;
 
+import com.chenyie7.fox.service.admin.exception.AdminErrorCodeEnum;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -76,7 +77,7 @@ class AdminAccessGuardTest {
 
         BizException ex = assertThrows(BizException.class, () -> guard.requireCurrentSuperAdmin());
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_REQUIRED.getCode(), ex.getCode());
     }
 
     @Test
@@ -87,7 +88,7 @@ class AdminAccessGuardTest {
 
         BizException ex = assertThrows(BizException.class, () -> guard.requireCanOperateAdmin(1L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ACCOUNT_PROTECTED.getCode(), ex.getCode());
     }
 
     @Test

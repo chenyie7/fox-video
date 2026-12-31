@@ -84,7 +84,7 @@ public class FavoriteFolderService {
             created = folderMapper.selectDefaultByUserId(userId);
         }
         if (created == null) {
-            throw new BizException(CommonErrorCodeEnum.BUSINESS_ERROR, "默认收藏夹创建失败");
+            throw new BizException(FavoriteErrorCodeEnum.DEFAULT_FOLDER_CREATE_FAILED);
         }
         return created;
     }

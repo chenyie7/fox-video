@@ -240,13 +240,11 @@ public class FileUploadServiceImpl implements FileUploadService {
         for (int partNumber = FIRST_PART_NUMBER; partNumber <= totalParts; partNumber++) {
             StoragePart actualPart = actualParts.get(partNumber);
             if (actualPart == null) {
-                throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE,
-                        "分片 " + partNumber + " 尚未上传");
+                throw new BizException(FileErrorCodeEnum.PART_NOT_UPLOADED, String.valueOf(partNumber));
             }
             String submittedEtag = submittedParts.get(partNumber);
             if (!normalizeEtag(submittedEtag).equalsIgnoreCase(normalizeEtag(actualPart.getEtag()))) {
-                throw new BizException(FileErrorCodeEnum.PART_ETAG_MISMATCH,
-                        "分片 " + partNumber + " 的 ETag 不匹配");
+                throw new BizException(FileErrorCodeEnum.PART_ETAG_NOT_MATCHED, String.valueOf(partNumber));
             }
             partsToComplete.add(actualPart);
         }
@@ -372,12 +370,11 @@ public class FileUploadServiceImpl implements FileUploadService {
 
     private void validateRequestedPartNumbers(List<Integer> partNumbers, Integer partCount) {
         if (partNumbers == null || partNumbers.isEmpty()) {
-            throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号列表不能为空");
+            throw new BizException(FileErrorCodeEnum.SIGN_PART_LIST_EMPTY);
         }
         int maxParts = maxPartsPerRequest();
         if (partNumbers.size() > maxParts) {
-            throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER,
-                    "单次最多签名 " + maxParts + " 个分片");
+            throw new BizException(FileErrorCodeEnum.SIGN_PARTS_EXCEEDED, String.valueOf(maxParts));
         }
         int totalParts = partCount == null ? 0 : partCount;
         Set<Integer> seen = new HashSet<>(partNumbers.size());
@@ -386,36 +383,35 @@ public class FileUploadServiceImpl implements FileUploadService {
                 throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER);
             }
             if (!seen.add(partNumber)) {
-                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号不能重复");
+                throw new BizException(FileErrorCodeEnum.DUPLICATE_PART_NUMBER);
             }
         }
     }
 
     private Map<Integer, String> validateCompleteParts(List<CompletePartRequest> parts, Integer partCount) {
         if (parts == null || parts.isEmpty()) {
-            throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE, "合并请求缺少分片");
+            throw new BizException(FileErrorCodeEnum.COMPLETE_PARTS_REQUIRED);
         }
         int maxParts = maxPartsPerRequest();
         if (parts.size() > maxParts) {
-            throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER,
-                    "单次最多提交 " + maxParts + " 个分片");
+            throw new BizException(FileErrorCodeEnum.COMPLETE_PARTS_EXCEEDED, String.valueOf(maxParts));
         }
         int totalParts = partCount == null ? 0 : partCount;
         Map<Integer, String> submitted = new LinkedHashMap<>(parts.size() * 2);
         for (CompletePartRequest part : parts) {
             if (part == null || part.getPartNumber() == null) {
-                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号不能为空");
+                throw new BizException(FileErrorCodeEnum.PART_NUMBER_REQUIRED);
             }
             int partNumber = part.getPartNumber();
             if (partNumber < FIRST_PART_NUMBER || partNumber > totalParts) {
                 throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER);
             }
             if (submitted.containsKey(partNumber)) {
-                throw new BizException(FileErrorCodeEnum.INVALID_PART_NUMBER, "分片号不能重复");
+                throw new BizException(FileErrorCodeEnum.DUPLICATE_PART_NUMBER);
             }
             String etag = part.getEtag();
             if (!StringUtils.hasText(etag)) {
-                throw new BizException(FileErrorCodeEnum.PART_ETAG_MISMATCH, "分片 ETag 不能为空");
+                throw new BizException(FileErrorCodeEnum.PART_ETAG_REQUIRED);
             }
             submitted.put(partNumber, etag);
         }
@@ -429,8 +425,7 @@ public class FileUploadServiceImpl implements FileUploadService {
                     missing.append(partNumber);
                 }
             }
-            throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE,
-                    "缺少分片: " + missing);
+            throw new BizException(FileErrorCodeEnum.PARTS_MISSING, missing.toString());
         }
         return submitted;
     }
@@ -441,7 +436,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             return actualParts == null ? Collections.emptyList() : actualParts;
         } catch (StorageException e) {
             if (e.isErrorCode(NO_SUCH_UPLOAD)) {
-                throw new BizException(FileErrorCodeEnum.PARTS_INCOMPLETE, "上传会话不存在或已失效");
+                throw new BizException(FileErrorCodeEnum.UPLOAD_SESSION_NOT_FOUND);
             }
             log.warn("查询已上传分片失败, fileNo={}", task.getFileNo(), e);
             throw new BizException(FileErrorCodeEnum.STORAGE_ERROR);

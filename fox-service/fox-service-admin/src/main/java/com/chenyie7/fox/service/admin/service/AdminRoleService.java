@@ -313,7 +313,7 @@ public class AdminRoleService {
         for (Menu menu : menus.values()) {
             String perm = menu.getPerms();
             if (perm != null && !perm.trim().isEmpty() && !ownedPerms.contains(perm.trim())) {
-                throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权授予未拥有的权限: " + perm.trim());
+                throw new BizException(AdminErrorCodeEnum.PERMISSION_NOT_OWNED, perm.trim());
             }
         }
     }

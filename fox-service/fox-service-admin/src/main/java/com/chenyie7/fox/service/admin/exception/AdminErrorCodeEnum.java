@@ -33,7 +33,25 @@ public enum AdminErrorCodeEnum implements ErrorCode {
 
     MENU_HAS_CHILDREN("A16025", "存在子菜单，无法删除"),
 
-    MENU_TYPE_INVALID("A16026", "菜单类型不正确");
+    MENU_TYPE_INVALID("A16026", "菜单类型不正确"),
+
+    SUPER_ADMIN_REQUIRED("A16027", "仅超级管理员可执行该操作"),
+
+    SUPER_ADMIN_ACCOUNT_PROTECTED("A16028", "无权操作超级管理员账号"),
+
+    SUPER_ADMIN_ROLE_ASSIGN_FORBIDDEN("A16029", "无权分配超级管理员角色"),
+
+    CANNOT_DISABLE_SELF("A16030", "不能禁用自己"),
+
+    CANNOT_DISABLE_LAST_SUPER_ADMIN("A16031", "不能禁用最后一个启用的超级管理员"),
+
+    CANNOT_CHANGE_OWN_ROLES("A16032", "不能修改自己的角色分配"),
+
+    CANNOT_REMOVE_LAST_SUPER_ADMIN("A16033", "不能移除最后一个启用的超级管理员"),
+
+    ROLE_UNOWNED_PERMISSION("A16034", "无权分配包含未拥有权限的角色: {0}"),
+
+    PERMISSION_NOT_OWNED("A16035", "无权授予未拥有的权限: {0}");
 
     private final String code;
 

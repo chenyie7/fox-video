@@ -109,13 +109,13 @@ class FavoriteFolderServiceTest {
     }
 
     @Test
-    void shouldThrowBusinessErrorWhenDefaultFolderCreationFails() {
+    void shouldThrowDefaultFolderCreateFailedWhenDefaultFolderCreationFails() {
         when(folderMapper.selectDefaultByUserId(USER_ID)).thenReturn(null);
         when(snowflakeId.generate()).thenReturn(502L);
 
         BizException ex = assertThrows(BizException.class, () -> folderService.ensureDefaultFolder(USER_ID));
 
-        assertEquals("A10005", ex.getCode());
+        assertEquals(FavoriteErrorCodeEnum.DEFAULT_FOLDER_CREATE_FAILED.getCode(), ex.getCode());
         verify(folderMapper, times(3)).selectDefaultByUserId(USER_ID);
     }
 

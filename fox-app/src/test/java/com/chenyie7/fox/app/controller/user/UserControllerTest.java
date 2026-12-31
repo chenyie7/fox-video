@@ -1,5 +1,6 @@
 package com.chenyie7.fox.app.controller.user;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -42,7 +42,7 @@ class UserControllerTest {
         avatarProperties.setDefaultPath("/static/avatar/default.png");
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new UserController(userService, currentUserProvider, new AvatarUrlResolver(avatarProperties)))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

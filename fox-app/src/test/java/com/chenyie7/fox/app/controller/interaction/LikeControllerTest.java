@@ -1,5 +1,6 @@
 package com.chenyie7.fox.app.controller.interaction;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -11,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.framework.config.JacksonConfig;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.interaction.enums.LikeTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.exception.LikeErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.service.LikeService;
@@ -51,7 +51,7 @@ class LikeControllerTest {
         JsonMapper.Builder builder = JsonMapper.builder();
         JacksonConfig.configureLongToString(builder);
         mockMvc = MockMvcBuilders.standaloneSetup(new LikeController(likeService, currentUserProvider))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(builder))
                 .build();
     }
