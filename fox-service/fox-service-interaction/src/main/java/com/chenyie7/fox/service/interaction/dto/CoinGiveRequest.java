@@ -2,8 +2,6 @@ package com.chenyie7.fox.service.interaction.dto;
 
 import com.chenyie7.fox.service.interaction.constant.CoinConstants;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -42,11 +40,10 @@ public class CoinGiveRequest {
     private Long targetId;
 
     /**
-     * 投币数量，只能为 1 或 2
+     * 投币数量，取值范围由系统配置 coin.give.min-amount ~ coin.give.max-amount 决定（默认 1~2）
      */
-    @Schema(description = "投币数量，只能为 1 或 2", example = "2", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "投币数量，取值范围由系统配置 coin.give.min-amount ~ coin.give.max-amount 决定（默认 1~2）",
+            example = "2", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull
-    @Min(value = CoinConstants.MIN_COIN_AMOUNT)
-    @Max(value = CoinConstants.MAX_COIN_AMOUNT)
     private Integer coinAmount;
 }

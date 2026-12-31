@@ -18,6 +18,8 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
+import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.interaction.api.CoinTargetResolver;
 import com.chenyie7.fox.service.interaction.constant.CoinConstants;
 import com.chenyie7.fox.service.interaction.dto.CoinGiveRequest;
@@ -84,14 +86,27 @@ class CoinServiceTest {
     @Mock
     private ObjectProvider<CoinTargetResolver> coinTargetResolverProvider;
 
+    @Mock
+    private SystemConfigService systemConfigService;
+
     private CoinService coinService;
 
     @BeforeEach
     void setUp() {
         lenient().when(targetResolver.targetType()).thenReturn(VIDEO);
         lenient().when(coinTargetResolverProvider.orderedStream()).thenReturn(Stream.of(targetResolver));
+        lenient().when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_REGISTER_BONUS))
+                .thenReturn(new BigDecimal("10.0"));
+        lenient().when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_DAILY_LOGIN_BONUS))
+                .thenReturn(new BigDecimal("1.0"));
+        lenient().when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE))
+                .thenReturn(new BigDecimal("0.1"));
+        lenient().when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT)).thenReturn(1);
+        lenient().when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT)).thenReturn(2);
+        lenient().when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET))
+                .thenReturn(2);
         coinService = new CoinService(coinAccountMapper, coinLedgerMapper, snowflakeId, coinDateProvider,
-                coinTargetResolverProvider);
+                coinTargetResolverProvider, systemConfigService);
     }
 
     @Test
@@ -184,6 +199,165 @@ class CoinServiceTest {
 
         verify(coinAccountMapper, never()).updateBalanceAndDailyRewardDate(any(), any(), any());
         verify(coinLedgerMapper, never()).insert(any(CoinLedger.class));
+    }
+
+    @Test
+    void shouldUseConfiguredRegisterBonusWhenInitOnRegister() {
+        when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_REGISTER_BONUS))
+                .thenReturn(new BigDecimal("5.0"));
+        when(coinDateProvider.today()).thenReturn(TODAY);
+        when(snowflakeId.generate()).thenReturn(1001L);
+        when(coinAccountMapper.insertIfAbsent(any(CoinAccount.class))).thenReturn(1);
+
+        coinService.initOnRegister(USER_ID);
+
+        ArgumentCaptor<CoinAccount> accountCaptor = ArgumentCaptor.forClass(CoinAccount.class);
+        verify(coinAccountMapper).insertIfAbsent(accountCaptor.capture());
+        assertEquals(new BigDecimal("5.0"), accountCaptor.getValue().getCoinBalance());
+        ArgumentCaptor<CoinLedger> ledgerCaptor = ArgumentCaptor.forClass(CoinLedger.class);
+        verify(coinLedgerMapper).insert(ledgerCaptor.capture());
+        assertEquals(CoinConstants.BIZ_REGISTER_BONUS, ledgerCaptor.getValue().getBizType());
+        assertEquals(new BigDecimal("5.0"), ledgerCaptor.getValue().getCoinAmount());
+    }
+
+    @Test
+    void shouldSkipRegisterBonusLedgerWhenConfiguredBonusIsZero() {
+        when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_REGISTER_BONUS))
+                .thenReturn(new BigDecimal("0.0"));
+        when(coinDateProvider.today()).thenReturn(TODAY);
+        when(snowflakeId.generate()).thenReturn(1001L);
+        when(coinAccountMapper.insertIfAbsent(any(CoinAccount.class))).thenReturn(1);
+
+        coinService.initOnRegister(USER_ID);
+
+        ArgumentCaptor<CoinAccount> accountCaptor = ArgumentCaptor.forClass(CoinAccount.class);
+        verify(coinAccountMapper).insertIfAbsent(accountCaptor.capture());
+        assertEquals(new BigDecimal("0.0"), accountCaptor.getValue().getCoinBalance());
+        verify(coinLedgerMapper, never()).insert(any(CoinLedger.class));
+    }
+
+    @Test
+    void shouldUseConfiguredDailyLoginBonus() {
+        when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_DAILY_LOGIN_BONUS))
+                .thenReturn(new BigDecimal("2.5"));
+        when(coinDateProvider.today()).thenReturn(TODAY);
+        when(coinAccountMapper.insertIfAbsent(any(CoinAccount.class))).thenReturn(0);
+        CoinAccount account = account(301L, USER_ID, new BigDecimal("5.0"));
+        account.setLastDailyRewardDate(TODAY.minusDays(1));
+        when(coinAccountMapper.selectForUpdate(USER_ID)).thenReturn(account);
+
+        coinService.grantDailyLoginCoin(USER_ID);
+
+        verify(coinAccountMapper).updateBalanceAndDailyRewardDate(301L, new BigDecimal("7.5"), TODAY);
+        ArgumentCaptor<CoinLedger> ledgerCaptor = ArgumentCaptor.forClass(CoinLedger.class);
+        verify(coinLedgerMapper).insert(ledgerCaptor.capture());
+        assertEquals(CoinConstants.BIZ_DAILY_LOGIN, ledgerCaptor.getValue().getBizType());
+        assertEquals(new BigDecimal("2.5"), ledgerCaptor.getValue().getCoinAmount());
+    }
+
+    @Test
+    void shouldMarkDailyRewardWithoutLedgerWhenConfiguredBonusIsZero() {
+        when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_DAILY_LOGIN_BONUS))
+                .thenReturn(new BigDecimal("0.0"));
+        when(coinDateProvider.today()).thenReturn(TODAY);
+        when(coinAccountMapper.insertIfAbsent(any(CoinAccount.class))).thenReturn(0);
+        CoinAccount account = account(301L, USER_ID, new BigDecimal("5.0"));
+        account.setLastDailyRewardDate(TODAY.minusDays(1));
+        when(coinAccountMapper.selectForUpdate(USER_ID)).thenReturn(account);
+
+        coinService.grantDailyLoginCoin(USER_ID);
+
+        verify(coinAccountMapper).updateBalanceAndDailyRewardDate(301L, new BigDecimal("5.0"), TODAY);
+        verify(coinLedgerMapper, never()).insert(any(CoinLedger.class));
+    }
+
+    @Test
+    void shouldAcceptCoinAmountWithinConfiguredRange() {
+        when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT)).thenReturn(5);
+        when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET)).thenReturn(10);
+        prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
+
+        CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(5));
+
+        assertEquals(Integer.valueOf(5), vo.getCoinAmount());
+        assertEquals(new BigDecimal("5.0"), vo.getCoinBalance());
+        verify(coinAccountMapper).updateBalance(21L, new BigDecimal("0.5"));
+    }
+
+    @Test
+    void shouldRejectCoinAmountBelowConfiguredMin() {
+        when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT)).thenReturn(2);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, giveRequest(1)));
+
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
+
+    @Test
+    void shouldRejectCoinAmountAboveConfiguredMax() {
+        when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT)).thenReturn(5);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, giveRequest(6)));
+
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolver, coinAccountMapper, coinLedgerMapper);
+    }
+
+    @Test
+    void shouldUseConfiguredAuthorEarnRate() {
+        when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE))
+                .thenReturn(new BigDecimal("0.5"));
+        when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(2L);
+        prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
+
+        coinService.giveCoin(USER_ID, giveRequest(2));
+
+        verify(coinAccountMapper).updateBalance(11L, new BigDecimal("8.0"));
+        verify(coinAccountMapper).updateBalance(21L, new BigDecimal("1.0"));
+        ArgumentCaptor<CoinLedger> ledgerCaptor = ArgumentCaptor.forClass(CoinLedger.class);
+        verify(coinLedgerMapper, times(2)).insert(ledgerCaptor.capture());
+        assertEquals(new BigDecimal("1.0"), ledgerCaptor.getAllValues().get(1).getCoinAmount());
+    }
+
+    @Test
+    void shouldSkipAuthorEarnWhenConfiguredRateIsZero() {
+        when(systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE))
+                .thenReturn(new BigDecimal("0.0"));
+        prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
+
+        coinService.giveCoin(USER_ID, giveRequest(1));
+
+        verify(coinAccountMapper).updateBalance(11L, new BigDecimal("9.0"));
+        verify(coinAccountMapper, never()).updateBalance(eq(21L), any());
+        ArgumentCaptor<CoinLedger> ledgerCaptor = ArgumentCaptor.forClass(CoinLedger.class);
+        verify(coinLedgerMapper, times(1)).insert(ledgerCaptor.capture());
+        assertEquals(CoinConstants.BIZ_COIN_SPEND, ledgerCaptor.getValue().getBizType());
+    }
+
+    @Test
+    void shouldAllowGivingWhenWithinConfiguredMaxCoinsPerTarget() {
+        when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET)).thenReturn(3);
+        prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 1L);
+
+        CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(2));
+
+        assertEquals(3L, vo.getMyCoins());
+        verify(coinAccountMapper).updateBalance(11L, new BigDecimal("8.0"));
+    }
+
+    @Test
+    void shouldRejectWhenConfiguredMaxCoinsPerTargetExceeded() {
+        when(systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET)).thenReturn(3);
+        prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 2L);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> coinService.giveCoin(USER_ID, giveRequest(2)));
+
+        assertEquals(CoinErrorCodeEnum.COIN_LIMIT_EXCEEDED.getCode(), ex.getCode());
+        verify(coinAccountMapper, never()).updateBalance(any(), any());
     }
 
     @Test
@@ -353,7 +527,7 @@ class CoinServiceTest {
     @Test
     void shouldRejectTargetNotFoundWhenNoResolverRegistered() {
         CoinService serviceWithoutResolver = new CoinService(coinAccountMapper, coinLedgerMapper,
-                snowflakeId, coinDateProvider, emptyResolverProvider());
+                snowflakeId, coinDateProvider, emptyResolverProvider(), systemConfigService);
 
         BizException ex = assertThrows(BizException.class,
                 () -> serviceWithoutResolver.giveCoin(USER_ID, giveRequest(1)));

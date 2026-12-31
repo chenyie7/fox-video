@@ -48,8 +48,10 @@ public class CoinController {
      */
     @Operation(summary = "投币",
             description = "目标类型目前仅支持 VIDEO，目标须存在且可投，否则返回 A14001；不能给自己投币（A14002）；"
-                    + "同一用户对同一目标累计最多投 2 个硬币，超出返回 A14003；投币人余额不足返回 A14004；"
-                    + "单次投币数量只能为 1 或 2，投币人扣除对应硬币，视频作者获得投币额的 10%（保留 1 位小数，四舍五入）。")
+                    + "同一用户对同一目标累计投币上限由系统配置 coin.give.max-coins-per-target 控制（默认 2），超出返回 A14003；"
+                    + "投币人余额不足返回 A14004；单次投币数量取值范围由系统配置 coin.give.min-amount ~ coin.give.max-amount 控制"
+                    + "（默认 1~2），非法返回参数错误；投币人扣除对应硬币，视频作者按 coin.author.earn-rate（默认 10%）获得收益"
+                    + "（保留 1 位小数，四舍五入）。")
     @PostMapping("/give")
     public Result<CoinGiveVO> give(@Valid @RequestBody CoinGiveRequest request) {
         Long userId = currentUserProvider.getUserId();

@@ -3,6 +3,8 @@ package com.chenyie7.fox.service.interaction.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
+import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.interaction.api.CoinAccountApi;
 import com.chenyie7.fox.service.interaction.api.CoinTargetResolver;
 import com.chenyie7.fox.service.interaction.constant.CoinConstants;
@@ -52,45 +54,52 @@ public class CoinService implements CoinAccountApi {
 
     private final ObjectProvider<CoinTargetResolver> coinTargetResolverProvider;
 
+    private final SystemConfigService systemConfigService;
+
     /**
-     * 注册赠送：建账户余额 10.0、置当日已领每日登录币并写 REGISTER_BONUS 流水；按 user_id 唯一索引幂等。
+     * 注册赠送：建账户余额为注册赠送数（默认 10.0）、置当日已领每日登录币并写 REGISTER_BONUS 流水；按 user_id 唯一索引幂等。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void initOnRegister(Long userId) {
         Objects.requireNonNull(userId, "userId 不能为空");
         LocalDate today = coinDateProvider.today();
-        CoinAccount account = newAccount(userId, CoinConstants.REGISTER_BONUS_COIN, today);
+        BigDecimal registerBonus = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_REGISTER_BONUS);
+        CoinAccount account = newAccount(userId, registerBonus, today);
         int inserted = coinAccountMapper.insertIfAbsent(account);
         if (inserted == 0) {
             return;
         }
-        insertLedger(userId, CoinConstants.BIZ_REGISTER_BONUS, CoinConstants.REGISTER_BONUS_COIN,
-                null, null, null);
+        if (registerBonus.signum() > 0) {
+            insertLedger(userId, CoinConstants.BIZ_REGISTER_BONUS, registerBonus, null, null, null);
+        }
     }
 
     /**
-     * 每日首次登录发放 1 个硬币：账户不存在先创建，对账户行加锁后校验当日是否已领。
+     * 每日首次登录发放每日登录硬币（默认 1 个）：账户不存在先创建，对账户行加锁后校验当日是否已领。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void grantDailyLoginCoin(Long userId) {
         Objects.requireNonNull(userId, "userId 不能为空");
         LocalDate today = coinDateProvider.today();
+        BigDecimal dailyBonus = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_DAILY_LOGIN_BONUS);
         ensureAccountExists(userId);
         CoinAccount account = coinAccountMapper.selectForUpdate(userId);
         if (account == null || today.equals(account.getLastDailyRewardDate())) {
             return;
         }
-        BigDecimal newBalance = account.getCoinBalance().add(CoinConstants.DAILY_LOGIN_COIN);
+        BigDecimal newBalance = account.getCoinBalance().add(dailyBonus);
         coinAccountMapper.updateBalanceAndDailyRewardDate(account.getId(), newBalance, today);
-        insertLedger(userId, CoinConstants.BIZ_DAILY_LOGIN, CoinConstants.DAILY_LOGIN_COIN,
-                null, null, null);
+        if (dailyBonus.signum() > 0) {
+            insertLedger(userId, CoinConstants.BIZ_DAILY_LOGIN, dailyBonus, null, null, null);
+        }
     }
 
     /**
      * 投币事务：解析目标作者 → 禁止自投 → 确保双方账户存在 → 按 user_id 升序加锁 →
-     * 校验单目标 2 币上限与余额 → 扣投币人余额并写 COIN_SPEND → 给作者加 10% 并写 AUTHOR_EARN。
+     * 校验单目标累计上限（默认 2 币）与余额 → 扣投币人余额并写 COIN_SPEND →
+     * 给作者加配置比例收益（默认 10%）并写 AUTHOR_EARN（收益为 0 时不记流水）。
      */
     @Transactional(rollbackFor = Exception.class)
     public CoinGiveVO giveCoin(Long userId, CoinGiveRequest request) {
@@ -118,7 +127,8 @@ public class CoinService implements CoinAccountApi {
 
         long alreadyCoins = coinLedgerMapper.sumUserTargetCoins(userId, targetType, targetId,
                 CoinConstants.BIZ_COIN_SPEND);
-        if (alreadyCoins + coinAmount > CoinConstants.MAX_COINS_PER_TARGET) {
+        int maxCoinsPerTarget = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET);
+        if (alreadyCoins + coinAmount > maxCoinsPerTarget) {
             throw new BizException(CoinErrorCodeEnum.COIN_LIMIT_EXCEEDED);
         }
 
@@ -128,15 +138,18 @@ public class CoinService implements CoinAccountApi {
         if (giverBalance.compareTo(coin) < 0) {
             throw new BizException(CoinErrorCodeEnum.INSUFFICIENT_COIN);
         }
-        BigDecimal earn = coin.multiply(CoinConstants.AUTHOR_EARN_RATE)
+        BigDecimal earnRate = systemConfigService.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
+        BigDecimal earn = coin.multiply(earnRate)
                 .setScale(CoinConstants.COIN_SCALE, RoundingMode.HALF_UP);
         BigDecimal newGiverBalance = giverBalance.subtract(coin);
         BigDecimal newAuthorBalance = authorAccount.getCoinBalance().add(earn);
 
         coinAccountMapper.updateBalance(giverAccount.getId(), newGiverBalance);
         insertLedger(userId, CoinConstants.BIZ_COIN_SPEND, coin.negate(), targetType, targetId, authorId);
-        coinAccountMapper.updateBalance(authorAccount.getId(), newAuthorBalance);
-        insertLedger(authorId, CoinConstants.BIZ_AUTHOR_EARN, earn, targetType, targetId, userId);
+        if (earn.signum() > 0) {
+            coinAccountMapper.updateBalance(authorAccount.getId(), newAuthorBalance);
+            insertLedger(authorId, CoinConstants.BIZ_AUTHOR_EARN, earn, targetType, targetId, userId);
+        }
 
         long totalCoins = coinLedgerMapper.sumTargetCoins(targetType, targetId,
                 CoinConstants.BIZ_COIN_SPEND);
@@ -212,9 +225,9 @@ public class CoinService implements CoinAccountApi {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         Integer coinAmount = request.getCoinAmount();
-        if (coinAmount == null
-                || coinAmount < CoinConstants.MIN_COIN_AMOUNT
-                || coinAmount > CoinConstants.MAX_COIN_AMOUNT) {
+        int minAmount = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
+        int maxAmount = systemConfigService.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
+        if (coinAmount == null || coinAmount < minAmount || coinAmount > maxAmount) {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
     }

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.chenyie7.fox.common.exception.BizException;
+import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.interaction.dto.CoinGiveRequest;
 import com.chenyie7.fox.service.interaction.dto.CoinLedgerQuery;
@@ -82,9 +83,24 @@ class CoinControllerTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenGiveCoinAmountIsNotOneOrTwo() throws Exception {
+    void shouldReturnBadRequestViaServiceWhenGiveCoinAmountOutsideConfiguredRange() throws Exception {
+        when(currentUserProvider.getUserId()).thenReturn(USER_ID);
+        when(coinService.giveCoin(eq(USER_ID), any(CoinGiveRequest.class)))
+                .thenThrow(new BizException(CommonErrorCodeEnum.BAD_REQUEST));
+
         mockMvc.perform(post("/api/coin/give").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"VIDEO\",\"targetId\":100,\"coinAmount\":3}"))
+                .andExpect(jsonPath("$.code").value("A10000"));
+
+        ArgumentCaptor<CoinGiveRequest> captor = ArgumentCaptor.forClass(CoinGiveRequest.class);
+        verify(coinService).giveCoin(eq(USER_ID), captor.capture());
+        assertEquals(3, captor.getValue().getCoinAmount());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenGiveCoinAmountMissing() throws Exception {
+        mockMvc.perform(post("/api/coin/give").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"VIDEO\",\"targetId\":100}"))
                 .andExpect(jsonPath("$.code").value("A10000"));
 
         verifyNoInteractions(coinService, currentUserProvider);

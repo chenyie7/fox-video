@@ -39,7 +39,8 @@ public class CommentController {
      * 发表一级评论。
      */
     @Operation(summary = "发表一级评论",
-            description = "内容去除首尾空白后最长 1000 字；目标视频须存在且可评论（已过审、未下架/删除），否则返回 A14202；评论层级固定为两级。")
+            description = "内容去除首尾空白后不能为空，最大长度由系统配置 comment.content.max-length 控制（默认 1000 字）；"
+                    + "目标视频须存在且可评论（已过审、未下架/删除），否则返回 A14202；评论层级固定为两级。")
     @PostMapping("/publish")
     public Result<RootCommentVO> publish(@Valid @RequestBody PublishCommentRequest request) {
         Long userId = currentUserProvider.getUserId();
@@ -51,6 +52,7 @@ public class CommentController {
      */
     @Operation(summary = "回复评论",
             description = "评论层级固定为两级：replyToId 为空时直接回复一级评论，非空时回复同一楼内的二级回复；"
+                    + "内容去除首尾空白后不能为空，最大长度由系统配置 comment.content.max-length 控制（默认 1000 字）；"
                     + "一级评论及 replyToId 指向的回复须存在且未删除，且 replyToId 必须属于 rootId 所在楼，否则返回 A14201；"
                     + "目标视频须可评论（已过审、未下架/删除），否则返回 A14202。")
     @PostMapping("/reply")

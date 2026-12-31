@@ -8,6 +8,8 @@ import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
 import com.chenyie7.fox.framework.query.PageVO;
 import com.chenyie7.fox.framework.validation.ResourcePathValidator;
+import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
+import com.chenyie7.fox.service.config.service.SystemConfigService;
 import com.chenyie7.fox.service.file.api.CompletedFileVO;
 import com.chenyie7.fox.service.file.api.FileApi;
 import com.chenyie7.fox.service.video.constant.VideoConstants;
@@ -77,6 +79,8 @@ public class VideoService {
 
     private final VideoViewSupport videoViewSupport;
 
+    private final SystemConfigService systemConfigService;
+
     /**
      * 创建视频草稿。
      */
@@ -99,7 +103,7 @@ public class VideoService {
         if (StringUtils.hasText(actual.getSourceFileNo())) {
             sourcePath = resolveResourcePath(userId, actual.getSourceFileNo(), FILE_SCENE_SOURCE);
         }
-        List<String> tags = VideoTagRules.normalize(actual.getTags());
+        List<String> tags = normalizeTags(actual.getTags());
 
         Video video = new Video();
         video.setUserId(userId);
@@ -116,7 +120,7 @@ public class VideoService {
         video.setPublishTime(SENTINEL_TIME);
         video.setVersion(VideoConstants.INITIAL_VERSION);
         videoMapper.insert(video);
-        if (tags != null && !tags.isEmpty()) {
+        if (!tags.isEmpty()) {
             insertTags(video.getId(), tags);
         }
         VideoCreateVO vo = new VideoCreateVO();
@@ -160,8 +164,7 @@ public class VideoService {
                 approvedSourceChanged = currentStatus == VideoStatus.APPROVED;
             }
         }
-        List<String> newTags = request.getTags() == null
-                ? null : VideoTagRules.normalize(request.getTags());
+        List<String> newTags = normalizeTags(request.getTags());
         int targetStatus = currentStatus;
         String rejectReason = normalizeText(video.getRejectReason());
         boolean writeSubmitLog = false;
@@ -211,7 +214,9 @@ public class VideoService {
             throw new BizException(VideoErrorCodeEnum.VIDEO_CATEGORY_INVALID);
         }
         categoryService.requireActive(categoryId);
-        VideoTagRules.validateStored(loadTagNames(video.getId()));
+        VideoTagRules.validateStored(loadTagNames(video.getId()),
+                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT),
+                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH));
         int updated = videoMapper.updateStatusTransition(video.getId(), versionOf(video), currentStatus,
                 VideoStatus.PENDING_REVIEW, "", LocalDateTime.now());
         if (updated == 0) {
@@ -397,6 +402,15 @@ public class VideoService {
             throw new BizException(VideoErrorCodeEnum.VIDEO_RESOURCE_PATH_INVALID);
         }
         return resourcePath;
+    }
+
+    private List<String> normalizeTags(List<String> tags) {
+        if (tags == null) {
+            return Collections.emptyList();
+        }
+        return VideoTagRules.normalize(tags,
+                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_COUNT),
+                systemConfigService.getInt(SystemConfigKeyEnum.VIDEO_TAG_MAX_LENGTH));
     }
 
     private void replaceTags(Long videoId, List<String> tags) {

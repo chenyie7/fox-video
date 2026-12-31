@@ -28,13 +28,14 @@ public class CoinGiveVO {
     /**
      * 本次投币数量
      */
-    @Schema(description = "本次投币数量，只能为 1 或 2", example = "2", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "本次投币数量，取值范围由系统配置 coin.give.min-amount ~ coin.give.max-amount 控制（默认 1~2）",
+            example = "2", requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer coinAmount;
 
     /**
      * 当前用户对该目标累计已投硬币数（统计数值使用基本类型，保证 JSON 序列化为数字而非字符串）
      */
-    @Schema(description = "当前用户对该目标累计已投硬币数，最大为 2", example = "2",
+    @Schema(description = "当前用户对该目标累计已投硬币数，不超过 coin.give.max-coins-per-target（默认 2）", example = "2",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private long myCoins;
 

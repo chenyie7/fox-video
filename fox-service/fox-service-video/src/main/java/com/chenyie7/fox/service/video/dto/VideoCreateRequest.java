@@ -57,7 +57,8 @@ public class VideoCreateRequest {
     /**
      * 标签列表
      */
-    @Schema(description = "标签列表，可选；每个标签去首尾空白后 1~20 字、不可含控制字符，自动去重，最多 5 个，空白元素忽略",
+    @Schema(description = "标签列表，可选；每个标签去首尾空白后不可为空且不可含控制字符，自动去重，空白元素忽略；"
+            + "单个长度与数量上限由系统配置 video.tag.max-length（默认 20 字）、video.tag.max-count（默认 5 个）控制",
             example = "[\"旅行\",\"美食\"]", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private List<String> tags;
 }
