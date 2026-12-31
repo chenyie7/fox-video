@@ -313,7 +313,7 @@ public class AdminRoleService {
         for (Menu menu : menus.values()) {
             String perm = menu.getPerms();
             if (perm != null && !perm.trim().isEmpty() && !ownedPerms.contains(perm.trim())) {
-                throw new BizException(AdminErrorCodeEnum.PERMISSION_NOT_OWNED, perm.trim());
+                throw BizException.of(AdminErrorCodeEnum.PERMISSION_NOT_OWNED, perm.trim());
             }
         }
     }

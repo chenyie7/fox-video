@@ -1,6 +1,5 @@
 package com.chenyie7.fox.app.controller.interaction;
 
-import com.chenyie7.fox.app.support.MockMvcSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.service.interaction.dto.CoinGiveRequest;

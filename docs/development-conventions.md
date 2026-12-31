@@ -50,4 +50,4 @@
 
   已用编号：管理后台 `A16001`、`A16002`、`A16003`、`A16004`、`A16010`-`A16013`、`A16020`-`A16035`；文件 `A17001`-`A17032`；收藏 `A14001`-`A14005`、`A14007`-`A14009`；投币 `A14101`-`A14105`；评论 `A14201`-`A14203`；点赞 `A14301`-`A14303`。
 - 错误码文案国际化：所有 `ErrorCode`（含成功码 `00000`）必须同步在 `fox-framework/src/main/resources/i18n/messages.properties` 配置 `error.code.<错误码>=文案`（默认中文 UTF-8，占位符用 `{0}`、`{1}`，禁止遗漏或重复 key，由 `ErrorMessageCoverageTest` 校验）。新增语言只需增加对应 locale 文件（如 `messages_en.properties`），缺失的 key 自动回落到默认文件。响应 `message` 由 `ErrorMessageResolver` 按 `Accept-Language` 解析，解析不到时回落到枚举自带 `message`。
-- 业务异常禁止写死中文文案：禁止 `new BizException(errorCode, "自定义中文")`，应新增独立错误码并同步配置文案表，动态部分通过 `new BizException(errorCode, args...)` 传入占位符参数（如 `new BizException(FileErrorCodeEnum.PART_NOT_UPLOADED, String.valueOf(partNumber))`）。
+- 业务异常禁止写死中文文案：禁止 `new BizException(errorCode, "自定义中文")`，应新增独立错误码并同步配置文案表，动态部分通过 `BizException.of(errorCode, args...)` 传入占位符参数（如 `BizException.of(FileErrorCodeEnum.PART_NOT_UPLOADED, String.valueOf(partNumber))`）；占位符按 `MessageFormat` 规则解析，文案中单引号写作 `''`。

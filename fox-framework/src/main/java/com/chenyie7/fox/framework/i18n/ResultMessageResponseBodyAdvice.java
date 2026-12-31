@@ -23,6 +23,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 @RequiredArgsConstructor
 public class ResultMessageResponseBodyAdvice implements ResponseBodyAdvice<Object> {
 
+    /**
+     * 错误消息解析器
+     */
     private final ErrorMessageResolver errorMessageResolver;
 
     @Override

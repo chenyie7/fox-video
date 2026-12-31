@@ -53,7 +53,7 @@ class GlobalExceptionHandlerTest {
         LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
 
         Result<Void> result = handler.handleBizException(
-                new BizException(TestErrorCodeEnum.PART_NOT_UPLOADED, "3"));
+                BizException.of(TestErrorCodeEnum.PART_NOT_UPLOADED, "3"));
 
         assertEquals(TestErrorCodeEnum.PART_NOT_UPLOADED.getCode(), result.getCode());
         assertEquals("分片 3 尚未上传", result.getMessage());
@@ -64,7 +64,7 @@ class GlobalExceptionHandlerTest {
         LocaleContextHolder.setLocale(Locale.ENGLISH);
 
         Result<Void> result = handler.handleBizException(
-                new BizException(TestErrorCodeEnum.PART_NOT_UPLOADED, "3"));
+                BizException.of(TestErrorCodeEnum.PART_NOT_UPLOADED, "3"));
 
         assertEquals(TestErrorCodeEnum.PART_NOT_UPLOADED.getCode(), result.getCode());
         assertEquals("Part 3 not uploaded", result.getMessage());
@@ -75,20 +75,30 @@ class GlobalExceptionHandlerTest {
         LocaleContextHolder.setLocale(Locale.ENGLISH);
 
         Result<Void> result = handler.handleBizException(
-                new BizException(TestErrorCodeEnum.MISSING_KEY_WITH_ARG, "7"));
+                BizException.of(TestErrorCodeEnum.MISSING_KEY_WITH_ARG, "7"));
 
         assertEquals(TestErrorCodeEnum.MISSING_KEY_WITH_ARG.getCode(), result.getCode());
         assertEquals("枚举兜底文案 7", result.getMessage());
     }
 
     @Test
-    void shouldResolveCommonErrorCodeMessage() {
+    void shouldResolveCommonErrorCodeMessageFromBundle() {
         LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
 
         Result<Void> result = handler.handleException(new RuntimeException("boom"));
 
         assertEquals(CommonErrorCodeEnum.INTERNAL_ERROR.getCode(), result.getCode());
-        assertEquals(CommonErrorCodeEnum.INTERNAL_ERROR.getMessage(), result.getMessage());
+        assertEquals("系统内部错误(TEST)", result.getMessage());
+    }
+
+    @Test
+    void shouldResolveCommonErrorCodeMessageInEnglishLocale() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+
+        Result<Void> result = handler.handleException(new RuntimeException("boom"));
+
+        assertEquals(CommonErrorCodeEnum.INTERNAL_ERROR.getCode(), result.getCode());
+        assertEquals("Internal error (TEST)", result.getMessage());
     }
 
     @Test
@@ -120,7 +130,7 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/test/biz-error")
         public Result<Void> bizError() {
-            throw new BizException(TestErrorCodeEnum.PART_NOT_UPLOADED, "3");
+            throw BizException.of(TestErrorCodeEnum.PART_NOT_UPLOADED, "3");
         }
     }
 }

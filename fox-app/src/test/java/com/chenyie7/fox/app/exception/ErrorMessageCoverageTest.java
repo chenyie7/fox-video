@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.chenyie7.fox.common.exception.ErrorCode;
+import com.chenyie7.fox.framework.i18n.ErrorMessageResolver;
+import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,7 +36,7 @@ class ErrorMessageCoverageTest {
 
     private static final String MESSAGES_RESOURCE = "i18n/messages.properties";
 
-    private static final String KEY_PREFIX = "error.code.";
+    private static final String KEY_PREFIX = ErrorMessageResolver.KEY_PREFIX;
 
     private static final Map<String, String> ERROR_CODES = new HashMap<>();
 
@@ -88,7 +91,10 @@ class ErrorMessageCoverageTest {
         try (InputStream in = ErrorMessageCoverageTest.class.getClassLoader()
                 .getResourceAsStream(MESSAGES_RESOURCE)) {
             assertNotNull(in);
-            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(in, StandardCharsets.UTF_8));
+            String line;
+            while ((line = reader.readLine()) != null) {
                 String trimmed = line.trim();
                 if (trimmed.startsWith(KEY_PREFIX)) {
                     int idx = trimmed.indexOf('=');
@@ -124,6 +130,12 @@ class ErrorMessageCoverageTest {
                 codes.put(errorCode.getCode(), type.getSimpleName() + "." + ((Enum<?>) constant).name());
             }
         }
+        List<String> expectedTypes = Arrays.asList(
+                "CommonErrorCodeEnum", "AuthErrorCodeEnum", "AdminAuthErrorCodeEnum", "UserErrorCodeEnum",
+                "VideoErrorCodeEnum", "FavoriteErrorCodeEnum", "CommentErrorCodeEnum", "CoinErrorCodeEnum",
+                "LikeErrorCodeEnum", "FileErrorCodeEnum", "AdminErrorCodeEnum");
+        assertTrue(foundTypes.containsAll(expectedTypes),
+                "Missing ErrorCode implementations: " + foundTypes);
         assertFalse(foundTypes.isEmpty(), "No ErrorCode implementations found");
         return codes;
     }

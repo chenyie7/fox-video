@@ -399,7 +399,7 @@ public class AdminAccountService {
         }
         for (String perm : rolePerms) {
             if (perm != null && !perm.trim().isEmpty() && !ownedPerms.contains(perm.trim())) {
-                throw new BizException(AdminErrorCodeEnum.ROLE_UNOWNED_PERMISSION, perm.trim());
+                throw BizException.of(AdminErrorCodeEnum.ROLE_UNOWNED_PERMISSION, perm.trim());
             }
         }
     }

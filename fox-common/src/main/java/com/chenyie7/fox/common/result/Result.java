@@ -42,18 +42,34 @@ public class Result<T> {
         return new Result<>(CommonErrorCodeEnum.SUCCESS.getCode(), CommonErrorCodeEnum.SUCCESS.getMessage(), data);
     }
 
+    /**
+     * 构造失败结果（使用枚举默认文案，不经国际化解析）。仅用于非 MVC 场景或测试；
+     * Controller 业务失败请抛出 {@link com.chenyie7.fox.common.exception.BizException}，
+     * 由全局异常处理器按请求语言解析文案。
+     */
     public static <T> Result<T> fail(ErrorCode errorCode) {
         return fail(errorCode.getCode(), errorCode.getMessage());
     }
 
+    /**
+     * 构造失败结果（自定义文案，不经国际化解析）。仅用于非 MVC 场景或测试；
+     * Controller 业务失败请抛出 {@link com.chenyie7.fox.common.exception.BizException}。
+     */
     public static <T> Result<T> fail(ErrorCode errorCode, String message) {
         return fail(errorCode.getCode(), message);
     }
 
+    /**
+     * 构造失败结果（自定义文案，不经国际化解析）。仅用于非 MVC 场景或测试；
+     * Controller 业务失败请抛出 {@link com.chenyie7.fox.common.exception.BizException}。
+     */
     public static <T> Result<T> fail(String code, String message) {
         return new Result<>(code, message, null);
     }
 
+    /**
+     * 按指定状态码、已解析文案与数据构造返回结果。
+     */
     public static <T> Result<T> of(String code, String message, T data) {
         return new Result<>(code, message, data);
     }

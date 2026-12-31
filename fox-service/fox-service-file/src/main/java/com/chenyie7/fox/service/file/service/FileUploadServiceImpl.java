@@ -240,11 +240,11 @@ public class FileUploadServiceImpl implements FileUploadService {
         for (int partNumber = FIRST_PART_NUMBER; partNumber <= totalParts; partNumber++) {
             StoragePart actualPart = actualParts.get(partNumber);
             if (actualPart == null) {
-                throw new BizException(FileErrorCodeEnum.PART_NOT_UPLOADED, String.valueOf(partNumber));
+                throw BizException.of(FileErrorCodeEnum.PART_NOT_UPLOADED, String.valueOf(partNumber));
             }
             String submittedEtag = submittedParts.get(partNumber);
             if (!normalizeEtag(submittedEtag).equalsIgnoreCase(normalizeEtag(actualPart.getEtag()))) {
-                throw new BizException(FileErrorCodeEnum.PART_ETAG_NOT_MATCHED, String.valueOf(partNumber));
+                throw BizException.of(FileErrorCodeEnum.PART_ETAG_NOT_MATCHED, String.valueOf(partNumber));
             }
             partsToComplete.add(actualPart);
         }
@@ -374,7 +374,7 @@ public class FileUploadServiceImpl implements FileUploadService {
         }
         int maxParts = maxPartsPerRequest();
         if (partNumbers.size() > maxParts) {
-            throw new BizException(FileErrorCodeEnum.SIGN_PARTS_EXCEEDED, String.valueOf(maxParts));
+            throw BizException.of(FileErrorCodeEnum.SIGN_PARTS_EXCEEDED, String.valueOf(maxParts));
         }
         int totalParts = partCount == null ? 0 : partCount;
         Set<Integer> seen = new HashSet<>(partNumbers.size());
@@ -394,7 +394,7 @@ public class FileUploadServiceImpl implements FileUploadService {
         }
         int maxParts = maxPartsPerRequest();
         if (parts.size() > maxParts) {
-            throw new BizException(FileErrorCodeEnum.COMPLETE_PARTS_EXCEEDED, String.valueOf(maxParts));
+            throw BizException.of(FileErrorCodeEnum.COMPLETE_PARTS_EXCEEDED, String.valueOf(maxParts));
         }
         int totalParts = partCount == null ? 0 : partCount;
         Map<Integer, String> submitted = new LinkedHashMap<>(parts.size() * 2);
@@ -425,7 +425,7 @@ public class FileUploadServiceImpl implements FileUploadService {
                     missing.append(partNumber);
                 }
             }
-            throw new BizException(FileErrorCodeEnum.PARTS_MISSING, missing.toString());
+            throw BizException.of(FileErrorCodeEnum.PARTS_MISSING, missing.toString());
         }
         return submitted;
     }

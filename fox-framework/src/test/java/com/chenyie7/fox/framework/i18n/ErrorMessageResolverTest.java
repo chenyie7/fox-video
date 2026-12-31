@@ -2,7 +2,6 @@ package com.chenyie7.fox.framework.i18n;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -90,17 +89,29 @@ class ErrorMessageResolverTest {
 
     @Test
     void shouldFallbackToBaseMessagesWhenLocaleFileMissing() {
-        ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
-        messageSource.setBasename("i18n/messages");
-        messageSource.setDefaultEncoding("UTF-8");
-        messageSource.setFallbackToSystemLocale(false);
-        ErrorMessageResolver defaultResolver = new ErrorMessageResolver(messageSource);
+        LocaleContextHolder.setLocale(Locale.FRENCH);
+
+        String message = resolver.resolve(TestErrorCodeEnum.DEFAULT_MESSAGE);
+
+        assertEquals("无占位默认文案", message);
+    }
+
+    @Test
+    void shouldResolveMessageWhenArgsIsNull() {
+        LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
+
+        String message = resolver.resolve(TestErrorCodeEnum.DEFAULT_MESSAGE, (Object[]) null);
+
+        assertEquals("无占位默认文案", message);
+    }
+
+    @Test
+    void shouldRenderNumericArgsAsPlainStrings() {
         LocaleContextHolder.setLocale(Locale.ENGLISH);
 
-        String message = defaultResolver.resolve(
-                CommonErrorCodeEnum.BAD_REQUEST);
+        String message = resolver.resolve(TestErrorCodeEnum.MULTI_ARGS, 1000, 2L);
 
-        assertEquals("请求参数错误", message);
+        assertEquals("Args 1000 and 2", message);
     }
 
     @Test

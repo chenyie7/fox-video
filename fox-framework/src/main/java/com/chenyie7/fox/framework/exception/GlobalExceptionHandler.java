@@ -48,10 +48,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BizException.class)
     public Result<Void> handleBizException(BizException e) {
         ErrorCode errorCode = e.getErrorCode();
-        String message = errorCode == null
-                ? errorMessageResolver.resolve(e.getCode(), e.getMessage())
-                : errorMessageResolver.resolve(errorCode, e.getArgs());
-        return Result.fail(e.getCode(), message);
+        String message = errorMessageResolver.resolve(errorCode, e.getArgs());
+        return Result.fail(errorCode.getCode(), message);
     }
 
     /**
