@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import cn.dev33.satoken.context.mock.SaTokenContextMockUtil;
 import cn.dev33.satoken.interceptor.SaInterceptor;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import com.chenyie7.fox.framework.security.StpKit;
 import com.chenyie7.fox.service.file.service.FileUploadService;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -42,7 +42,7 @@ class FileUploadControllerAuthenticationTest {
         currentUserProvider = mock(CurrentUserProvider.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new FileUploadController(fileUploadService, currentUserProvider))
                 .addInterceptors(new SaInterceptor(handle -> StpKit.USER.checkLogin()))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

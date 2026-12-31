@@ -233,7 +233,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.detail(1L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ACCOUNT_PROTECTED.getCode(), ex.getCode());
         verifyNoInteractions(adminRoleMapper, roleMapper);
     }
 
@@ -364,7 +364,7 @@ class AdminAccountServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("bob", "Password123", null, null, List.of(1L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ROLE_ASSIGN_FORBIDDEN.getCode(), ex.getCode());
         verify(adminMapper, never()).insert(any(Admin.class));
         verifyNoInteractions(adminRoleMapper);
     }
@@ -537,7 +537,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ACCOUNT_PROTECTED.getCode(), ex.getCode());
         verify(adminMapper, never()).updateById(any(Admin.class));
     }
 
@@ -566,7 +566,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.enable(1L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ACCOUNT_PROTECTED.getCode(), ex.getCode());
         verify(adminMapper, never()).updateById(any(Admin.class));
         verify(adminPermissionService, never()).evictCache(anyLong());
     }
@@ -605,7 +605,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.disable(2L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.CANNOT_DISABLE_SELF.getCode(), ex.getCode());
         verify(adminMapper, never()).updateById(any(Admin.class));
         verifyNoInteractions(adminPermissionService, adminSessionManager);
     }
@@ -619,7 +619,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.disable(1L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ACCOUNT_PROTECTED.getCode(), ex.getCode());
         verify(adminMapper, never()).updateById(any(Admin.class));
         verify(adminSessionManager, never()).kickout(anyLong());
         verify(adminPermissionService, never()).evictCache(anyLong());
@@ -637,7 +637,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.disable(1L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.CANNOT_DISABLE_LAST_SUPER_ADMIN.getCode(), ex.getCode());
         verify(adminMapper, never()).updateById(any(Admin.class));
         verify(adminSessionManager, never()).kickout(anyLong());
         verify(adminPermissionService, never()).evictCache(anyLong());
@@ -676,7 +676,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.disable(1L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.CANNOT_DISABLE_LAST_SUPER_ADMIN.getCode(), ex.getCode());
         verify(adminMapper, never()).updateById(any(Admin.class));
     }
 
@@ -739,7 +739,7 @@ class AdminAccountServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.resetPassword(request));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ACCOUNT_PROTECTED.getCode(), ex.getCode());
         verify(adminMapper, never()).updateById(any(Admin.class));
     }
 
@@ -773,7 +773,7 @@ class AdminAccountServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignRole(assignRoleRequest(9L, List.of(2L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.CANNOT_CHANGE_OWN_ROLES.getCode(), ex.getCode());
         verify(adminRoleMapper, never()).delete(any());
         verify(adminRoleMapper, never()).insert(anyCollection());
         verify(adminPermissionService, never()).evictCache(anyLong());
@@ -789,7 +789,7 @@ class AdminAccountServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignRole(assignRoleRequest(1L, List.of(2L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ACCOUNT_PROTECTED.getCode(), ex.getCode());
         verify(adminRoleMapper, never()).delete(any());
         verify(adminRoleMapper, never()).insert(anyCollection());
         verify(adminPermissionService, never()).evictCache(anyLong());
@@ -806,7 +806,7 @@ class AdminAccountServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignRole(assignRoleRequest(2L, List.of(1L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_ROLE_ASSIGN_FORBIDDEN.getCode(), ex.getCode());
         verify(adminRoleMapper, never()).delete(any());
         verify(adminRoleMapper, never()).insert(anyCollection());
         verify(adminPermissionService, never()).evictCache(anyLong());
@@ -825,7 +825,7 @@ class AdminAccountServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignRole(assignRoleRequest(1L, Collections.emptyList())));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.CANNOT_REMOVE_LAST_SUPER_ADMIN.getCode(), ex.getCode());
         verify(adminRoleMapper, never()).delete(any());
         verify(adminRoleMapper, never()).insert(anyCollection());
         verify(adminPermissionService, never()).evictCache(anyLong());
@@ -926,7 +926,7 @@ class AdminAccountServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest("bob", "Password123", null, null, List.of(2L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_UNOWNED_PERMISSION.getCode(), ex.getCode());
         verify(adminMapper, never()).insert(any(Admin.class));
         verify(adminRoleMapper, never()).insert(anyCollection());
     }
@@ -945,7 +945,7 @@ class AdminAccountServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> service.assignRole(assignRoleRequest(2L, List.of(2L))));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.ROLE_UNOWNED_PERMISSION.getCode(), ex.getCode());
         verify(adminRoleMapper, never()).delete(any());
         verify(adminRoleMapper, never()).insert(anyCollection());
     }

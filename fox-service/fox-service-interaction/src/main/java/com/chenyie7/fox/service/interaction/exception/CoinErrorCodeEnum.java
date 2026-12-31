@@ -28,7 +28,12 @@ public enum CoinErrorCodeEnum implements ErrorCode {
     /**
      * 硬币余额不足
      */
-    INSUFFICIENT_COIN("A14104", "硬币余额不足");
+    INSUFFICIENT_COIN("A14104", "硬币余额不足"),
+
+    /**
+     * 硬币账户不存在
+     */
+    COIN_ACCOUNT_NOT_FOUND("A14105", "硬币账户不存在");
 
     private final String code;
 

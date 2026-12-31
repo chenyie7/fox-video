@@ -11,9 +11,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import com.chenyie7.fox.framework.config.AvatarProperties;
 import com.chenyie7.fox.framework.config.AvatarUrlResolver;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.user.dto.UpdateProfileRequest;
 import com.chenyie7.fox.service.user.entity.User;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -42,7 +42,7 @@ class UserControllerTest {
         avatarProperties.setDefaultPath("/static/avatar/default.png");
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new UserController(userService, currentUserProvider, new AvatarUrlResolver(avatarProperties)))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

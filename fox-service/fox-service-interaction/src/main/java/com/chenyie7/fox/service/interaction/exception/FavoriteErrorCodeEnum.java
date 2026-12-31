@@ -22,7 +22,9 @@ public enum FavoriteErrorCodeEnum implements ErrorCode {
 
     TARGET_NOT_FOUND("A14007", "收藏目标不存在或暂不可收藏"),
 
-    INVALID_FOLDER_SORT("A14008", "收藏夹排序列表不合法");
+    INVALID_FOLDER_SORT("A14008", "收藏夹排序列表不合法"),
+
+    DEFAULT_FOLDER_CREATE_FAILED("A14009", "默认收藏夹创建失败");
 
     private final String code;
 

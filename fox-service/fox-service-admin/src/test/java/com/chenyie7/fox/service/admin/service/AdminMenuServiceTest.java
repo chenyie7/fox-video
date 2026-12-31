@@ -280,7 +280,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(request));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_REQUIRED.getCode(), ex.getCode());
         verify(menuMapper, never()).insert(any(Menu.class));
     }
 
@@ -495,7 +495,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.update(request));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_REQUIRED.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper);
     }
 
@@ -558,7 +558,7 @@ class AdminMenuServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(7L));
 
-        assertEquals(CommonErrorCodeEnum.FORBIDDEN.getCode(), ex.getCode());
+        assertEquals(AdminErrorCodeEnum.SUPER_ADMIN_REQUIRED.getCode(), ex.getCode());
         verifyNoInteractions(menuMapper, roleMenuMapper);
     }
 

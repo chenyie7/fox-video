@@ -11,9 +11,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.interaction.dto.CoinGiveRequest;
 import com.chenyie7.fox.service.interaction.dto.CoinLedgerQuery;
 import com.chenyie7.fox.service.interaction.exception.CoinErrorCodeEnum;
@@ -54,7 +54,7 @@ class CoinControllerTest {
         coinService = mock(CoinService.class);
         currentUserProvider = mock(CurrentUserProvider.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new CoinController(coinService, currentUserProvider))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import cn.dev33.satoken.context.mock.SaTokenContextMockUtil;
 import cn.dev33.satoken.interceptor.SaInterceptor;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import com.chenyie7.fox.framework.security.StpKit;
 import com.chenyie7.fox.service.interaction.service.CoinService;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
@@ -40,7 +40,7 @@ class CoinControllerAuthenticationTest {
         currentUserProvider = mock(CurrentUserProvider.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new CoinController(coinService, currentUserProvider))
                 .addInterceptors(new SaInterceptor(handle -> StpKit.USER.checkLogin()))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

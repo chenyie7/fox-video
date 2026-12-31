@@ -31,11 +31,23 @@
 - 异步/延迟任务统一通过 `fox-framework` 的 `FoxTaskScheduler`（由 `ThreadPoolConfig` 管理的统一线程池）提交，业务模块禁止自行创建线程池或线程（禁止 `Executors.new*` 工厂方法与裸建 `new Thread`）；确需调整线程池参数时在 `fox-framework` 的统一配置中修改。
 - JSON 序列化与反序列化统一走 `JsonUtils`（复用 Spring Boot 自动配置的 Jackson 3 `JsonMapper`），禁止 `new ObjectMapper()` / `new JsonMapper()`。在构造器、`@PostConstruct` 或 `@Bean` 方法中调用 `JsonUtils` 时，必须加 `@DependsOn(JsonUtils.INITIALIZER_BEAN_NAME)` 保证初始化顺序。
 - 业务模块（`fox-service-*`）禁止直接注入 `RedisTemplate` / `StringRedisTemplate`，统一通过 `RedisUtils` 访问缓存、Hash、Set 与 Lua 脚本；需要 Redis 异常降级或失败语义时由调用方在 `RedisUtils` 调用处处理。
-- 互动模块（`A14`）错误码按功能划分子段，禁止跨功能复用编号，新增错误码需同步更新本表：
+- 错误码必须全局唯一，按模块号段新增，禁止复用已有编号或跨功能复用编号（唯一性由 `ErrorCodeUniquenessTest` 校验）。各模块号段如下，新增错误码需同步更新本表：
 
-| 号段 | 功能 | 错误码枚举 |
+| 号段 | 模块/功能 | 错误码枚举 |
 | --- | --- | --- |
-| A140xx | 收藏 | `FavoriteErrorCodeEnum` |
-| A141xx | 投币 | `CoinErrorCodeEnum` |
-| A142xx | 评论 | `CommentErrorCodeEnum` |
-| A143xx | 点赞 | `LikeErrorCodeEnum` |
+| 00000 | 成功 | `CommonErrorCodeEnum` |
+| A10xxx | 通用请求 | `CommonErrorCodeEnum` |
+| A11xxx | 认证 | `AuthErrorCodeEnum`、`CommonErrorCodeEnum`（未登录/无权限） |
+| A12xxx | 用户 | `UserErrorCodeEnum` |
+| A13xxx | 视频 | `VideoErrorCodeEnum` |
+| A140xx | 互动-收藏 | `FavoriteErrorCodeEnum` |
+| A141xx | 互动-投币 | `CoinErrorCodeEnum` |
+| A142xx | 互动-评论 | `CommentErrorCodeEnum` |
+| A143xx | 互动-点赞 | `LikeErrorCodeEnum` |
+| A16xxx | 管理后台（认证/账号/角色/菜单） | `AdminAuthErrorCodeEnum`、`AdminErrorCodeEnum` |
+| A17xxx | 文件 | `FileErrorCodeEnum` |
+| B90xxx | 系统 | `CommonErrorCodeEnum` |
+
+  已用编号：管理后台 `A16001`、`A16002`、`A16003`、`A16004`、`A16010`-`A16013`、`A16020`-`A16035`；文件 `A17001`-`A17032`；收藏 `A14001`-`A14005`、`A14007`-`A14009`；投币 `A14101`-`A14105`；评论 `A14201`-`A14203`；点赞 `A14301`-`A14303`。
+- 错误码文案国际化：所有 `ErrorCode`（含成功码 `00000`）必须同步在 `fox-framework/src/main/resources/i18n/messages.properties` 配置 `error.code.<错误码>=文案`（默认中文 UTF-8，占位符用 `{0}`、`{1}`，禁止遗漏或重复 key，由 `ErrorMessageCoverageTest` 校验）。新增语言只需增加对应 locale 文件（如 `messages_en.properties`），缺失的 key 自动回落到默认文件。响应 `message` 由 `ErrorMessageResolver` 按 `Accept-Language` 解析，解析不到时回落到枚举自带 `message`。
+- 业务异常禁止写死中文文案：禁止 `new BizException(errorCode, "自定义中文")`，应新增独立错误码并同步配置文案表，动态部分通过 `BizException.of(errorCode, args...)` 传入占位符参数（如 `BizException.of(FileErrorCodeEnum.PART_NOT_UPLOADED, String.valueOf(partNumber))`）；占位符按 `MessageFormat` 规则解析，文案中单引号写作 `''`。

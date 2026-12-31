@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import com.chenyie7.fox.service.auth.dto.CodeLoginRequest;
 import com.chenyie7.fox.service.auth.dto.PasswordLoginRequest;
 import com.chenyie7.fox.service.auth.dto.RegisterRequest;
@@ -39,7 +39,7 @@ class AuthControllerTest {
     void setUp() {
         authService = mock(AuthService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

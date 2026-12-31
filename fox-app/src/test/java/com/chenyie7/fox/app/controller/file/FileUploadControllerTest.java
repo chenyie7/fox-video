@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import com.chenyie7.fox.app.support.MockMvcSupport;
 import com.chenyie7.fox.common.exception.BizException;
-import com.chenyie7.fox.framework.exception.GlobalExceptionHandler;
 import com.chenyie7.fox.service.file.dto.CompletePartRequest;
 import com.chenyie7.fox.service.file.dto.CompleteUploadRequest;
 import com.chenyie7.fox.service.file.dto.InitUploadRequest;
@@ -21,8 +21,8 @@ import com.chenyie7.fox.service.file.exception.FileErrorCodeEnum;
 import com.chenyie7.fox.service.file.service.FileUploadService;
 import com.chenyie7.fox.service.file.vo.CompleteUploadVO;
 import com.chenyie7.fox.service.file.vo.InitUploadVO;
-import com.chenyie7.fox.service.file.vo.SignedPartVO;
 import com.chenyie7.fox.service.file.vo.SignPartsVO;
+import com.chenyie7.fox.service.file.vo.SignedPartVO;
 import com.chenyie7.fox.service.file.vo.UploadedPartVO;
 import com.chenyie7.fox.service.user.security.CurrentUserProvider;
 import java.util.Arrays;
@@ -57,7 +57,7 @@ class FileUploadControllerTest {
         fileUploadService = mock(FileUploadService.class);
         currentUserProvider = mock(CurrentUserProvider.class);
         mockMvc = MockMvcBuilders.standaloneSetup(new FileUploadController(fileUploadService, currentUserProvider))
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(MockMvcSupport.exceptionHandler())
                 .build();
     }
 

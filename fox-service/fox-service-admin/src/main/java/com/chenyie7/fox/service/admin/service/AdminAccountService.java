@@ -123,7 +123,7 @@ public class AdminAccountService {
         List<Long> roleIds = distinctIds(request.getRoleIds());
         Map<Long, Role> roleMap = loadRolesByIds(roleIds);
         if (containsSuperAdminRole(roleMap) && !adminAccessGuard.isCurrentSuperAdmin()) {
-            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权分配超级管理员角色");
+            throw new BizException(AdminErrorCodeEnum.SUPER_ADMIN_ROLE_ASSIGN_FORBIDDEN);
         }
         checkGrantableRoles(roleIds);
         Admin admin = new Admin();
@@ -196,13 +196,13 @@ public class AdminAccountService {
         Admin admin = requireAdmin(id);
         Long actorId = adminAccessGuard.currentAdminId();
         if (id.equals(actorId)) {
-            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能禁用自己");
+            throw new BizException(AdminErrorCodeEnum.CANNOT_DISABLE_SELF);
         }
         adminAccessGuard.requireCanOperateAdmin(id);
         if (isEnabled(admin.getStatus())
                 && adminAccessGuard.isSuperAdmin(id)
                 && countEnabledSuperAdmins() <= AdminConstants.MIN_ENABLED_SUPER_ADMIN_COUNT) {
-            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能禁用最后一个启用的超级管理员");
+            throw new BizException(AdminErrorCodeEnum.CANNOT_DISABLE_LAST_SUPER_ADMIN);
         }
         Admin update = new Admin();
         update.setId(id);
@@ -235,7 +235,7 @@ public class AdminAccountService {
         boolean actorSuperAdmin = adminAccessGuard.isCurrentSuperAdmin();
         if (!actorSuperAdmin) {
             if (adminId.equals(actorId)) {
-                throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能修改自己的角色分配");
+                throw new BizException(AdminErrorCodeEnum.CANNOT_CHANGE_OWN_ROLES);
             }
             adminAccessGuard.requireCanOperateAdmin(adminId);
         }
@@ -243,14 +243,14 @@ public class AdminAccountService {
         Map<Long, Role> roleMap = loadRolesByIds(roleIds);
         boolean grantingSuperAdmin = containsSuperAdminRole(roleMap);
         if (!actorSuperAdmin && grantingSuperAdmin) {
-            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权分配超级管理员角色");
+            throw new BizException(AdminErrorCodeEnum.SUPER_ADMIN_ROLE_ASSIGN_FORBIDDEN);
         }
         checkGrantableRoles(roleIds);
         boolean targetIsEnabledSuperAdmin = isEnabled(admin.getStatus())
                 && adminAccessGuard.isSuperAdmin(adminId);
         if (targetIsEnabledSuperAdmin && !grantingSuperAdmin
                 && countEnabledSuperAdmins() <= AdminConstants.MIN_ENABLED_SUPER_ADMIN_COUNT) {
-            throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "不能移除最后一个启用的超级管理员");
+            throw new BizException(AdminErrorCodeEnum.CANNOT_REMOVE_LAST_SUPER_ADMIN);
         }
         adminRoleMapper.delete(Wrappers.<AdminRole>lambdaQuery()
                 .eq(AdminRole::getAdminId, adminId));
@@ -399,7 +399,7 @@ public class AdminAccountService {
         }
         for (String perm : rolePerms) {
             if (perm != null && !perm.trim().isEmpty() && !ownedPerms.contains(perm.trim())) {
-                throw new BizException(CommonErrorCodeEnum.FORBIDDEN, "无权分配包含未拥有权限的角色: " + perm.trim());
+                throw BizException.of(AdminErrorCodeEnum.ROLE_UNOWNED_PERMISSION, perm.trim());
             }
         }
     }

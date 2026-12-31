@@ -657,7 +657,7 @@ class CoinServiceTest {
     }
 
     @Test
-    void shouldThrowBusinessErrorWhenLockedAccountMissing() {
+    void shouldThrowAccountNotFoundWhenLockedAccountMissing() {
         when(snowflakeId.generate()).thenReturn(1001L, 1002L);
         when(coinAccountMapper.insertIfAbsent(any(CoinAccount.class))).thenReturn(0);
         when(coinAccountMapper.selectForUpdate(USER_ID)).thenReturn(null);
@@ -668,7 +668,7 @@ class CoinServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(1)));
 
-        assertEquals(CommonErrorCodeEnum.BUSINESS_ERROR.getCode(), ex.getCode());
+        assertEquals(CoinErrorCodeEnum.COIN_ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
         verify(coinAccountMapper, never()).updateBalance(any(), any());
     }
 

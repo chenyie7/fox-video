@@ -133,7 +133,7 @@ public class CoinService implements CoinAccountApi {
         CoinAccount giverAccount = userId.equals(lowerUserId) ? lowerAccount : higherAccount;
         CoinAccount authorAccount = userId.equals(lowerUserId) ? higherAccount : lowerAccount;
         if (giverAccount == null || authorAccount == null) {
-            throw new BizException(CommonErrorCodeEnum.BUSINESS_ERROR, "硬币账户不存在");
+            throw new BizException(CoinErrorCodeEnum.COIN_ACCOUNT_NOT_FOUND);
         }
 
         long alreadyCoins = coinLedgerMapper.sumUserTargetCoins(userId, targetType, targetId,
