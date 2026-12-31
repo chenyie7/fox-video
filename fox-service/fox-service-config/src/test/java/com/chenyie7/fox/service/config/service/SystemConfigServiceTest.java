@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.config.api.CoinGiveConfig;
 import com.chenyie7.fox.service.config.cache.SystemConfigCache;
 import com.chenyie7.fox.service.config.dto.SystemConfigUpdateRequest;
 import com.chenyie7.fox.service.config.entity.SystemConfig;
@@ -276,6 +277,64 @@ class SystemConfigServiceTest {
 
         assertEquals(1, value);
         verify(systemConfigCache).evict(MIN_AMOUNT_KEY);
+    }
+
+    // ---------- 读取：投币参数快照 ----------
+
+    @Test
+    void shouldReturnCoinGiveConfigSnapshotFromCache() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("1");
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn("3");
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("5");
+        when(systemConfigCache.get(EARLY_RATE_KEY)).thenReturn("0.1");
+
+        CoinGiveConfig snapshot = systemConfigService.getCoinGiveConfig();
+
+        assertEquals(1, snapshot.getMinAmount());
+        assertEquals(3, snapshot.getMaxAmount());
+        assertEquals(5, snapshot.getMaxCoinsPerTarget());
+        assertEquals(0, new BigDecimal("0.1").compareTo(snapshot.getEarnRate()));
+        verifyNoInteractions(systemConfigMapper);
+        verify(systemConfigCache, never()).put(anyString(), anyString());
+    }
+
+    @Test
+    void shouldQueryDbOncePerKeyWhenBuildingCoinGiveConfigSnapshot() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(MIN_AMOUNT_KEY)).thenReturn(config(MIN_AMOUNT_KEY, "1"));
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(config(MAX_AMOUNT_KEY, "3"));
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(MAX_PER_TARGET_KEY)).thenReturn(config(MAX_PER_TARGET_KEY, "5"));
+        when(systemConfigCache.get(EARLY_RATE_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(EARLY_RATE_KEY)).thenReturn(config(EARLY_RATE_KEY, "0.5"));
+
+        CoinGiveConfig snapshot = systemConfigService.getCoinGiveConfig();
+
+        assertEquals(1, snapshot.getMinAmount());
+        assertEquals(3, snapshot.getMaxAmount());
+        assertEquals(5, snapshot.getMaxCoinsPerTarget());
+        assertEquals(0, new BigDecimal("0.5").compareTo(snapshot.getEarnRate()));
+        verify(systemConfigCache).put(MIN_AMOUNT_KEY, "1");
+        verify(systemConfigCache).put(MAX_AMOUNT_KEY, "3");
+        verify(systemConfigCache).put(MAX_PER_TARGET_KEY, "5");
+        verify(systemConfigCache).put(EARLY_RATE_KEY, "0.5");
+    }
+
+    @Test
+    void shouldFallbackCoinGiveLimitsToDefaultsWhenCrossGroupViolates() {
+        when(systemConfigCache.get(MIN_AMOUNT_KEY)).thenReturn("3");
+        when(systemConfigCache.get(MAX_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigMapper.selectByConfigKey(MAX_AMOUNT_KEY)).thenReturn(null);
+        when(systemConfigCache.get(MAX_PER_TARGET_KEY)).thenReturn("5");
+        when(systemConfigCache.get(EARLY_RATE_KEY)).thenReturn("0.2");
+
+        CoinGiveConfig snapshot = systemConfigService.getCoinGiveConfig();
+
+        assertEquals(1, snapshot.getMinAmount());
+        assertEquals(2, snapshot.getMaxAmount());
+        assertEquals(2, snapshot.getMaxCoinsPerTarget());
+        assertEquals(0, new BigDecimal("0.2").compareTo(snapshot.getEarnRate()));
     }
 
     // ---------- 列表 ----------

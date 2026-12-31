@@ -147,6 +147,24 @@ class SystemConfigKeyEnumTest {
     }
 
     @Test
+    void shouldNormalizeStringValuesWithColumnLengthLimit() {
+        assertEquals("abc", SystemConfigKeyEnum.normalizeString("abc"));
+        assertEquals("a".repeat(500), SystemConfigKeyEnum.normalizeString("a".repeat(500)));
+        assertNull(SystemConfigKeyEnum.normalizeString(""));
+        assertNull(SystemConfigKeyEnum.normalizeString("a".repeat(501)));
+    }
+
+    @Test
+    void shouldNormalizeBooleanValuesCaseInsensitively() {
+        assertEquals("true", SystemConfigKeyEnum.normalizeBoolean("true"));
+        assertEquals("true", SystemConfigKeyEnum.normalizeBoolean("TRUE"));
+        assertEquals("false", SystemConfigKeyEnum.normalizeBoolean("False"));
+        assertNull(SystemConfigKeyEnum.normalizeBoolean("yes"));
+        assertNull(SystemConfigKeyEnum.normalizeBoolean("1"));
+        assertNull(SystemConfigKeyEnum.normalizeBoolean(""));
+    }
+
+    @Test
     void shouldDescribeCrossRules() {
         List<SystemConfigKeyEnum.CrossRule> minRules =
                 SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT.getCrossRules();

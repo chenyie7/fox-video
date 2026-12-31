@@ -15,7 +15,8 @@ import org.springframework.context.annotation.Configuration;
  * 项目级统一线程池配置，全项目异步/延迟任务统一通过 {@link FoxTaskScheduler} 提交。
  * <p>
  * 工作线程池使用显式 {@link ThreadPoolExecutor} 参数（核心/最大线程数、空闲存活时间、有界队列、命名线程工厂、拒绝策略）；
- * 延迟调度器使用显式 {@link ScheduledThreadPoolExecutor}（仅负责到期触发，任务交工作线程池执行）；
+ * 延迟调度器使用显式 {@link ScheduledThreadPoolExecutor}（仅负责到期触发，任务交工作线程池执行；
+ * 其内部 {@code DelayedWorkQueue} 为 JDK 无界延迟队列，当前仅承载低频缓存延迟删除任务，任务量极低可控）；
  * 应用关闭时由 {@link #shutdown()} 优雅关闭。禁止使用 {@code Executors.new*} 工厂方法。
  *
  * @author chenyie7

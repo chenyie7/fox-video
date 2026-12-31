@@ -53,10 +53,6 @@ public class FavoriteCountService {
 
     private final long evictRetryDelayMillis;
 
-    public FavoriteCountService(RedisUtils redisUtils, FavoriteItemMapper itemMapper, FoxTaskScheduler taskScheduler) {
-        this(redisUtils, itemMapper, taskScheduler, DEFAULT_EVICT_RETRY_DELAY_MILLIS);
-    }
-
     @Autowired
     public FavoriteCountService(RedisUtils redisUtils, FavoriteItemMapper itemMapper, FoxTaskScheduler taskScheduler,
                                 @Value("${fox.favorite.count.evict-retry-delay-millis:500}")

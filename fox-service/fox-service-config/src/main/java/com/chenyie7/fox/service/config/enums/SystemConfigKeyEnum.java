@@ -16,6 +16,10 @@ import java.util.regex.Pattern;
  * <p>
  * 默认值与种子迁移脚本 {@code V20261231094930__insert_sys_config_items.sql} 保持一致，有单测校验一致性；
  * 读取时数据库缺行或值非法均回退默认值。
+ * <p>
+ * 当前预置配置项仅使用 INT / DECIMAL 类型；规范化能力同时支持 STRING（trim 后非空且不超过 config_value 列长度 500）
+ * 与 BOOLEAN（true/false，忽略大小写，规范化为小写），与 sys_config.value_type 定义（1 整数 / 2 小数 / 3 字符串 / 4 布尔）一致，
+ * 便于后续新增 STRING / BOOLEAN 类型配置项。
  *
  * @author chenyie7
  * @since 2026-12-31
@@ -85,6 +89,11 @@ public enum SystemConfigKeyEnum {
      * 小数字面量格式：可选负号 + 数字 + 可选小数部分，拒绝科学计数法与省略整数位写法
      */
     private static final Pattern DECIMAL_PATTERN = Pattern.compile("^-?\\d+(\\.\\d+)?$");
+
+    /**
+     * 字符串配置值最大长度，与 sys_config.config_value 列长度一致
+     */
+    private static final int STRING_MAX_LENGTH = 500;
 
     /**
      * int 上界，用于整数解析前的范围预检
@@ -209,6 +218,10 @@ public enum SystemConfigKeyEnum {
                 return normalizeInt(trimmed);
             case DECIMAL:
                 return normalizeDecimal(trimmed);
+            case STRING:
+                return normalizeString(trimmed);
+            case BOOLEAN:
+                return normalizeBoolean(trimmed);
             default:
                 return null;
         }
@@ -272,6 +285,35 @@ public enum SystemConfigKeyEnum {
             return null;
         }
         return value.toPlainString();
+    }
+
+    /**
+     * 规范化字符串配置值：须为非空且长度不超过 500（与 config_value 列长度一致）。
+     *
+     * @param trimmed 去除首尾空白后的原始值
+     * @return 规范化后的配置值，非法时返回 null
+     */
+    static String normalizeString(String trimmed) {
+        if (trimmed.isEmpty() || trimmed.length() > STRING_MAX_LENGTH) {
+            return null;
+        }
+        return trimmed;
+    }
+
+    /**
+     * 规范化布尔配置值：仅接受 true / false（忽略大小写），返回小写形式。
+     *
+     * @param trimmed 去除首尾空白后的原始值
+     * @return 规范化后的 "true" / "false"，非法时返回 null
+     */
+    static String normalizeBoolean(String trimmed) {
+        if ("true".equalsIgnoreCase(trimmed)) {
+            return "true";
+        }
+        if ("false".equalsIgnoreCase(trimmed)) {
+            return "false";
+        }
+        return null;
     }
 
     private boolean inRange(BigDecimal value) {

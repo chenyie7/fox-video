@@ -28,4 +28,12 @@ public interface SystemConfigApi {
      * @return 配置值，非法或缺失时返回枚举默认值
      */
     BigDecimal getDecimal(SystemConfigKeyEnum key);
+
+    /**
+     * 读取投币参数快照：一次解析单次投币上下限、单目标累计上限（跨字段组）与作者收益比例，
+     * 组内任一跨字段约束不满足时投币限额整组回退枚举默认值。
+     *
+     * @return 投币参数快照，各字段均非空
+     */
+    CoinGiveConfig getCoinGiveConfig();
 }

@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * 业务模块通过依赖注入使用本类提交异步/延迟任务，禁止自行创建线程池或线程。
  * 线程池由 {@link ThreadPoolConfig} 统一创建并管理生命周期，任务被拒绝时只记 warn 不抛异常，避免阻断主流程。
+ * 延迟调度器使用 JDK {@code ScheduledThreadPoolExecutor}（内部 {@code DelayedWorkQueue} 无界），
+ * 当前延迟任务仅用于低频的缓存延迟二次删除，任务量极低可控。
  *
  * @author chenyie7
  * @since 2026-12-31
@@ -44,7 +46,7 @@ public class FoxTaskScheduler {
         try {
             workerPool.execute(task);
         } catch (RejectedExecutionException ex) {
-            log.warn("统一线程池拒绝执行任务, task={}, error={}", task.getClass().getSimpleName(), ex.getMessage());
+            log.warn("统一线程池拒绝执行任务, error={}", ex.getMessage());
         }
     }
 

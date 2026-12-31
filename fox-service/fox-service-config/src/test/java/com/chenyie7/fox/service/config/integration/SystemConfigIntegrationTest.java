@@ -51,7 +51,8 @@ import org.testcontainers.utility.DockerImageName;
         webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {
                 "mybatis-plus.mapper-locations=classpath*:/mapper/**/*.xml",
-                "mybatis-plus.configuration.map-underscore-to-camel-case=true"
+                "mybatis-plus.configuration.map-underscore-to-camel-case=true",
+                "fox.config.cache.evict-retry-delay-millis=0"
         })
 class SystemConfigIntegrationTest {
 

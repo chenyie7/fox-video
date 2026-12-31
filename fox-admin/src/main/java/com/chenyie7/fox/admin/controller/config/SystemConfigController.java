@@ -30,6 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SystemConfigController {
 
+    /**
+     * 系统配置服务
+     */
     private final SystemConfigService systemConfigService;
 
     /**

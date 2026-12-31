@@ -2,6 +2,7 @@ package com.chenyie7.fox.service.config.service;
 
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.config.api.CoinGiveConfig;
 import com.chenyie7.fox.service.config.api.SystemConfigApi;
 import com.chenyie7.fox.service.config.cache.SystemConfigCache;
 import com.chenyie7.fox.service.config.dto.SystemConfigUpdateRequest;
@@ -77,6 +78,24 @@ public class SystemConfigService implements SystemConfigApi {
     public BigDecimal getDecimal(SystemConfigKeyEnum key) {
         requireType(key, SystemConfigValueTypeEnum.DECIMAL);
         return new BigDecimal(resolveRawValue(key));
+    }
+
+    /**
+     * 读取投币参数快照：一次解析投币跨字段组（单次上下限、单目标累计上限）与作者收益比例，
+     * 组内任一跨字段约束不满足时投币限额整组回退枚举默认值。
+     */
+    @Override
+    public CoinGiveConfig getCoinGiveConfig() {
+        Map<SystemConfigKeyEnum, String> giveValues =
+                resolveCrossGroupOrDefaults(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
+        String earnRate = resolveSingleValue(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
+        return CoinGiveConfig.builder()
+                .minAmount(Integer.valueOf(giveValues.get(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT)))
+                .maxAmount(Integer.valueOf(giveValues.get(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT)))
+                .maxCoinsPerTarget(Integer.valueOf(
+                        giveValues.get(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET)))
+                .earnRate(new BigDecimal(earnRate))
+                .build();
     }
 
     /**
@@ -180,6 +199,14 @@ public class SystemConfigService implements SystemConfigApi {
      * 读取带跨字段约束的配置：整组解析后若违反任一跨字段约束，则整组回退枚举默认值，避免降级后业务参数不可用。
      */
     private String resolveCrossCheckedValue(SystemConfigKeyEnum key) {
+        return resolveCrossGroupOrDefaults(key).get(key);
+    }
+
+    /**
+     * 解析带跨字段约束的整组配置：逐个解析组内配置项后校验组内全部跨字段规则，
+     * 若任一约束不满足则整组回退枚举默认值。
+     */
+    private Map<SystemConfigKeyEnum, String> resolveCrossGroupOrDefaults(SystemConfigKeyEnum key) {
         Map<SystemConfigKeyEnum, String> resolvedValues = new EnumMap<>(SystemConfigKeyEnum.class);
         for (SystemConfigKeyEnum item : key.getCrossGroupKeys()) {
             resolvedValues.put(item, resolveSingleValue(item));
@@ -191,13 +218,17 @@ public class SystemConfigService implements SystemConfigApi {
                 BigDecimal right = toNumeric(rule.getOtherKey(), resolvedValues.get(rule.getOtherKey()));
                 int comparison = left.compareTo(right);
                 if (rule.isSelfLessOrEqual() ? comparison > 0 : comparison < 0) {
-                    log.warn("系统配置跨字段约束不满足，回退默认值, key={}, violatedKey={}, otherKey={}",
+                    log.warn("系统配置跨字段约束不满足，整组回退默认值, requestedKey={}, violatedKey={}, otherKey={}",
                             key.getKey(), item.getKey(), rule.getOtherKey().getKey());
-                    return key.getDefaultValue();
+                    Map<SystemConfigKeyEnum, String> defaults = new EnumMap<>(SystemConfigKeyEnum.class);
+                    for (SystemConfigKeyEnum groupKey : key.getCrossGroupKeys()) {
+                        defaults.put(groupKey, groupKey.getDefaultValue());
+                    }
+                    return defaults;
                 }
             }
         }
-        return resolvedValues.get(key);
+        return resolvedValues;
     }
 
     /**

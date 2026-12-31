@@ -3,6 +3,7 @@ package com.chenyie7.fox.service.interaction.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.config.api.CoinGiveConfig;
 import com.chenyie7.fox.service.config.api.SystemConfigApi;
 import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
 import com.chenyie7.fox.service.interaction.api.CoinAccountApi;
@@ -107,11 +108,13 @@ public class CoinService implements CoinAccountApi {
         if (request == null) {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
-        // 动态配置在获取账户行锁之前一次性读取，避免持锁期间访问缓存/数据库
-        int minAmount = systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
-        int maxAmount = systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
-        int maxCoinsPerTarget = systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET);
-        BigDecimal earnRate = systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
+        // 动态配置在获取账户行锁之前一次性读取快照，避免持锁期间访问缓存/数据库及跨更新窗口的混合快照
+        CoinGiveConfig giveConfig = Objects.requireNonNull(systemConfigApi.getCoinGiveConfig(),
+                "投币配置不能为空");
+        int minAmount = giveConfig.getMinAmount();
+        int maxAmount = giveConfig.getMaxAmount();
+        int maxCoinsPerTarget = giveConfig.getMaxCoinsPerTarget();
+        BigDecimal earnRate = giveConfig.getEarnRate();
         validateGiveRequest(request, minAmount, maxAmount);
         String targetType = StringUtils.trimToNull(request.getTargetType());
         Long targetId = request.getTargetId();

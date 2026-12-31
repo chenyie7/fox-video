@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
+import com.chenyie7.fox.service.config.api.CoinGiveConfig;
 import com.chenyie7.fox.service.config.api.SystemConfigApi;
 import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
 import com.chenyie7.fox.service.interaction.api.CoinTargetResolver;
@@ -101,12 +102,7 @@ class CoinServiceTest {
                 .thenReturn(new BigDecimal("10.0"));
         lenient().when(systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_DAILY_LOGIN_BONUS))
                 .thenReturn(new BigDecimal("1.0"));
-        lenient().when(systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE))
-                .thenReturn(new BigDecimal("0.1"));
-        lenient().when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT)).thenReturn(1);
-        lenient().when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT)).thenReturn(2);
-        lenient().when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET))
-                .thenReturn(2);
+        lenient().when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 2, 2, "0.1"));
         coinService = new CoinService(coinAccountMapper, coinLedgerMapper, snowflakeId, coinDateProvider,
                 coinTargetResolverProvider, systemConfigApi);
     }
@@ -275,8 +271,7 @@ class CoinServiceTest {
 
     @Test
     void shouldAcceptCoinAmountWithinConfiguredRange() {
-        when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT)).thenReturn(5);
-        when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET)).thenReturn(10);
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 5, 10, "0.1"));
         prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
 
         CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(5));
@@ -288,7 +283,7 @@ class CoinServiceTest {
 
     @Test
     void shouldRejectCoinAmountBelowConfiguredMin() {
-        when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT)).thenReturn(2);
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(2, 2, 2, "0.1"));
 
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(1)));
@@ -299,7 +294,7 @@ class CoinServiceTest {
 
     @Test
     void shouldRejectCoinAmountAboveConfiguredMax() {
-        when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT)).thenReturn(5);
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 5, 2, "0.1"));
 
         BizException ex = assertThrows(BizException.class,
                 () -> coinService.giveCoin(USER_ID, giveRequest(6)));
@@ -310,8 +305,7 @@ class CoinServiceTest {
 
     @Test
     void shouldUseConfiguredAuthorEarnRate() {
-        when(systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE))
-                .thenReturn(new BigDecimal("0.5"));
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 2, 2, "0.5"));
         when(coinLedgerMapper.sumTargetCoins(VIDEO, TARGET_ID, CoinConstants.BIZ_COIN_SPEND)).thenReturn(2L);
         prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
 
@@ -326,8 +320,7 @@ class CoinServiceTest {
 
     @Test
     void shouldSkipAuthorEarnWhenConfiguredRateIsZero() {
-        when(systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE))
-                .thenReturn(new BigDecimal("0.0"));
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 2, 2, "0.0"));
         prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
 
         coinService.giveCoin(USER_ID, giveRequest(1));
@@ -341,8 +334,7 @@ class CoinServiceTest {
 
     @Test
     void shouldSkipAuthorEarnWhenRoundedEarnIsZero() {
-        when(systemConfigApi.getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE))
-                .thenReturn(new BigDecimal("0.04"));
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 2, 2, "0.04"));
         prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
 
         coinService.giveCoin(USER_ID, giveRequest(1));
@@ -355,16 +347,13 @@ class CoinServiceTest {
     }
 
     @Test
-    void shouldReadAllGiveConfigsBeforeAcquiringAccountLocks() {
+    void shouldReadGiveConfigSnapshotBeforeAcquiringAccountLocks() {
         prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 0L);
 
         coinService.giveCoin(USER_ID, giveRequest(1));
 
         InOrder order = inOrder(systemConfigApi, coinAccountMapper);
-        order.verify(systemConfigApi).getInt(SystemConfigKeyEnum.COIN_GIVE_MIN_AMOUNT);
-        order.verify(systemConfigApi).getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_AMOUNT);
-        order.verify(systemConfigApi).getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET);
-        order.verify(systemConfigApi).getDecimal(SystemConfigKeyEnum.COIN_AUTHOR_EARN_RATE);
+        order.verify(systemConfigApi).getCoinGiveConfig();
         order.verify(coinAccountMapper).selectForUpdate(USER_ID);
         order.verify(coinAccountMapper).selectForUpdate(AUTHOR_ID);
         verifyNoMoreInteractions(systemConfigApi);
@@ -372,7 +361,7 @@ class CoinServiceTest {
 
     @Test
     void shouldAllowGivingWhenWithinConfiguredMaxCoinsPerTarget() {
-        when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET)).thenReturn(3);
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 2, 3, "0.1"));
         prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 1L);
 
         CoinGiveVO vo = coinService.giveCoin(USER_ID, giveRequest(2));
@@ -383,7 +372,7 @@ class CoinServiceTest {
 
     @Test
     void shouldRejectWhenConfiguredMaxCoinsPerTargetExceeded() {
-        when(systemConfigApi.getInt(SystemConfigKeyEnum.COIN_GIVE_MAX_COINS_PER_TARGET)).thenReturn(3);
+        when(systemConfigApi.getCoinGiveConfig()).thenReturn(giveConfig(1, 2, 3, "0.1"));
         prepareGiveAccounts(new BigDecimal("10.0"), new BigDecimal("0.0"), 2L);
 
         BizException ex = assertThrows(BizException.class,
@@ -856,6 +845,16 @@ class CoinServiceTest {
         account.setUserId(userId);
         account.setCoinBalance(balance);
         return account;
+    }
+
+    private static CoinGiveConfig giveConfig(int minAmount, int maxAmount, int maxCoinsPerTarget,
+                                             String earnRate) {
+        return CoinGiveConfig.builder()
+                .minAmount(minAmount)
+                .maxAmount(maxAmount)
+                .maxCoinsPerTarget(maxCoinsPerTarget)
+                .earnRate(new BigDecimal(earnRate))
+                .build();
     }
 
     private static void assertAmount(String expected, BigDecimal actual) {
