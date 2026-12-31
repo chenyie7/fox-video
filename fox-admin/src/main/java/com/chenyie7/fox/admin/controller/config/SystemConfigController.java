@@ -1,9 +1,9 @@
 package com.chenyie7.fox.admin.controller.config;
 
 import com.chenyie7.fox.common.result.Result;
-import com.chenyie7.fox.service.config.dto.SystemConfigUpdateRequest;
-import com.chenyie7.fox.service.config.service.SystemConfigService;
-import com.chenyie7.fox.service.config.vo.SystemConfigVO;
+import com.chenyie7.fox.service.admin.dto.SystemConfigUpdateRequest;
+import com.chenyie7.fox.service.admin.service.SystemConfigService;
+import com.chenyie7.fox.service.admin.vo.SystemConfigVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

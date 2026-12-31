@@ -13,10 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.chenyie7.fox.admin.support.MockMvcSupport;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
-import com.chenyie7.fox.service.config.dto.SystemConfigUpdateRequest;
-import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
-import com.chenyie7.fox.service.config.service.SystemConfigService;
-import com.chenyie7.fox.service.config.vo.SystemConfigVO;
+import com.chenyie7.fox.service.admin.dto.SystemConfigUpdateRequest;
+import com.chenyie7.fox.service.admin.enums.SystemConfigKeyEnum;
+import com.chenyie7.fox.service.admin.service.SystemConfigService;
+import com.chenyie7.fox.service.admin.vo.SystemConfigVO;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import org.junit.jupiter.api.BeforeEach;

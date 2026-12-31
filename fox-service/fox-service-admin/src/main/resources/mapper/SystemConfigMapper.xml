@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chenyie7.fox.service.admin.mapper.SystemConfigMapper">
+
+    <resultMap id="SystemConfigResultMap"
+               type="com.chenyie7.fox.service.admin.entity.SystemConfig">
+        <id property="id" column="id"/>
+        <result property="configKey" column="config_key"/>
+        <result property="configValue" column="config_value"/>
+        <result property="valueType" column="value_type"/>
+        <result property="configGroup" column="config_group"/>
+        <result property="configName" column="config_name"/>
+        <result property="remark" column="remark"/>
+        <result property="deleted" column="is_deleted"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="SystemConfigColumns">
+        id, config_key, config_value, value_type, config_group, config_name, remark,
+        is_deleted, create_time, update_time
+    </sql>
+
+    <select id="selectByConfigKey" resultMap="SystemConfigResultMap">
+        SELECT <include refid="SystemConfigColumns"/>
+        FROM sys_config
+        WHERE config_key = #{configKey}
+          AND is_deleted = false
+    </select>
+
+    <select id="selectByConfigKeysForUpdate" resultMap="SystemConfigResultMap">
+        SELECT <include refid="SystemConfigColumns"/>
+        FROM sys_config
+        WHERE config_key IN
+        <foreach collection="configKeys" item="configKey" open="(" separator="," close=")">
+            #{configKey}
+        </foreach>
+          AND is_deleted = false
+        ORDER BY id ASC
+        FOR UPDATE
+    </select>
+
+    <select id="selectListByGroup" resultMap="SystemConfigResultMap">
+        SELECT <include refid="SystemConfigColumns"/>
+        FROM sys_config
+        WHERE is_deleted = false
+        <if test="group != null and group != ''">
+            AND config_group = #{group}
+        </if>
+        ORDER BY config_group ASC, id ASC
+    </select>
+
+    <update id="updateValueByConfigKey">
+        UPDATE sys_config
+        SET config_value = #{configValue},
+            update_time  = now()
+        WHERE config_key = #{configKey}
+          AND is_deleted = false
+    </update>
+</mapper>
