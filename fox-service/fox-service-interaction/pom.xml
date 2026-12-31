@@ -32,7 +32,7 @@
         </dependency>
         <dependency>
             <groupId>com.chenyie7.fox</groupId>
-            <artifactId>fox-service-config</artifactId>
+            <artifactId>fox-service-admin</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
