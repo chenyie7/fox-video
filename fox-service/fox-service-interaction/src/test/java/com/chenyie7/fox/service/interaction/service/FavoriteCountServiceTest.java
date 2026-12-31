@@ -9,12 +9,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.chenyie7.fox.framework.concurrent.FoxTaskScheduler;
 import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
 import com.chenyie7.fox.service.interaction.mapper.FavoriteItemMapper;
@@ -45,13 +45,16 @@ class FavoriteCountServiceTest {
 
     private FavoriteItemMapper itemMapper;
 
+    private FoxTaskScheduler taskScheduler;
+
     private FavoriteCountService countService;
 
     @BeforeEach
     void setUp() {
         redisUtils = mock(RedisUtils.class);
         itemMapper = mock(FavoriteItemMapper.class);
-        countService = new FavoriteCountService(redisUtils, itemMapper, 0L);
+        taskScheduler = mock(FoxTaskScheduler.class);
+        countService = new FavoriteCountService(redisUtils, itemMapper, taskScheduler, 0L);
     }
 
     @Test
@@ -184,12 +187,35 @@ class FavoriteCountServiceTest {
     }
 
     @Test
-    void shouldEvictAgainAfterDelayedRetryWhenDelayConfigured() {
-        FavoriteCountService delayedService = new FavoriteCountService(redisUtils, itemMapper, 20L);
+    void shouldScheduleDelayedRetryOnUnifiedTaskSchedulerWhenDelayConfigured() {
+        FavoriteCountService delayedService = new FavoriteCountService(redisUtils, itemMapper, taskScheduler, 500L);
+        ArgumentCaptor<Runnable> taskCaptor = ArgumentCaptor.forClass(Runnable.class);
 
         delayedService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 10L);
 
-        verify(redisUtils, timeout(1000).times(2)).delete(KEY_10);
+        verify(redisUtils).delete(KEY_10);
+        verify(taskScheduler).schedule(taskCaptor.capture(), eq(500L));
+
+        taskCaptor.getValue().run();
+
+        verify(redisUtils, times(2)).delete(KEY_10);
+    }
+
+    @Test
+    void shouldSwallowExceptionWhenSchedulingDelayedRetryFails() {
+        FavoriteCountService delayedService = new FavoriteCountService(redisUtils, itemMapper, taskScheduler, 500L);
+        doThrow(new IllegalStateException("pool down")).when(taskScheduler).schedule(any(Runnable.class), eq(500L));
+
+        assertDoesNotThrow(() -> delayedService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 10L));
+        verify(redisUtils).delete(KEY_10);
+    }
+
+    @Test
+    void shouldNotScheduleDelayedRetryWhenDelayNotPositive() {
+        countService.evictAfterCommit(FavoriteTargetTypeEnum.VIDEO, 10L);
+
+        verify(redisUtils).delete(KEY_10);
+        verifyNoInteractions(taskScheduler);
     }
 
     @Test

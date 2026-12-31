@@ -1,5 +1,6 @@
 package com.chenyie7.fox.service.interaction.service;
 
+import com.chenyie7.fox.framework.concurrent.FoxTaskScheduler;
 import com.chenyie7.fox.framework.transaction.TransactionUtils;
 import com.chenyie7.fox.framework.util.RedisUtils;
 import com.chenyie7.fox.service.interaction.enums.FavoriteTargetTypeEnum;
@@ -15,9 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,8 +24,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * 收藏数缓存：Redis String，key 为 fox:favorite:count:{targetType}:{targetId}，
- * TTL 为 30 分钟加随机抖动，0 也缓存；写操作事务提交后延迟二次删除缓存，减少并发回填旧值窗口，
- * Redis 异常只记 warn 不阻断主流程。
+ * TTL 为 30 分钟加随机抖动，0 也缓存；写操作事务提交后立即删除缓存，并通过统一任务调度器延迟二次删除缓存，
+ * 减少并发回填旧值窗口；Redis 异常只记 warn（不带堆栈）不阻断主流程。
  *
  * @author chenyie7
  * @since 2026-12-27
@@ -47,18 +46,20 @@ public class FavoriteCountService {
 
     private final FavoriteItemMapper itemMapper;
 
+    /**
+     * 统一任务调度器，用于调度延迟二次删除缓存
+     */
+    private final FoxTaskScheduler taskScheduler;
+
     private final long evictRetryDelayMillis;
 
-    public FavoriteCountService(RedisUtils redisUtils, FavoriteItemMapper itemMapper) {
-        this(redisUtils, itemMapper, DEFAULT_EVICT_RETRY_DELAY_MILLIS);
-    }
-
     @Autowired
-    public FavoriteCountService(RedisUtils redisUtils, FavoriteItemMapper itemMapper,
+    public FavoriteCountService(RedisUtils redisUtils, FavoriteItemMapper itemMapper, FoxTaskScheduler taskScheduler,
                                 @Value("${fox.favorite.count.evict-retry-delay-millis:500}")
                                 long evictRetryDelayMillis) {
         this.redisUtils = redisUtils;
         this.itemMapper = itemMapper;
+        this.taskScheduler = taskScheduler;
         this.evictRetryDelayMillis = evictRetryDelayMillis;
     }
 
@@ -141,7 +142,8 @@ public class FavoriteCountService {
         try {
             redisUtils.delete(cacheKey);
         } catch (RuntimeException ex) {
-            log.warn("删除收藏数缓存失败, key={}", cacheKey, ex);
+            log.warn("删除收藏数缓存失败, key={}, error={}", cacheKey, ex.getMessage());
+            log.debug("删除收藏数缓存异常详情, key={}", cacheKey, ex);
         }
     }
 
@@ -190,10 +192,11 @@ public class FavoriteCountService {
             return;
         }
         try {
-            CompletableFuture.delayedExecutor(evictRetryDelayMillis, TimeUnit.MILLISECONDS)
-                    .execute(() -> evict(type, targetId));
+            taskScheduler.schedule(() -> evict(type, targetId), evictRetryDelayMillis);
         } catch (RuntimeException ex) {
-            log.warn("调度收藏数缓存延迟删除失败, targetType={}, targetId={}", type, targetId, ex);
+            log.warn("调度收藏数缓存延迟删除失败, targetType={}, targetId={}, error={}",
+                    type, targetId, ex.getMessage());
+            log.debug("调度收藏数缓存延迟删除异常详情, targetType={}, targetId={}", type, targetId, ex);
         }
     }
 
@@ -206,7 +209,8 @@ public class FavoriteCountService {
             }
             return cached;
         } catch (RuntimeException ex) {
-            log.warn("读取收藏数缓存失败, key={}", cacheKey, ex);
+            log.warn("读取收藏数缓存失败, key={}, error={}", cacheKey, ex.getMessage());
+            log.debug("读取收藏数缓存异常详情, key={}", cacheKey, ex);
             return null;
         }
     }
@@ -216,7 +220,8 @@ public class FavoriteCountService {
             int jitterSeconds = ThreadLocalRandom.current().nextInt(JITTER_MAX_SECONDS + 1);
             redisUtils.set(cacheKey, value, BASE_TTL.plusSeconds(jitterSeconds));
         } catch (RuntimeException ex) {
-            log.warn("写入收藏数缓存失败, key={}", cacheKey, ex);
+            log.warn("写入收藏数缓存失败, key={}, error={}", cacheKey, ex.getMessage());
+            log.debug("写入收藏数缓存异常详情, key={}", cacheKey, ex);
         }
     }
 }

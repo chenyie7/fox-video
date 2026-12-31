@@ -20,8 +20,8 @@ public class PublishCommentRequest {
     @NotNull
     private Long videoId;
 
-    @Schema(description = "评论内容，去除首尾空白后 1-1000 字", example = "这个视频真不错",
-            requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "评论内容，去除首尾空白后不能为空；最大长度由系统配置 comment.content.max-length 控制（默认 1000 字，硬上限 1000 字）",
+            example = "这个视频真不错", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     @Size(max = CommentConstants.MAX_CONTENT_LENGTH)
     private String content;

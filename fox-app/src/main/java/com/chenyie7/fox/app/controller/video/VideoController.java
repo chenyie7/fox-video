@@ -54,7 +54,8 @@ public class VideoController {
     @Operation(summary = "创建视频草稿",
             description = "创建后状态为草稿（0），不传分类时 categoryId 默认为 0；title 最长 100 字、intro 最长 2000 字；"
                     + "coverFileNo、sourceFileNo 为已完成上传的文件编号，对应场景分别为 VIDEO_COVER、VIDEO_SOURCE；"
-                    + "标签去首尾空白后去重，每个 1~20 字且不可含控制字符，最多 5 个。")
+                    + "标签去首尾空白后去重，不可含控制字符，单个长度与数量上限由系统配置 video.tag.max-length（默认 20 字）、"
+                    + "video.tag.max-count（默认 5 个）控制。")
     @PostMapping("/create")
     public Result<VideoCreateVO> create(@Valid @RequestBody VideoCreateRequest request) {
         Long userId = currentUserProvider.getUserId();

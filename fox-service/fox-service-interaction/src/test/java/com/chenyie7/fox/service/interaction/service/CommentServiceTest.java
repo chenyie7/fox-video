@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -20,6 +21,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.query.PageVO;
+import com.chenyie7.fox.service.config.api.SystemConfigApi;
+import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
 import com.chenyie7.fox.service.interaction.api.CommentTargetResolver;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
@@ -69,11 +72,17 @@ class CommentServiceTest {
     @Mock
     private CommentTargetResolver targetResolver;
 
+    @Mock
+    private SystemConfigApi systemConfigApi;
+
     private CommentService commentService;
 
     @BeforeEach
     void setUp() {
-        commentService = new CommentService(commentMapper, userQueryApi, targetResolverProvider);
+        lenient().when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH))
+                .thenReturn(1000);
+        commentService = new CommentService(commentMapper, userQueryApi, targetResolverProvider,
+                systemConfigApi);
     }
 
     // ---------- publish ----------
@@ -196,6 +205,35 @@ class CommentServiceTest {
         RootCommentVO result = commentService.publish(1L, publishRequest(VIDEO_ID, "a".repeat(1000)));
 
         assertEquals(1000, result.getContent().length());
+    }
+
+    @Test
+    void shouldRejectContentExceedingConfiguredMaxLengthWhenPublishing() {
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> commentService.publish(1L, publishRequest(VIDEO_ID, "123456")));
+
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
+        verifyNoInteractions(targetResolverProvider, commentMapper, userQueryApi);
+    }
+
+    @Test
+    void shouldAcceptContentWithinConfiguredMaxLengthWhenPublishing() {
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
+        when(targetResolverProvider.getIfAvailable()).thenReturn(targetResolver);
+        when(targetResolver.resolveCommentableOwnerId(VIDEO_ID)).thenReturn(2L);
+        doAnswer(invocation -> {
+            Comment inserted = invocation.getArgument(0);
+            inserted.setId(ROOT_ID);
+            inserted.setCreateTime(NOW);
+            return 1;
+        }).when(commentMapper).insert(any(Comment.class));
+        when(userQueryApi.batchGetByIds(anyCollection())).thenReturn(Collections.emptyMap());
+
+        RootCommentVO result = commentService.publish(1L, publishRequest(VIDEO_ID, "12345"));
+
+        assertEquals("12345", result.getContent());
     }
 
     // ---------- reply ----------
@@ -435,6 +473,17 @@ class CommentServiceTest {
         assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), nullRootEx.getCode());
         assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), blankEx.getCode());
         assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), longEx.getCode());
+        verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void shouldRejectReplyContentExceedingConfiguredMaxLength() {
+        when(systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH)).thenReturn(5);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> commentService.reply(5L, replyRequest(ROOT_ID, null, "123456")));
+
+        assertEquals(CommonErrorCodeEnum.BAD_REQUEST.getCode(), ex.getCode());
         verifyNoInteractions(commentMapper);
     }
 

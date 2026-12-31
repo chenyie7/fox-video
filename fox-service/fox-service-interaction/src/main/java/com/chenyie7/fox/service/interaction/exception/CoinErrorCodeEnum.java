@@ -21,9 +21,9 @@ public enum CoinErrorCodeEnum implements ErrorCode {
     CANNOT_COIN_SELF("A14102", "不能给自己投币"),
 
     /**
-     * 超过同一目标最多投 2 币的上限
+     * 超过同一目标累计投币上限（默认 2 币）
      */
-    COIN_LIMIT_EXCEEDED("A14103", "超过该目标最多投 2 个硬币的限制"),
+    COIN_LIMIT_EXCEEDED("A14103", "超过该目标累计投币上限"),
 
     /**
      * 硬币余额不足

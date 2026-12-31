@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 
 /**
  * 投币功能常量。
+ * <p>
+ * 仅保留历史数据契约（目标类型、流水业务类型）与金额精度等固定常量；
+ * 注册/登录赠送、作者收益比例、单次投币限额、单目标累计上限等可调业务参数由系统配置提供。
  *
  * @author chenyie7
  * @since 2026-12-27
@@ -36,39 +39,9 @@ public final class CoinConstants {
     public static final String BIZ_AUTHOR_EARN = "AUTHOR_EARN";
 
     /**
-     * 注册赠送硬币数
-     */
-    public static final BigDecimal REGISTER_BONUS_COIN = new BigDecimal("10.0");
-
-    /**
-     * 每日登录赠送硬币数
-     */
-    public static final BigDecimal DAILY_LOGIN_COIN = new BigDecimal("1.0");
-
-    /**
      * 零余额
      */
     public static final BigDecimal ZERO_COIN = new BigDecimal("0.0");
-
-    /**
-     * 作者收益比例：投币额的 10%
-     */
-    public static final BigDecimal AUTHOR_EARN_RATE = new BigDecimal("0.1");
-
-    /**
-     * 单次投币最少硬币数
-     */
-    public static final int MIN_COIN_AMOUNT = 1;
-
-    /**
-     * 单次投币最多硬币数
-     */
-    public static final int MAX_COIN_AMOUNT = 2;
-
-    /**
-     * 同一用户对同一目标累计最多可投硬币数
-     */
-    public static final int MAX_COINS_PER_TARGET = 2;
 
     /**
      * 硬币金额小数位数

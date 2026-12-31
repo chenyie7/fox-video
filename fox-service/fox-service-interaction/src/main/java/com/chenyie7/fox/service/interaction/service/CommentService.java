@@ -4,8 +4,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chenyie7.fox.common.exception.BizException;
 import com.chenyie7.fox.common.exception.CommonErrorCodeEnum;
 import com.chenyie7.fox.framework.query.PageVO;
+import com.chenyie7.fox.service.config.api.SystemConfigApi;
+import com.chenyie7.fox.service.config.enums.SystemConfigKeyEnum;
 import com.chenyie7.fox.service.interaction.api.CommentTargetResolver;
-import com.chenyie7.fox.service.interaction.constant.CommentConstants;
 import com.chenyie7.fox.service.interaction.dto.PublishCommentRequest;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentQuery;
 import com.chenyie7.fox.service.interaction.dto.ReplyCommentRequest;
@@ -48,6 +49,8 @@ public class CommentService {
     private final UserQueryApi userQueryApi;
 
     private final ObjectProvider<CommentTargetResolver> targetResolverProvider;
+
+    private final SystemConfigApi systemConfigApi;
 
     /**
      * 发表一级评论。
@@ -287,7 +290,8 @@ public class CommentService {
         if (trimmed.isEmpty()) {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
-        if (trimmed.length() > CommentConstants.MAX_CONTENT_LENGTH) {
+        int maxLength = systemConfigApi.getInt(SystemConfigKeyEnum.COMMENT_CONTENT_MAX_LENGTH);
+        if (trimmed.length() > maxLength) {
             throw new BizException(CommonErrorCodeEnum.BAD_REQUEST);
         }
         return trimmed;
